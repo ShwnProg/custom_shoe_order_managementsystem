@@ -90,3 +90,17 @@ form button:active {
     background-color: #a03e0f;
     transform: scale(0.97);
 }
+
+form label[for="register-link"] {
+    margin-top: 10px;
+    font-size: 13px;
+    text-align: center;
+    color: #d8651e;
+}
+
+form label[for="register-link"] a {
+    text-decoration: none;
+}
+form label[for="register-link"] a:hover {
+    text-decoration: underline;
+}

@@ -18,6 +18,7 @@
         <input type="password" id="password" name="password" placeholder="Enter your password">
         <label for="showpassword"><input type="checkbox" id = "showpassword">show password </label>
         <button type="submit">Login</button>
+        <label for="register-link">Don't have an account yet? <a href="register.php">Register</a></label>
     </form>
 
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
