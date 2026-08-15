@@ -10,7 +10,7 @@
 
 <body>
     <form id="LoginForm">
-        <h1>Login</h1>
+        <h1>Welcome Back</h1>
         <label for="emailInput">Email :</label>
         <input type="email" id="email" name="email" placeholder="Enter your email">
 
