@@ -3,19 +3,54 @@
     $title = "Login";
 ?>
 
-<body>
-    <form id="LoginForm">
-        <h1>Welcome Back <i class="fa-brands fa-shoelace"></i></h1>
-        <label for="usernameInput"><i class="fa-solid fa-user"></i> </i>Username :</label>
-        <input type="text" id="username" name="username" placeholder="Enter your username">
+<main class="auth-page">
+    <div class="auth-layout auth-layout--login">
+        <aside class="auth-brand" aria-label="Custom shoe order management">
+            <a class="auth-logo" href="login.php" aria-label="Custom Shoe Orders home">
+                <span class="auth-logo__mark"><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i></span>
+                <span>SOLEFORM</span>
+            </a>
 
-        <label for="passwordInput"><i class="fa-solid fa-lock"> </i>Password :</label>
-        <input type="password" id="password" name="password" placeholder="Enter your password">
-        <label for="showpassword"><input type="checkbox" id = "showpassword">show password </label>
-        <button type="submit">Login</button>
-        <label for="register-link">Don't have an account yet? <a href="register.php">Register</a></label>
-    </form>
-</body>
+            <div class="auth-brand__message">
+                <p class="auth-brand__eyebrow">CUSTOM SHOE ORDERS</p>
+                <h2>Made to fit<br>your vision.</h2>
+                <p>Manage every custom order with a workspace built for the details that make each pair yours.</p>
+            </div>
+        </aside>
+
+        <section class="auth-panel" aria-labelledby="login-title">
+            <form id="LoginForm" class="auth-form" aria-describedby="login-intro">
+                <div class="auth-heading">
+                    <p class="auth-kicker">MEMBER ACCESS</p>
+                    <h1 id="login-title">Welcome back <i class="fa-brands fa-shoelace" aria-hidden="true"></i></h1>
+                    <p id="login-intro">Sign in to continue managing your custom shoe orders.</p>
+                </div>
+
+                <div class="auth-fields">
+                    <div class="field-group">
+                        <label for="username"><i class="fa-solid fa-user" aria-hidden="true"></i>Username</label>
+                        <input type="text" id="username" name="username" placeholder="Enter your username">
+                    </div>
+
+                    <div class="field-group">
+                        <label for="password"><i class="fa-solid fa-lock" aria-hidden="true"></i>Password</label>
+                        <div class="password-field">
+                            <input type="password" id="password" name="password" placeholder="Enter your password" data-password-field data-focus-placeholder="Use at least 6 characters" aria-describedby="login-password-hint">
+                            <button class="password-toggle" type="button" data-password-toggle aria-controls="password" aria-label="Show password" aria-pressed="false">
+                                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <p class="password-hint" id="login-password-hint">Use at least 6 characters.</p>
+                    </div>
+                </div>
+
+                <button type="submit">Sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+
+                <p class="auth-switch">New to Soleform? <a href="register.php">Create an account</a></p>
+            </form>
+        </section>
+    </div>
+</main>
 
 <?php
     $content = ob_get_clean();

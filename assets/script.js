@@ -1,15 +1,65 @@
-const password = document.getElementById("password");
-const showPassword = document.getElementById("showpassword");
+const passwordFields = document.querySelectorAll("[data-password-field]");
+const authForms = document.querySelectorAll("#LoginForm, #RegisterForm");
 
-if (showPassword) {
-    showPassword.addEventListener("click", function () {
-        if (password.type === "password") {
-            password.type = "text";
-        } else {
-            password.type = "password";
+passwordFields.forEach((passwordField) => {
+    passwordField.dataset.defaultPlaceholder = passwordField.getAttribute("placeholder") || "";
+});
+
+authForms.forEach((authForm) => {
+    // Capture phase: the form receives focus/blur on its child password input.
+    authForm.addEventListener("focus", function (event) {
+        const passwordField = event.target;
+
+        if (!(passwordField instanceof HTMLInputElement) || !passwordField.matches("[data-password-field]")) {
+            return;
         }
+
+        if (!passwordField.value) {
+            passwordField.placeholder = passwordField.dataset.focusPlaceholder || "Use at least 6 characters";
+        }
+    }, true);
+
+    authForm.addEventListener("blur", function (event) {
+        const passwordField = event.target;
+
+        if (!(passwordField instanceof HTMLInputElement) || !passwordField.matches("[data-password-field]")) {
+            return;
+        }
+
+        passwordField.placeholder = passwordField.dataset.defaultPlaceholder || "";
+    }, true);
+
+    // Bubble phase: a click on the eye icon bubbles up to the form.
+    authForm.addEventListener("click", function (event) {
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+
+        const passwordToggle = event.target.closest("[data-password-toggle]");
+        if (!passwordToggle || !authForm.contains(passwordToggle)) {
+            return;
+        }
+
+        const passwordField = passwordToggle.closest(".password-field")?.querySelector("[data-password-field]");
+        if (!(passwordField instanceof HTMLInputElement)) {
+            return;
+        }
+
+        const shouldShowPassword = passwordField.type === "password";
+        passwordField.type = shouldShowPassword ? "text" : "password";
+        passwordToggle.setAttribute("aria-pressed", String(shouldShowPassword));
+        passwordToggle.setAttribute("aria-label", shouldShowPassword ? "Hide password" : "Show password");
+
+        const icon = passwordToggle.querySelector("i, svg");
+        if (icon) {
+            icon.classList.toggle("fa-eye", !shouldShowPassword);
+            icon.classList.toggle("fa-eye-slash", shouldShowPassword);
+        }
+
+        passwordField.focus();
     });
-}
+});
+
 const loginForm = document.getElementById("LoginForm");
 
 if (loginForm) {
@@ -34,6 +84,7 @@ if (loginForm) {
                     text: result.message,
                     showConfirmButton: false,
                     timer: 1500,
+                    timerProgressBar: true
                 }).then(() => {
                     window.location.href = "/views/dashboard/dashboard.php";
                 });

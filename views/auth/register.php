@@ -3,41 +3,80 @@ ob_start();
 $title = "Register";
 ?>
 
-<body>
-    <form id="RegisterForm">
+<main class="auth-page">
+    <div class="auth-layout auth-layout--register">
+        <aside class="auth-brand" aria-label="Custom shoe order management">
+            <a class="auth-logo" href="login.php" aria-label="Custom Shoe Orders home">
+                <span class="auth-logo__mark"><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i></span>
+                <span>SOLEFORM</span>
+            </a>
 
-        <h1>Create Account <i class="fa-brands fa-shoelace"></i></h1>
+            <div class="auth-brand__message">
+                <p class="auth-brand__eyebrow">CUSTOM SHOE ORDERS</p>
+                <h2>Your next pair<br>starts here.</h2>
+                <p>Create an account to keep every made-to-order detail, from first sketch to final delivery, in one place.</p>
+            </div>
+        </aside>
 
-        <label for="username">Username </label>
-        <input type="text" id="username" name="username" placeholder="Enter your username" required>
+        <section class="auth-panel" aria-labelledby="register-title">
+            <form id="RegisterForm" class="auth-form auth-form--register" aria-describedby="register-intro">
+                <div class="auth-heading">
+                    <p class="auth-kicker">GET STARTED</p>
+                    <h1 id="register-title">Create your account <i class="fa-brands fa-shoelace" aria-hidden="true"></i></h1>
+                    <p id="register-intro">Set up your profile and bring your custom shoe ideas to life.</p>
+                </div>
 
-        <label for="firstname">First Name</label>
-        <input type="text" id="firstname" name="firstname" placeholder="Enter your first name" required>
+                <div class="form-grid">
+                    <div class="field-group form-grid__full">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" name="username" placeholder="Enter your username" required>
+                    </div>
 
-        <label for="middlename">Middle Name</label>
-        <input type="text" id="middlename" name="middlename" placeholder="Enter your middle name">
+                    <div class="field-group">
+                        <label for="firstname">First name</label>
+                        <input type="text" id="firstname" name="firstname" placeholder="Enter your first name" required>
+                    </div>
 
-        <label for="lastname">Last Name</label>
-        <input type="text" id="lastname" name="lastname" placeholder="Enter your last name" required>
+                    <div class="field-group">
+                        <label for="middlename">Middle name <span>(optional)</span></label>
+                        <input type="text" id="middlename" name="middlename" placeholder="Enter your middle name">
+                    </div>
 
-        <label for="email">Email</label>
-        <input type="email" id="email" name="email" placeholder="Enter your email" required>
+                    <div class="field-group">
+                        <label for="lastname">Last name</label>
+                        <input type="text" id="lastname" name="lastname" placeholder="Enter your last name" required>
+                    </div>
 
-        <label for="birthdate">Birthdate</label>
-        <input type="date" id="birthdate" name="birthdate" required>
+                    <div class="field-group">
+                        <label for="birthdate">Birthdate</label>
+                        <input type="date" id="birthdate" name="birthdate" required>
+                    </div>
 
-        <label for="password">Password</label>
-        <input type="password" id="password" name="password" placeholder="Enter your password" required>
+                    <div class="field-group form-grid__full">
+                        <label for="email">Email address</label>
+                        <input type="email" id="email" name="email" placeholder="Enter your email" required>
+                    </div>
 
-        <button type="submit">Register</button>
+                    <div class="field-group form-grid__full">
+                        <label for="password">Password</label>
+                        <div class="password-field">
+                            <input type="password" id="password" name="password" placeholder="Enter your password" data-password-field data-focus-placeholder="Use at least 6 characters" aria-describedby="register-password-hint" required>
+                            <button class="password-toggle" type="button" data-password-toggle aria-controls="password" aria-label="Show password" aria-pressed="false">
+                                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <p class="password-hint" id="register-password-hint">Use at least 6 characters.</p>
+                    </div>
+                </div>
 
-        <label for="login-link">
-            Already have an account?
-            <a href="login.php">Login</a>
-        </label>
+                <button type="submit">Create account <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
 
-    </form>
-</body>
+                <p class="auth-switch">Already have an account? <a href="login.php">Sign in</a></p>
+            </form>
+        </section>
+    </div>
+</main>
+
 <?php
 $content = ob_get_clean();
 require_once __DIR__ . "/../../index.php";
