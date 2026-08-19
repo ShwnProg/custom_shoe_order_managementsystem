@@ -14,7 +14,8 @@ $title = "Register";
             <div class="auth-brand__message">
                 <p class="auth-brand__eyebrow">CUSTOM SHOE ORDERS</p>
                 <h2>Your next pair<br>starts here.</h2>
-                <p>Create an account to keep every made-to-order detail, from first sketch to final delivery, in one place.</p>
+                <p>Create an account to keep every made-to-order detail, from first sketch to final delivery, in one
+                    place.</p>
             </div>
         </aside>
 
@@ -22,7 +23,8 @@ $title = "Register";
             <form id="RegisterForm" class="auth-form auth-form--register" aria-describedby="register-intro">
                 <div class="auth-heading">
                     <p class="auth-kicker">GET STARTED</p>
-                    <h1 id="register-title">Create your account <i class="fa-brands fa-shoelace" aria-hidden="true"></i></h1>
+                    <h1 id="register-title">Create your account <i class="fa-brands fa-shoelace" aria-hidden="true"></i>
+                    </h1>
                     <p id="register-intro">Set up your profile and bring your custom shoe ideas to life.</p>
                 </div>
 
@@ -60,12 +62,27 @@ $title = "Register";
                     <div class="field-group form-grid__full">
                         <label for="password">Password</label>
                         <div class="password-field">
-                            <input type="password" id="password" name="password" placeholder="Enter your password" data-password-field data-focus-placeholder="Use at least 6 characters" aria-describedby="register-password-hint" required>
-                            <button class="password-toggle" type="button" data-password-toggle aria-controls="password" aria-label="Show password" aria-pressed="false">
+                            <input type="password" id="password" name="password" placeholder="Enter your password"
+                                data-password-field data-focus-placeholder="Use at least 6 characters"
+                                aria-describedby="register-password-hint" required>
+                            <button class="password-toggle" type="button" data-password-toggle aria-controls="password"
+                                aria-label="Show password" aria-pressed="false">
                                 <i class="fa-solid fa-eye" aria-hidden="true"></i>
                             </button>
                         </div>
                         <p class="password-hint" id="register-password-hint">Use at least 6 characters.</p>
+
+                        <label for="confirm-password">Confirm password</label>
+                        <div class="password-field">
+                            <input type="password" id="confirm-password" name="confirm-password" placeholder="Confirm your password"
+                                data-password-field data-focus-placeholder="Re-enter your password"
+                                aria-describedby="register-confirm-password-hint" required>
+                            <button class="password-toggle" type="button" data-password-toggle aria-controls="confirm-password"
+                                aria-label="Show password" aria-pressed="false">
+                                <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <p class="password-hint" id="register-confirm-password-hint">Re-enter the password you chose.</p>
                     </div>
                 </div>
 
