@@ -4,23 +4,23 @@ session_start();
 
 header("Content-Type: application/json");
 
-$email = trim($_POST['email']);
+$username = trim($_POST['username']);
 $password = trim($_POST['password']);
 
 
-if (empty($email) || empty($password)) {
+if (empty($username) || empty($password)) {
     echo json_encode(['success' => false, 'message' => 'Please fill in all fields.']);
     exit;
 }
 $users = new User($conn);
-$users->email = $email;
+$users->username = $username;
 $users->password = $password;
 
 if ($users->login()) {
     $_SESSION['loggedin'] = true;
-    $_SESSION['email'] = $email;
+    $_SESSION['username'] = $username;
     echo json_encode(['success' => true, 'message' => 'Login successful.']);
 } else {
-    echo json_encode(['success' => false, 'message' => 'Invalid email or password.']);
+    echo json_encode(['success' => false, 'message' => 'Invalid username or password.']);
 }
 ?>

@@ -6,8 +6,8 @@
 <body>
     <form id="LoginForm">
         <h1>Welcome Back <i class="fa-brands fa-shoelace"></i></h1>
-        <label for="emailInput"><i class="fa-solid fa-envelope"></i> </i>Email :</label>
-        <input type="email" id="email" name="email" placeholder="Enter your email">
+        <label for="usernameInput"><i class="fa-solid fa-user"></i> </i>Username :</label>
+        <input type="text" id="username" name="username" placeholder="Enter your username">
 
         <label for="passwordInput"><i class="fa-solid fa-lock"> </i>Password :</label>
         <input type="password" id="password" name="password" placeholder="Enter your password">

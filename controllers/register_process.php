@@ -3,6 +3,7 @@
 
     header("Content-Type: application/json");
 
+    $username = trim($_POST['username']);
     $firstname = trim($_POST['firstname']);
     $middlename = trim($_POST['middlename']);
     $lastname = trim($_POST['lastname']);
@@ -16,6 +17,7 @@
     }
 
     $users = new User($conn);
+    $users->username = $username;
     $users->firstname = $firstname;
     $users->middlename = $middlename;
     $users->lastname = $lastname;

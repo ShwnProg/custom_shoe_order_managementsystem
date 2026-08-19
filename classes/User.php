@@ -9,6 +9,7 @@ class User
     public $firstname;
     public $middlename;
     public $lastname;
+    public $username;
     public $birthdate;
     public $email;
     public $password;
@@ -22,9 +23,9 @@ class User
 
     public function login()
     {
-        $stmt = $this->conn->prepare("SELECT * FROM " . $this->table . " WHERE email = :email");
+        $stmt = $this->conn->prepare("SELECT * FROM " . $this->table . " WHERE username = :username");
 
-        $stmt->execute([":email" => $this->email]);
+        $stmt->execute([":username" => $this->username]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($user && password_verify($this->password, $user['password'])) {
@@ -36,7 +37,8 @@ class User
 
     public function Register()
     {
-        $stmt = $this->conn->prepare("INSERT INTO " . $this->table . " (firstname,
+        $stmt = $this->conn->prepare("INSERT INTO " . $this->table . " (username,
+                                                                        firstname,
                                                                         middlename, 
                                                                         lastname,
                                                                         birthdate, 
@@ -44,6 +46,7 @@ class User
 
                                                                         VALUES 
                                                                         (
+                                                                        :username,
                                                                         :firstname, 
                                                                         :middlename, 
                                                                         :lastname, 
@@ -52,6 +55,7 @@ class User
                                                                         :password
                                                                         )");
         $stmt->execute([
+            ":username" => $this->username,
             ":firstname" => $this->firstname,
             ":middlename" => $this->middlename,
             ":lastname" => $this->lastname,

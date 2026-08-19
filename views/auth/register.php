@@ -1,11 +1,15 @@
 <?php
-    ob_start();
-    $title = "Register";
+ob_start();
+$title = "Register";
 ?>
+
 <body>
     <form id="RegisterForm">
 
         <h1>Create Account <i class="fa-brands fa-shoelace"></i></h1>
+
+        <label for="username">Username </label>
+        <input type="text" id="username" name="username" placeholder="Enter your username" required>
 
         <label for="firstname">First Name</label>
         <input type="text" id="firstname" name="firstname" placeholder="Enter your first name" required>
@@ -35,6 +39,6 @@
     </form>
 </body>
 <?php
-    $content = ob_get_clean();
+$content = ob_get_clean();
 require_once __DIR__ . "/../../index.php";
 ?>
