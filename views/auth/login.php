@@ -29,13 +29,17 @@
                 <div class="auth-fields">
                     <div class="field-group">
                         <label for="username"><i class="fa-solid fa-user" aria-hidden="true"></i>Username</label>
-                        <input type="text" id="username" name="username" placeholder="Enter your username">
+                        <input type="text" id="username" name="username" placeholder="Enter your username"
+                            autocomplete="username">
                     </div>
 
                     <div class="field-group">
                         <label for="password"><i class="fa-solid fa-lock" aria-hidden="true"></i>Password</label>
                         <div class="password-field">
-                            <input type="password" id="password" name="password" placeholder="Enter your password" data-password-field data-focus-placeholder="Use at least 6 characters" aria-describedby="login-password-hint">
+                            <input type="password" id="password" name="password" placeholder="Enter your password"
+                                autocomplete="current-password" data-password-field
+                                data-focus-placeholder="Use at least 6 characters"
+                                aria-describedby="login-password-hint">
                             <button class="password-toggle" type="button" data-password-toggle aria-controls="password" aria-label="Show password" aria-pressed="false">
                                 <i class="fa-solid fa-eye" aria-hidden="true"></i>
                             </button>

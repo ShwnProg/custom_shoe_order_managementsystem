@@ -66,13 +66,45 @@ if (loginForm) {
     loginForm.addEventListener("submit", async function (e) {
 
         e.preventDefault();
+
+        const username = this.elements.username.value.trim();
+        const password = this.elements.password.value;
+
+        if (!username || !password) {
+            Swal.fire({
+                toast: true,
+                icon: "error",
+                title: "Login Failed",
+                text: "Please fill in all fields.",
+                position: "top-end",
+                showConfirmButton: false,
+                timer: 2500,
+                timerProgressBar: true
+            });
+            return;
+        }
+
         const formData = new FormData(this);
 
+        Swal.fire({
+            title: "Validating credentials...",
+            text: "Please wait while we verify your account.",
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+
         try {
-            const response = await fetch("/controllers/login_process.php", {
-                method: "POST",
-                body: formData
-            });
+            const [response] = await Promise.all([
+                fetch("/controllers/login_process.php", {
+                    method: "POST",
+                    body: formData
+                }),
+                new Promise((resolve) => setTimeout(resolve, 1200))
+            ]);
 
             const result = await response.json();
 
