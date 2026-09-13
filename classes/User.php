@@ -23,12 +23,14 @@ class User
 
     public function login()
     {
-        $stmt = $this->conn->prepare("SELECT * FROM " . $this->table . " WHERE username = :username");
+        $stmt = $this->conn->prepare("SELECT * FROM " . $this->table . " WHERE email = :email");
 
-        $stmt->execute([":username" => $this->username]);
+        $stmt->execute([":email" => $this->email]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($user && password_verify($this->password, $user['password'])) {
+            $this->username = $user['username'];
+            $this->email = $user['email'];
             return true;
         } else {
             return false;

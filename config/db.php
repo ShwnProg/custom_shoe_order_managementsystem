@@ -4,7 +4,7 @@ class Db
     private $host = "localhost";
     private $username = "root";
     private $password = "shawnmarlogaldo@1122";
-    private $database = "nexadb";
+    private $database = "soleformdb";
     public $conn = null;
     public function __construct()
     {

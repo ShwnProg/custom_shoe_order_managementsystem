@@ -6,8 +6,8 @@
 <main class="auth-page">
     <div class="auth-layout auth-layout--login">
         <aside class="auth-brand" aria-label="Custom shoe order management">
-            <a class="auth-logo" href="login.php" aria-label="Custom Shoe Orders home">
-                <span class="auth-logo__mark"><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i></span>
+            <a class="auth-logo" href="/" aria-label="Soleform home">
+                <span class="auth-logo__mark"><img src="/assets/shoe-prints.svg" alt=""></span>
                 <span>SOLEFORM</span>
             </a>
 
@@ -19,25 +19,25 @@
         </aside>
 
         <section class="auth-panel" aria-labelledby="login-title">
-            <form id="LoginForm" class="auth-form" aria-describedby="login-intro">
+            <form id="LoginForm" class="auth-form" aria-describedby="login-intro" novalidate>
                 <div class="auth-heading">
                     <p class="auth-kicker">MEMBER ACCESS</p>
                     <h1 id="login-title">Welcome back <i class="fa-brands fa-shoelace" aria-hidden="true"></i></h1>
-                    <p id="login-intro">Sign in to continue managing your custom shoe orders.</p>
+                    <p id="login-intro">Sign in with your email to continue managing your custom shoe orders.</p>
                 </div>
 
                 <div class="auth-fields">
                     <div class="field-group">
-                        <label for="username"><i class="fa-solid fa-user" aria-hidden="true"></i>Username</label>
-                        <input type="text" id="username" name="username" placeholder="Enter your username"
-                            autocomplete="username">
+                        <label for="email"><i class="fa-solid fa-envelope" aria-hidden="true"></i>Email address</label>
+                        <input type="email" id="email" name="email" placeholder="Enter your email"
+                            autocomplete="email" autocapitalize="none" spellcheck="false" required>
                     </div>
 
                     <div class="field-group">
                         <label for="password"><i class="fa-solid fa-lock" aria-hidden="true"></i>Password</label>
                         <div class="password-field">
                             <input type="password" id="password" name="password" placeholder="Enter your password"
-                                autocomplete="current-password" data-password-field
+                                autocomplete="current-password" data-password-field required
                                 data-focus-placeholder="Use at least 6 characters"
                                 aria-describedby="login-password-hint">
                             <button class="password-toggle" type="button" data-password-toggle aria-controls="password" aria-label="Show password" aria-pressed="false">
@@ -58,5 +58,5 @@
 
 <?php
     $content = ob_get_clean();
-require_once __DIR__ . "/../../index.php";
+require_once __DIR__ . "/../layouts/auth.php";
 ?>

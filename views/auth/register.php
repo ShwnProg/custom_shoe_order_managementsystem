@@ -6,8 +6,8 @@ $title = "Register";
 <main class="auth-page">
     <div class="auth-layout auth-layout--register">
         <aside class="auth-brand" aria-label="Custom shoe order management">
-            <a class="auth-logo" href="login.php" aria-label="Custom Shoe Orders home">
-                <span class="auth-logo__mark"><i class="fa-solid fa-shoe-prints" aria-hidden="true"></i></span>
+            <a class="auth-logo" href="/" aria-label="Soleform home">
+                <span class="auth-logo__mark"><img src="/assets/shoe-prints.svg" alt=""></span>
                 <span>SOLEFORM</span>
             </a>
 
@@ -96,5 +96,5 @@ $title = "Register";
 
 <?php
 $content = ob_get_clean();
-require_once __DIR__ . "/../../index.php";
+require_once __DIR__ . "/../layouts/auth.php";
 ?>
