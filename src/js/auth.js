@@ -1,3 +1,8 @@
+function appUrl(path) {
+    const baseUrl = document.body.dataset.baseUrl || "";
+    return `${baseUrl}/${String(path).replace(/^\/+/, "")}`;
+}
+
 const passwordFields = document.querySelectorAll("[data-password-field]");
 const authForms = document.querySelectorAll("#LoginForm, #RegisterForm");
 

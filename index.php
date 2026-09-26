@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/config/paths.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Soleform helps keep custom shoe orders and their details organized in one workspace.">
     <title>SOLEFORM | Custom Shoe Order Management</title>
-    <link rel="stylesheet" href="/assets/landing.css">
+    <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/landing.css'), ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body class="landing-page">
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -14,7 +15,7 @@
         <nav class="landing-nav container" aria-label="Main navigation">
             <a class="landing-logo" href="#home" aria-label="Soleform home">
                 <span class="landing-logo__mark" aria-hidden="true">
-                    <img src="/assets/shoe-prints.svg" alt="">
+                    <img src="<?= htmlspecialchars(app_url('src/images/shoe-prints.svg'), ENT_QUOTES, 'UTF-8') ?>" alt="">
                 </span>
                 <span>SOLEFORM</span>
             </a>
@@ -32,8 +33,8 @@
                     <li><a href="#about">About</a></li>
                 </ul>
                 <div class="nav-actions">
-                    <a class="button button--text" href="/views/auth/login.php">Login</a>
-                    <a class="button button--dark button--small" href="/views/auth/register.php">Register</a>
+                    <a class="button button--text" href="<?= htmlspecialchars(app_url('views/auth/login.php'), ENT_QUOTES, 'UTF-8') ?>">Login</a>
+                    <a class="button button--dark button--small" href="<?= htmlspecialchars(app_url('views/auth/register.php'), ENT_QUOTES, 'UTF-8') ?>">Register</a>
                 </div>
             </div>
         </nav>
@@ -48,7 +49,7 @@
                     <h1>Your vision.<br>Your fit.<br>Your Soleform.</h1>
                     <p class="hero__intro">Bring every custom shoe order into one focused workspace, built to keep the details that shape each pair organized and accessible.</p>
                     <div class="button-row">
-                        <a class="button button--dark" href="/views/auth/register.php">Create an Account</a>
+                        <a class="button button--dark" href="<?= htmlspecialchars(app_url('views/auth/register.php'), ENT_QUOTES, 'UTF-8') ?>">Create an Account</a>
                         <a class="button button--light" href="#features">Explore Features</a>
                     </div>
                 </div>
@@ -103,18 +104,18 @@
         <section class="final-cta">
             <div class="container final-cta__inner">
                 <div><p class="eyebrow">START WITH SOLEFORM</p><h2>Ready to take the next step?</h2><p>Create your account or sign in to continue with your custom shoe orders.</p></div>
-                <div class="button-row"><a class="button button--white" href="/views/auth/register.php">Register</a><a class="button button--outline" href="/views/auth/login.php">Login</a></div>
+                <div class="button-row"><a class="button button--white" href="<?= htmlspecialchars(app_url('views/auth/register.php'), ENT_QUOTES, 'UTF-8') ?>">Register</a><a class="button button--outline" href="<?= htmlspecialchars(app_url('views/auth/login.php'), ENT_QUOTES, 'UTF-8') ?>">Login</a></div>
             </div>
         </section>
     </main>
 
     <footer class="site-footer">
         <div class="container site-footer__inner">
-            <a class="landing-logo" href="#home" aria-label="Soleform home"><span class="landing-logo__mark" aria-hidden="true"><img src="/assets/shoe-prints.svg" alt=""></span><span>SOLEFORM</span></a>
+            <a class="landing-logo" href="#home" aria-label="Soleform home"><span class="landing-logo__mark" aria-hidden="true"><img src="<?= htmlspecialchars(app_url('src/images/shoe-prints.svg'), ENT_QUOTES, 'UTF-8') ?>" alt=""></span><span>SOLEFORM</span></a>
             <p>&copy; <?= date('Y') ?> SOLEFORM. Custom shoe order management.</p>
             <nav aria-label="Footer navigation"><a href="#features">Features</a><a href="#how-it-works">How It Works</a><a href="#about">About</a></nav>
         </div>
     </footer>
-    <script src="/assets/landing.js"></script>
+    <script src="<?= htmlspecialchars(app_url('src/js/landing.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 </body>
 </html>

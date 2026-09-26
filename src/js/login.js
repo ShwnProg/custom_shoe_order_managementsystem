@@ -98,7 +98,7 @@ function showLoginResult(result) {
             timer: 1500,
             timerProgressBar: true,
             didClose: function () {
-                window.location.href = "/views/dashboard/dashboard.php";
+                window.location.href = appUrl("views/dashboard/dashboard.php");
             }
         });
     } else {
@@ -110,7 +110,7 @@ function showLoginResult(result) {
 function sendLoginRequest(formData) {
     try {
         const request = new XMLHttpRequest();
-        request.open("POST", "/controllers/login_process.php", false); // false = synchronous
+        request.open("POST", appUrl("controllers/login_process.php"), false); // false = synchronous
         request.send(formData);
         if (request.status < 200 || request.status >= 300) {
             throw new Error("Request failed.");

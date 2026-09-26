@@ -47,7 +47,7 @@ if (registerForm) {
                 timer: 1500,
                 timerProgressBar: true,
                 didClose: function () {
-                    window.location.href = "/views/auth/login.php";
+                    window.location.href = appUrl("views/auth/login.php");
                 }
             });
         } else {
@@ -61,7 +61,7 @@ if (registerForm) {
 function sendRegisterRequest() {
     try {
         const request = new XMLHttpRequest();
-        request.open("POST", "/controllers/register_process.php", false); // false = synchronous
+        request.open("POST", appUrl("controllers/register_process.php"), false); // false = synchronous
         request.send(new FormData(registerForm));
         if (request.status < 200 || request.status >= 300) {
             throw new Error("Request failed.");
