@@ -23,19 +23,19 @@
             <form id="LoginForm" class="auth-form" aria-describedby="login-intro" novalidate>
                 <div class="auth-heading">
                     <p class="auth-kicker">MEMBER ACCESS</p>
-                    <h1 id="login-title">Welcome back <i class="fa-brands fa-shoelace" aria-hidden="true"></i></h1>
+                    <h1 id="login-title">Welcome back</h1>
                     <p id="login-intro">Sign in with your email to continue managing your custom shoe orders.</p>
                 </div>
 
                 <div class="auth-fields">
                     <div class="field-group">
-                        <label for="email"><i class="fa-solid fa-envelope" aria-hidden="true"></i>Email address</label>
+                        <label for="email">Email address</label>
                         <input type="email" id="email" name="email" placeholder="Enter your email"
                             autocomplete="email" autocapitalize="none" spellcheck="false" required>
                     </div>
 
                     <div class="field-group">
-                        <label for="password"><i class="fa-solid fa-lock" aria-hidden="true"></i>Password</label>
+                        <label for="password">Password</label>
                         <div class="password-field">
                             <input type="password" id="password" name="password" placeholder="Enter your password"
                                 autocomplete="current-password" data-password-field required
@@ -45,7 +45,10 @@
                                 <i class="fa-solid fa-eye" aria-hidden="true"></i>
                             </button>
                         </div>
-                        <p class="password-hint" id="login-password-hint">Use at least 6 characters.</p>
+                        <div class="password-meta">
+                            <p class="password-hint" id="login-password-hint">Use at least 6 characters.</p>
+                            <a class="forgot-password-link" href="forgot-password.php">Forgot password?</a>
+                        </div>
                     </div>
                 </div>
 

@@ -9,7 +9,7 @@ class User
     public $firstname;
     public $middlename;
     public $lastname;
-    public $username;
+    public $contact;
     public $birthdate;
     public $email;
     public $password;
@@ -29,7 +29,8 @@ class User
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($user && password_verify($this->password, $user['password'])) {
-            $this->username = $user['username'];
+            // The existing username column stores the account contact number.
+            $this->contact = $user['username'];
             $this->email = $user['email'];
             return true;
         } else {
@@ -48,7 +49,7 @@ class User
 
                                                                         VALUES 
                                                                         (
-                                                                        :username,
+                                                                        :contact,
                                                                         :firstname, 
                                                                         :middlename, 
                                                                         :lastname, 
@@ -57,7 +58,7 @@ class User
                                                                         :password
                                                                         )");
         $stmt->execute([
-            ":username" => $this->username,
+            ":contact" => $this->contact,
             ":firstname" => $this->firstname,
             ":middlename" => $this->middlename,
             ":lastname" => $this->lastname,

@@ -6,12 +6,16 @@ if (registerForm) {
     registerForm.addEventListener("submit", function processRegister(event) {
         event.preventDefault();
         console.log("[Register] Submit event started");
-        const username = registerForm.elements.username.value.trim();
-        const result = sendRegisterRequest();
+        const contact = registerForm.elements.contact.value.trim();
+        registerForm.elements.contact.value = contact;
+        const passwordsMatch = registerForm.elements.password.value === registerForm.elements["confirm-password"].value;
+        const result = passwordsMatch
+            ? sendRegisterRequest()
+            : { success: false, message: "Your passwords do not match." };
 
         // These three pieces of event data are available to the next handlers.
         event.authData = {
-            username: username,
+            contact: contact,
             success: result.success,
             message: result.message
         };

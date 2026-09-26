@@ -23,7 +23,9 @@ $users->password = $password;
 
 if ($users->login()) {
     $_SESSION['loggedin'] = true;
-    $_SESSION['username'] = $users->username;
+    $_SESSION['contact'] = $users->contact;
+    // Preserve the existing session key for pages that may still rely on it.
+    $_SESSION['username'] = $users->contact;
     $_SESSION['email'] = $users->email;
     echo json_encode(['success' => true, 'message' => 'Login successful.']);
 } else {
