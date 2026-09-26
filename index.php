@@ -42,7 +42,7 @@
 
     <main id="main-content">
         <section class="hero" id="home">
-            <div class="hero__image" role="img" aria-label="Minimal black sneaker displayed on a clean white surface"></div>
+            <div class="hero__image" role="img" aria-label="Minimal white sneaker displayed on a clean studio surface"></div>
             <div class="container hero__grid">
                 <div class="hero__copy">
                     <p class="eyebrow">CUSTOM SHOE ORDER MANAGEMENT</p>
