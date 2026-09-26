@@ -14,9 +14,9 @@ authForms.forEach((authForm) => {
             return;
         }
 
-        if (!passwordField.value) {
-            passwordField.placeholder = passwordField.dataset.focusPlaceholder || "Use at least 6 characters";
-        }
+        // if (!passwordField.value) {
+        //     passwordField.placeholder = passwordField.dataset.focusPlaceholder || "Use at least 6 characters";
+        // }
     }, true);
 
     authForm.addEventListener("blur", function (event) {

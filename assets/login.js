@@ -1,4 +1,4 @@
-// Event source: Login form. One submit event runs three handlers in order.
+
 const loginForm = document.getElementById("LoginForm");
 let loginBusy = false;
 
@@ -11,7 +11,7 @@ if (loginForm) {
             return;
         }
 
-        console.log("[Login] Submit event started");
+        console.log("[Login] Submit event");
         const email = loginForm.elements.email.value.trim();
         loginForm.elements.email.value = email;
         const password = loginForm.elements.password.value;
@@ -28,8 +28,7 @@ if (loginForm) {
             valid: message === "",
             message: message
         };
-        // Keep the submitted fields before Handler 2 clears the password.
-        // Never include this FormData in console logs.
+
         if (event.authData.valid) {
             event.formData = new FormData(loginForm);
         }
@@ -42,7 +41,7 @@ if (loginForm) {
         console.log("[Login] Handler 2: Clear password");
     });
 
-    // Handler 3: Anonymous function shows validation errors or the loading alert.
+    // Handler 3: Anonymous function 
     loginForm.addEventListener("submit", function (event) {
         console.log("[Login] Handler 3: Show SweetAlert");
         if (!event.authData.valid) {
@@ -67,7 +66,7 @@ if (loginForm) {
                     Swal.showLoading();
                     console.log("[Login] Loading shown");
 
-                    // Show the loading alert for 5 seconds before checking credentials.
+                    // Show the loading alert for 5 seconds 
                     setTimeout(function () {
                         const result = sendLoginRequest(event.formData);
                         Swal.hideLoading();
