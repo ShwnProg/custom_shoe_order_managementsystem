@@ -1,43 +1,40 @@
-// Event source: Register form. One submit event runs three handlers in order.
 const registerForm = document.getElementById("RegisterForm");
+let registerBusy = false;
 
 if (registerForm) {
-    // Handler 1: Read the form and send the synchronous request.
-    registerForm.addEventListener("submit", function processRegister(event) {
+    registerForm.addEventListener("submit", async function (event) {
         event.preventDefault();
-        console.log("[Register] Submit event started");
-        const contact = registerForm.elements.contact.value.trim();
-        registerForm.elements.contact.value = contact;
-        const passwordsMatch = registerForm.elements.password.value === registerForm.elements["confirm-password"].value;
-        const result = passwordsMatch
-            ? sendRegisterRequest()
-            : { success: false, message: "Your passwords do not match." };
-
-        // These three pieces of event data are available to the next handlers.
-        event.authData = {
-            contact: contact,
-            success: result.success,
-            message: result.message
-        };
-        console.log("[Register] Handler 1: Process register", event.authData);
-    });
-
-    // Handler 2: Reset the form after successful registration.
-    registerForm.addEventListener("submit", function resetRegistration(event) {
-        if (event.authData.success) {
-            registerForm.reset();
-            console.log("[Register] Handler 2: Reset form");
-        } else {
-            console.log("[Register] Handler 2: Keep fields for retry");
+        if (registerBusy) {
+            return;
         }
-    });
 
-    // Handler 3: Anonymous function 
-    registerForm.addEventListener("submit", function (event) {
-        const success = event.authData.success;
-        const message = event.authData.message;
-        console.log("[Register] Handler 3: Show SweetAlert");
-        if (success) {
+        const contact = registerForm.elements.contact;
+        const password = registerForm.elements.password;
+        const confirmation = registerForm.elements["confirm-password"];
+        contact.value = contact.value.trim();
+
+        if (password.value !== confirmation.value) {
+            showRegisterError("Register Failed", "Your passwords do not match.");
+            confirmation.focus();
+            return;
+        }
+        if (!registerForm.checkValidity()) {
+            registerForm.reportValidity();
+            return;
+        }
+
+        registerBusy = true;
+        const button = registerForm.querySelector('button[type="submit"]');
+        button.disabled = true;
+        showAuthLoading("Creating your account...", "Preparing your Soleform workspace.");
+
+        const result = await sendRegisterRequest(new FormData(registerForm));
+        button.disabled = false;
+        registerBusy = false;
+        hideAuthLoading();
+
+        if (result.success) {
+            registerForm.reset();
             Swal.fire({
                 toast: true,
                 position: "top-end",
@@ -46,7 +43,7 @@ if (registerForm) {
                 width: "min(380px, calc(100vw - 24px))",
                 customClass: { popup: "auth-message auth-message--success" },
                 title: "Register Successful",
-                text: message,
+                text: result.message,
                 showConfirmButton: false,
                 timer: 1500,
                 timerProgressBar: true,
@@ -55,28 +52,26 @@ if (registerForm) {
                 }
             });
         } else {
-            showRegisterError("Register Failed", message);
+            showRegisterError("Register Failed", result.message);
         }
-        console.log("[Register] All 3 handlers completed");
     });
 }
 
-// Send the form and wait for the server response.
-function sendRegisterRequest() {
+async function sendRegisterRequest(formData) {
     try {
-        const request = new XMLHttpRequest();
-        request.open("POST", appUrl("controllers/register_process.php"), false); // false = synchronous
-        request.send(new FormData(registerForm));
-        if (request.status < 200 || request.status >= 300) {
-            throw new Error("Request failed.");
-        }
-        const result = JSON.parse(request.responseText);
+        const response = await fetch(appUrl("controllers/register_process.php"), {
+            method: "POST",
+            body: formData,
+            credentials: "same-origin",
+            headers: { "X-Requested-With": "XMLHttpRequest" }
+        });
+        const result = await response.json();
         if (!result || typeof result.success !== "boolean" || typeof result.message !== "string") {
-            throw new Error("Invalid response.");
+            throw new Error("Invalid response");
         }
         return result;
     } catch (error) {
-        return { success: false, message: "An error occurred while processing your request." };
+        return { success: false, message: "A connection error occurred. Please try again." };
     }
 }
 

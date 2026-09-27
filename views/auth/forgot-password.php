@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . "/../../config/paths.php";
+require_once __DIR__ . "/../../config/security.php";
+auth_session_start();
 ob_start();
 $title = "Forgot Password";
 ?>
@@ -20,20 +22,23 @@ $title = "Forgot Password";
         </aside>
 
         <section class="auth-panel" aria-labelledby="recovery-title">
-            <div class="auth-form">
+            <form id="ForgotPasswordForm" class="auth-form recovery-form" novalidate>
                 <div class="auth-heading">
                     <p class="auth-kicker">PASSWORD HELP</p>
                     <h1 id="recovery-title">Forgot your password?</h1>
-                    <p>Password-reset email delivery is not configured yet. Please contact your system administrator to restore access securely.</p>
+                    <p>Enter the email connected to your account. We’ll send a secure six-digit code.</p>
                 </div>
 
-                <div class="auth-recovery-note">
-                    <strong>For your security</strong>
-                    <p>Have the email address connected to your Soleform account ready when requesting assistance.</p>
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
+                <div class="field-group">
+                    <label for="recovery-email">Email address</label>
+                    <input type="email" id="recovery-email" name="email" placeholder="you@example.com"
+                        autocomplete="email" autocapitalize="none" spellcheck="false" required>
                 </div>
 
-                <a class="auth-primary-link" href="login.php">Return to sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-            </div>
+                <button type="submit">Send verification code <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+                <p class="auth-switch">Remembered your password? <a href="login.php">Return to sign in</a></p>
+            </form>
         </section>
     </div>
 </main>

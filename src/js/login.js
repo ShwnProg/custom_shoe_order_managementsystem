@@ -1,86 +1,57 @@
-
 const loginForm = document.getElementById("LoginForm");
 let loginBusy = false;
 
 if (loginForm) {
-    // Handler 1: Validate the fields and prepare the event data.
-    loginForm.addEventListener("submit", function validateLogin(event) {
+    loginForm.addEventListener("submit", async function (event) {
         event.preventDefault();
         if (loginBusy) {
-            event.stopImmediatePropagation();
             return;
         }
 
-        console.log("[Login] Submit event");
-        const email = loginForm.elements.email.value.trim();
-        loginForm.elements.email.value = email;
-        const password = loginForm.elements.password.value;
-        let message = "";
+        const email = loginForm.elements.email;
+        const password = loginForm.elements.password;
+        email.value = email.value.trim();
 
-        if (!email || !password) {
-            message = "Please enter your email and password.";
-        } else if (!loginForm.elements.email.checkValidity()) {
-            message = "Please enter a valid email address.";
+        if (!email.value || !password.value) {
+            showLoginError("Login Failed", "Please enter your email and password.");
+            return;
+        }
+        if (!email.checkValidity()) {
+            showLoginError("Login Failed", "Please enter a valid email address.");
+            email.focus();
+            return;
         }
 
-        event.authData = {
-            email: email,
-            valid: message === "",
-            message: message
-        };
+        loginBusy = true;
+        const button = loginForm.querySelector('button[type="submit"]');
+        const formData = new FormData(loginForm);
+        button.disabled = true;
+        showAuthLoading("Signing you in...", "Securely checking your account details.");
 
-        if (event.authData.valid) {
-            event.formData = new FormData(loginForm);
+        const result = await sendLoginRequest(formData);
+        password.value = "";
+        button.disabled = false;
+        loginBusy = false;
+        hideAuthLoading();
+        showLoginResult(result);
+    });
+}
+async function sendLoginRequest(formData) {
+    try {
+        const response = await fetch(appUrl("controllers/login_process.php"), {
+            method: "POST",
+            body: formData,
+            credentials: "same-origin",
+            headers: { "X-Requested-With": "XMLHttpRequest" }
+        });
+        const result = await response.json();
+        if (!result || typeof result.success !== "boolean" || typeof result.message !== "string") {
+            throw new Error("Invalid response");
         }
-        console.log("[Login] Handler 1: Validate fields", event.authData);
-    });
-
-    // Handler 2: Clear the password from the form.
-    loginForm.addEventListener("submit", function clearLoginPassword() {
-        loginForm.elements.password.value = "";
-        console.log("[Login] Handler 2: Clear password");
-    });
-
-    // Handler 3: Anonymous function 
-    loginForm.addEventListener("submit", function (event) {
-        console.log("[Login] Handler 3: Show SweetAlert");
-        if (!event.authData.valid) {
-            showLoginError("Login Failed", event.authData.message);
-        } else {
-            loginBusy = true;
-            const button = loginForm.querySelector('button[type="submit"]');
-            button.disabled = true;
-
-            Swal.fire({
-                position: "center",
-                backdrop: "rgba(0, 0, 0, 0.15)",
-                allowOutsideClick: false,
-                title: "Validating credentials...",
-                width: "min(380px, calc(100vw - 24px))",
-                customClass: {
-                    popup: "auth-loading"
-                },
-                allowEscapeKey: false,
-                showConfirmButton: false,
-                didOpen: function () {
-                    Swal.showLoading();
-                    console.log("[Login] Loading shown");
-
-                    // Show the loading alert for 5 seconds 
-                    setTimeout(function () {
-                        const result = sendLoginRequest(event.formData);
-                        Swal.hideLoading();
-                        loginForm.elements.password.value = "";
-                        button.disabled = false;
-                        loginBusy = false;
-                        console.log("[Login] Request completed", result.success);
-                        showLoginResult(result);
-                    }, 2500);
-                }
-            });
-        }
-        console.log("[Login] All 3 handlers completed");
-    });
+        return result;
+    } catch (error) {
+        return { success: false, message: "A connection error occurred. Please try again." };
+    }
 }
 
 function showLoginResult(result) {
@@ -103,25 +74,6 @@ function showLoginResult(result) {
         });
     } else {
         showLoginError("Login Failed", result.message);
-    }
-}
-
-// Send the form and wait for the server response.
-function sendLoginRequest(formData) {
-    try {
-        const request = new XMLHttpRequest();
-        request.open("POST", appUrl("controllers/login_process.php"), false); // false = synchronous
-        request.send(formData);
-        if (request.status < 200 || request.status >= 300) {
-            throw new Error("Request failed.");
-        }
-        const result = JSON.parse(request.responseText);
-        if (!result || typeof result.success !== "boolean" || typeof result.message !== "string") {
-            throw new Error("Invalid response.");
-        }
-        return result;
-    } catch (error) {
-        return { success: false, message: "An error occurred while processing your request." };
     }
 }
 

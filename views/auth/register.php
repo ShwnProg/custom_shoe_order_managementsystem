@@ -65,34 +65,53 @@ $title = "Register";
                             autocomplete="email" autocapitalize="none" spellcheck="false" required>
                     </div>
 
-                    <div class="field-group form-grid__half">
+                    <div class="field-group form-grid__half password-group">
                         <label for="password">Password</label>
                         <div class="password-field">
                             <input type="password" id="password" name="password" placeholder="Enter your password"
-                                autocomplete="new-password" minlength="6" data-password-field
-                                data-focus-placeholder="Use at least 6 characters"
-                                aria-describedby="register-password-hint" required>
+                                autocomplete="new-password" minlength="8" data-password-field data-strength-password
+                                aria-describedby="password-strength-label password-requirements" required>
                             <button class="password-toggle" type="button" data-password-toggle aria-controls="password"
                                 aria-label="Show password" aria-pressed="false">
                                 <i class="fa-solid fa-eye" aria-hidden="true"></i>
                             </button>
                         </div>
-                        <p class="password-hint" id="register-password-hint">Use at least 6 characters.</p>
+                        <div class="password-strength" data-password-strength>
+                            <div class="password-strength__topline">
+                                <div class="password-strength__bar" role="progressbar" aria-label="Password strength"
+                                    aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" aria-valuetext="Not entered">
+                                    <span></span><span></span><span></span>
+                                </div>
+                                <span class="password-strength__label" id="password-strength-label"
+                                    aria-live="polite" aria-atomic="true">Not entered</span>
+                            </div>
+                            <ul class="password-requirements" id="password-requirements" aria-label="Password requirements" hidden>
+                                <li data-requirement="length"><i aria-hidden="true"></i><span>At least 8 characters</span></li>
+                                <li data-requirement="uppercase"><i aria-hidden="true"></i><span>One uppercase letter</span></li>
+                                <li data-requirement="number"><i aria-hidden="true"></i><span>One number</span></li>
+                                <li data-requirement="special"><i aria-hidden="true"></i><span>One special character</span></li>
+                            </ul>
+                            <p class="password-requirements-complete" data-requirements-complete hidden>
+                                <i class="fa-solid fa-check" aria-hidden="true"></i> All password requirements met
+                            </p>
+                        </div>
                     </div>
 
-                    <div class="field-group form-grid__half">
+                    <div class="field-group form-grid__half password-group">
                         <label for="confirm-password">Confirm password</label>
                         <div class="password-field">
                             <input type="password" id="confirm-password" name="confirm-password" placeholder="Confirm your password"
-                                autocomplete="new-password" minlength="6" data-password-field
-                                data-focus-placeholder="Re-enter your password"
-                                aria-describedby="register-confirm-password-hint" required>
+                                autocomplete="new-password" minlength="8" data-password-field data-confirm-password
+                                aria-describedby="confirm-password-status" required>
                             <button class="password-toggle" type="button" data-password-toggle aria-controls="confirm-password"
                                 aria-label="Show password" aria-pressed="false">
                                 <i class="fa-solid fa-eye" aria-hidden="true"></i>
                             </button>
                         </div>
-                        <p class="password-hint" id="register-confirm-password-hint">Re-enter the password you chose.</p>
+                        <p class="confirm-password-status" id="confirm-password-status" data-confirm-status
+                            data-empty-message="Re-enter the password you chose." aria-live="polite" aria-atomic="true">
+                            Re-enter the password you chose.
+                        </p>
                     </div>
                 </div>
 

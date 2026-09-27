@@ -28,8 +28,11 @@
         exit;
     }
 
-    if (strlen($password) < 6) {
-        echo json_encode(['success' => false, 'message' => 'Password must contain at least 6 characters.']);
+    $hasUppercase = preg_match('/[A-Z]/', $password);
+    $hasNumber = preg_match('/\d/', $password);
+    $hasSpecialCharacter = preg_match('/[^A-Za-z0-9\s]/', $password);
+    if (strlen($password) < 8 || !$hasUppercase || !$hasNumber || !$hasSpecialCharacter) {
+        echo json_encode(['success' => false, 'message' => 'Use at least 8 characters, including an uppercase letter, a number, and a special character.']);
         exit;
     }
 

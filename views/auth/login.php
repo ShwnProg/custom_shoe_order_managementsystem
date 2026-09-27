@@ -38,15 +38,12 @@
                         <label for="password">Password</label>
                         <div class="password-field">
                             <input type="password" id="password" name="password" placeholder="Enter your password"
-                                autocomplete="current-password" data-password-field required
-                                data-focus-placeholder="Use at least 6 characters"
-                                aria-describedby="login-password-hint">
+                                autocomplete="current-password" data-password-field required>
                             <button class="password-toggle" type="button" data-password-toggle aria-controls="password" aria-label="Show password" aria-pressed="false">
                                 <i class="fa-solid fa-eye" aria-hidden="true"></i>
                             </button>
                         </div>
                         <div class="password-meta">
-                            <p class="password-hint" id="login-password-hint">Use at least 6 characters.</p>
                             <a class="forgot-password-link" href="forgot-password.php">Forgot password?</a>
                         </div>
                     </div>

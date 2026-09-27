@@ -22,7 +22,10 @@ $users->email = $email;
 $users->password = $password;
 
 if ($users->login()) {
+    session_regenerate_id(true);
     $_SESSION['loggedin'] = true;
+    $_SESSION['user_id'] = $users->id;
+    $_SESSION['session_version'] = $users->sessionVersion;
     $_SESSION['contact'] = $users->contact;
     // Preserve the existing session key for pages that may still rely on it.
     $_SESSION['username'] = $users->contact;

@@ -3,8 +3,42 @@ function appUrl(path) {
     return `${baseUrl}/${String(path).replace(/^\/+/, "")}`;
 }
 
+const authLoader = document.querySelector("[data-auth-loader]");
+let authLoaderHideTimer;
+
+function showAuthLoading(title, detail) {
+    if (!authLoader) {
+        return;
+    }
+
+    window.clearTimeout(authLoaderHideTimer);
+    authLoader.querySelector("[data-auth-loader-title]").textContent = title || "Working on it...";
+    authLoader.querySelector("[data-auth-loader-detail]").textContent = detail || "Please keep this window open.";
+    authLoader.hidden = false;
+    authLoader.setAttribute("aria-hidden", "false");
+    document.body.classList.add("auth-is-loading");
+    document.querySelector(".auth-form")?.setAttribute("aria-busy", "true");
+    window.requestAnimationFrame(function () {
+        authLoader.classList.add("is-visible");
+    });
+}
+
+function hideAuthLoading() {
+    if (!authLoader) {
+        return;
+    }
+
+    authLoader.classList.remove("is-visible");
+    authLoader.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("auth-is-loading");
+    document.querySelector(".auth-form")?.removeAttribute("aria-busy");
+    authLoaderHideTimer = window.setTimeout(function () {
+        authLoader.hidden = true;
+    }, 180);
+}
+
 const passwordFields = document.querySelectorAll("[data-password-field]");
-const authForms = document.querySelectorAll("#LoginForm, #RegisterForm");
+const authForms = document.querySelectorAll(".auth-form");
 
 passwordFields.forEach((passwordField) => {
     passwordField.dataset.defaultPlaceholder = passwordField.getAttribute("placeholder") || "";

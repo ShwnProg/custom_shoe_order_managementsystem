@@ -4,7 +4,8 @@ class User
 {
     private $table = "users";
 
-    private $id;
+    public $id;
+    public $sessionVersion;
 
     public $firstname;
     public $middlename;
@@ -30,8 +31,10 @@ class User
 
         if ($user && password_verify($this->password, $user['password'])) {
             // The existing username column stores the account contact number.
-            $this->contact = $user['username'];
+            $this->id = $user['user_id'];
+            $this->contact = $user['contact'];
             $this->email = $user['email'];
+            $this->sessionVersion = (int) $user['session_version'];
             return true;
         } else {
             return false;
@@ -40,7 +43,7 @@ class User
 
     public function Register()
     {
-        $stmt = $this->conn->prepare("INSERT INTO " . $this->table . " (username,
+        $stmt = $this->conn->prepare("INSERT INTO " . $this->table . " (contact,
                                                                         firstname,
                                                                         middlename, 
                                                                         lastname,
