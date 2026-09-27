@@ -286,29 +286,6 @@ body.landing-page {
     background: #e8e8e6;
 }
 
-.hero::after {
-    position: absolute;
-    inset: 0;
-    content: "";
-    pointer-events: none;
-}
-
-.hero::after {
-    z-index: 2;
-    background: linear-gradient(
-        90deg,
-        #ffffff 0%,
-        #ffffff 34%,
-        rgba(255, 255, 255, 0.985) 38%,
-        rgba(252, 252, 251, 0.94) 41%,
-        rgba(247, 247, 246, 0.78) 44%,
-        rgba(240, 240, 238, 0.52) 47%,
-        rgba(232, 232, 230, 0.24) 50%,
-        rgba(232, 232, 230, 0.08) 54%,
-        rgba(232, 232, 230, 0) 60%
-    );
-}
-
 .hero__image {
     position: absolute;
     inset: 0;
@@ -686,18 +663,6 @@ body.landing-page {
 
     .hero {
         padding-top: 64px;
-    }
-
-    .hero::after {
-        background: linear-gradient(
-            90deg,
-            rgba(255, 255, 255, 0.94) 0%,
-            rgba(255, 255, 255, 0.91) 30%,
-            rgba(252, 252, 251, 0.84) 50%,
-            rgba(245, 245, 243, 0.68) 68%,
-            rgba(232, 232, 230, 0.44) 84%,
-            rgba(232, 232, 230, 0.28) 100%
-        );
     }
 
     .hero__image {
