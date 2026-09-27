@@ -1,5 +1,8 @@
 const loginForm = document.getElementById("LoginForm");
+const googleButton = document.querySelector("[data-google-sign-in]");
 let loginBusy = false;
+let googleBusy = false;
+let googleCodeClient = null;
 
 if (loginForm) {
     loginForm.addEventListener("submit", async function (event) {
@@ -35,6 +38,115 @@ if (loginForm) {
         hideAuthLoading();
         showLoginResult(result);
     });
+}
+
+window.initializeGoogleSignIn = function () {
+    if (!googleButton || googleCodeClient || !window.google?.accounts?.oauth2) {
+        return;
+    }
+
+    const clientId = googleButton.dataset.clientId || "";
+    if (!clientId) {
+        return;
+    }
+
+    googleCodeClient = google.accounts.oauth2.initCodeClient({
+        client_id: clientId,
+        scope: "openid email profile",
+        ux_mode: "popup",
+        callback: handleGoogleAuthorization,
+        error_callback: function (error) {
+            resetGoogleButton();
+            const cancelled = error?.type === "popup_closed";
+            showLoginError(
+                cancelled ? "Sign-in Cancelled" : "Google Sign-in Failed",
+                cancelled ? "Google sign-in was cancelled." : "Unable to sign in with Google. Please try again."
+            );
+        }
+    });
+};
+
+window.initializeGoogleSignIn();
+
+if (googleButton) {
+    googleButton.addEventListener("click", function () {
+        if (googleBusy) {
+            return;
+        }
+
+        if (!googleButton.dataset.clientId) {
+            showLoginError("Google Sign-in Unavailable", "Google sign-in is not available right now.");
+            return;
+        }
+
+        window.initializeGoogleSignIn();
+        if (!googleCodeClient) {
+            showLoginError("Google Sign-in Failed", "Unable to load Google sign-in. Please check your connection and try again.");
+            return;
+        }
+
+        setGoogleBusy(true);
+        try {
+            googleCodeClient.requestCode();
+        } catch (error) {
+            resetGoogleButton();
+            showLoginError("Google Sign-in Failed", "Unable to sign in with Google. Please try again.");
+        }
+    });
+}
+
+async function handleGoogleAuthorization(response) {
+    if (!response?.code || response.error) {
+        resetGoogleButton();
+        const cancelled = response?.error === "access_denied";
+        showLoginError(
+            cancelled ? "Sign-in Cancelled" : "Google Sign-in Failed",
+            cancelled ? "Google sign-in was cancelled." : "Unable to sign in with Google. Please try again."
+        );
+        return;
+    }
+
+    showAuthLoading("Signing in...", "Securely verifying your Google account.");
+    const formData = new FormData();
+    formData.set("code", response.code);
+    formData.set("csrf_token", googleButton.dataset.csrfToken);
+    formData.set("redirect_uri", googleButton.dataset.redirectUri || window.location.origin);
+
+    const result = await sendGoogleLoginRequest(formData);
+    resetGoogleButton();
+    hideAuthLoading();
+    showLoginResult(result);
+}
+
+async function sendGoogleLoginRequest(formData) {
+    try {
+        const response = await fetch(appUrl("controllers/google_login_process.php"), {
+            method: "POST",
+            body: formData,
+            credentials: "same-origin",
+            headers: { "X-Requested-With": "XMLHttpRequest" }
+        });
+        const result = await response.json();
+        if (!result || typeof result.success !== "boolean" || typeof result.message !== "string") {
+            throw new Error("Invalid response");
+        }
+        return result;
+    } catch (error) {
+        return { success: false, message: "Unable to sign in with Google. Please try again." };
+    }
+}
+
+function setGoogleBusy(isBusy) {
+    googleBusy = isBusy;
+    if (!googleButton) {
+        return;
+    }
+    googleButton.disabled = isBusy;
+    googleButton.querySelector("[data-google-button-label]").textContent = isBusy ? "Signing in..." : "Continue with Google";
+}
+
+function resetGoogleButton() {
+    setGoogleBusy(false);
 }
 async function sendLoginRequest(formData) {
     try {

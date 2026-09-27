@@ -38,6 +38,7 @@ if (!isset($content)) {
         <script src="<?= htmlspecialchars(app_url('src/js/password-strength.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
     <?php endif; ?>
     <?php if (($title ?? '') === 'Login'): ?>
+        <script src="https://accounts.google.com/gsi/client" async defer onload="window.initializeGoogleSignIn?.()"></script>
         <script src="<?= htmlspecialchars(app_url('src/js/login.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
     <?php elseif (($title ?? '') === 'Register'): ?>
         <script src="<?= htmlspecialchars(app_url('src/js/register.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
