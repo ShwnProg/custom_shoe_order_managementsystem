@@ -1,0 +1,28 @@
+<?php
+require_once __DIR__ . '/../../config/paths.php';
+require_once __DIR__ . '/../customer/components/icon.php';
+
+if (!isset($content, $currentUser, $activePage)) {
+    header('Location: ' . app_url('views/auth/login.php'));
+    exit;
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Design, order, and track custom footwear with Soleform.">
+    <title><?= htmlspecialchars($title ?? 'Soleform', ENT_QUOTES, 'UTF-8') ?> | SOLEFORM</title>
+    <link rel="icon" type="image/png" href="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="apple-touch-icon" href="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/customer.css'), ENT_QUOTES, 'UTF-8') ?>">
+</head>
+<body class="customer-page" data-base-url="<?= htmlspecialchars(app_base_url(), ENT_QUOTES, 'UTF-8') ?>">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <?php require __DIR__ . '/../customer/components/navigation.php'; ?>
+    <?= $content ?>
+    <div class="customer-toast" role="status" aria-live="polite" data-customer-toast hidden></div>
+    <script src="<?= htmlspecialchars(app_url('src/js/customer.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+</body>
+</html>

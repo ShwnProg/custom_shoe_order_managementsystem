@@ -1,0 +1,70 @@
+<?php
+
+return [
+    [
+        'id' => 'SF-1048',
+        'template' => 'Form One Low',
+        'collection' => 'Low top / Custom edition',
+        'customization' => [
+            ['label' => 'Upper', 'value' => 'Bone leather'],
+            ['label' => 'Overlay', 'value' => 'Charcoal suede'],
+            ['label' => 'Sole', 'value' => 'Warm white rubber'],
+        ],
+        'status' => 'In Production',
+        'currentStage' => 4,
+        'placed' => 'September 18, 2026',
+        'estimate' => 'October 08–12',
+        'price' => 9400,
+        'image' => 'src/images/customer/form-one-low.png',
+        'payment' => ['status' => 'Paid', 'method' => 'Visa ending in 2841'],
+        'production' => [
+            'message' => 'Your materials are cut and your pair is being assembled by the studio team.',
+            'updated' => 'Updated September 26, 2026',
+        ],
+        'delivery' => ['status' => 'Preparing for dispatch', 'address' => 'Primary delivery address'],
+    ],
+    [
+        'id' => 'SF-1019',
+        'template' => 'Studio High',
+        'collection' => 'High top / Custom edition',
+        'customization' => [
+            ['label' => 'Upper', 'value' => 'Graphite canvas'],
+            ['label' => 'Overlay', 'value' => 'Stone suede'],
+            ['label' => 'Sole', 'value' => 'Natural rubber'],
+        ],
+        'status' => 'Completed',
+        'currentStage' => 5,
+        'placed' => 'August 03, 2026',
+        'estimate' => 'Delivered August 28',
+        'price' => 10750,
+        'image' => 'src/images/customer/studio-high.png',
+        'payment' => ['status' => 'Paid', 'method' => 'Visa ending in 2841'],
+        'production' => [
+            'message' => 'Crafting is complete and this pair has passed its final quality review.',
+            'updated' => 'Completed August 22, 2026',
+        ],
+        'delivery' => ['status' => 'Delivered', 'address' => 'Primary delivery address'],
+    ],
+    [
+        'id' => 'SF-0994',
+        'template' => 'Ease Slip',
+        'collection' => 'Slip on / Custom edition',
+        'customization' => [
+            ['label' => 'Upper', 'value' => 'Sand textile'],
+            ['label' => 'Trim', 'value' => 'Espresso leather'],
+            ['label' => 'Sole', 'value' => 'Warm white rubber'],
+        ],
+        'status' => 'Completed',
+        'currentStage' => 5,
+        'placed' => 'June 21, 2026',
+        'estimate' => 'Delivered July 16',
+        'price' => 7950,
+        'image' => 'src/images/customer/ease-slip.png',
+        'payment' => ['status' => 'Paid', 'method' => 'Visa ending in 2841'],
+        'production' => [
+            'message' => 'Crafting is complete and this pair has passed its final quality review.',
+            'updated' => 'Completed July 10, 2026',
+        ],
+        'delivery' => ['status' => 'Delivered', 'address' => 'Primary delivery address'],
+    ],
+];
