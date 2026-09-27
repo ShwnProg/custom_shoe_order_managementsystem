@@ -5,6 +5,13 @@ $navigationItems = [
     ['id' => 'saved', 'label' => 'Saved Designs', 'icon' => 'heart', 'href' => 'views/customer/saved.php'],
     ['id' => 'profile', 'label' => 'Profile', 'icon' => 'user', 'href' => 'views/customer/profile.php'],
 ];
+$mobileNavigationItems = [
+    $navigationItems[0],
+    $navigationItems[1],
+    $navigationItems[2],
+    ['id' => 'cart', 'label' => 'Cart', 'icon' => 'cart', 'href' => 'views/customer/cart.php'],
+    $navigationItems[3],
+];
 $initials = strtoupper(substr($currentUser['firstname'] ?? 'S', 0, 1) . substr($currentUser['lastname'] ?? 'F', 0, 1));
 ?>
 <header class="customer-header">
@@ -22,6 +29,9 @@ $initials = strtoupper(substr($currentUser['firstname'] ?? 'S', 0, 1) . substr($
             <button class="icon-button notification-button" type="button" aria-label="Notifications" aria-expanded="false" data-notification-toggle>
                 <?= customer_icon('bell') ?><span aria-hidden="true"></span>
             </button>
+            <a class="icon-button cart-button <?= $activePage === 'cart' ? 'is-active' : '' ?>" href="<?= htmlspecialchars(app_url('views/customer/cart.php'), ENT_QUOTES, 'UTF-8') ?>" aria-label="Shopping cart">
+                <?= customer_icon('cart') ?><span class="cart-count" data-cart-count hidden>0</span>
+            </a>
             <button class="account-chip" type="button" aria-expanded="false" aria-controls="account-menu" data-account-toggle>
                 <span class="account-chip__avatar"><?= htmlspecialchars($initials, ENT_QUOTES, 'UTF-8') ?></span>
                 <span><strong><?= htmlspecialchars($currentUser['firstname'] ?? 'Member', ENT_QUOTES, 'UTF-8') ?></strong><small>Customer</small></span>
@@ -43,9 +53,9 @@ $initials = strtoupper(substr($currentUser['firstname'] ?? 'S', 0, 1) . substr($
     </div>
 </header>
 <nav class="mobile-nav" aria-label="Mobile customer navigation">
-    <?php foreach ($navigationItems as $item): ?>
+    <?php foreach ($mobileNavigationItems as $item): ?>
         <a class="<?= $activePage === $item['id'] ? 'is-active' : '' ?>" href="<?= htmlspecialchars(app_url($item['href']), ENT_QUOTES, 'UTF-8') ?>" <?= $activePage === $item['id'] ? 'aria-current="page"' : '' ?>>
-            <?= customer_icon($item['icon']) ?><span><?= htmlspecialchars($item['label'] === 'Saved Designs' ? 'Saved' : $item['label'], ENT_QUOTES, 'UTF-8') ?></span>
+            <span class="mobile-nav__icon"><?= customer_icon($item['icon']) ?><?php if ($item['id'] === 'cart'): ?><i class="cart-count" data-cart-count hidden>0</i><?php endif; ?></span><span><?= htmlspecialchars($item['label'] === 'Saved Designs' ? 'Saved' : $item['label'], ENT_QUOTES, 'UTF-8') ?></span>
         </a>
     <?php endforeach; ?>
 </nav>
