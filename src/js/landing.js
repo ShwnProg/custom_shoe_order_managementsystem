@@ -101,18 +101,51 @@ if (window.gsap && heroImage) {
 }
 
 if (menuButton && menu) {
+    const menuButtonLabel = menuButton.querySelector(".sr-only");
+
+    function closeMenu() {
+        menuButton.setAttribute("aria-expanded", "false");
+        menu.classList.remove("nav-menu--open");
+        if (menuButtonLabel) {
+            menuButtonLabel.textContent = "Open navigation menu";
+        }
+    }
+
     menuButton.addEventListener("click", function () {
         const isOpen = menuButton.getAttribute("aria-expanded") === "true";
         menuButton.setAttribute("aria-expanded", String(!isOpen));
         menu.classList.toggle("nav-menu--open");
+        if (menuButtonLabel) {
+            menuButtonLabel.textContent = isOpen ? "Open navigation menu" : "Close navigation menu";
+        }
     });
 
     const menuLinks = menu.querySelectorAll("a");
     menuLinks.forEach(function (link) {
         link.addEventListener("click", function () {
-            menuButton.setAttribute("aria-expanded", "false");
-            menu.classList.remove("nav-menu--open");
+            closeMenu();
         });
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && menu.classList.contains("nav-menu--open")) {
+            closeMenu();
+            menuButton.focus();
+        }
+    });
+
+    document.addEventListener("click", function (event) {
+        if (event.target instanceof Node
+            && !menu.contains(event.target)
+            && !menuButton.contains(event.target)) {
+            closeMenu();
+        }
+    });
+
+    window.addEventListener("resize", function () {
+        if (window.innerWidth > 760) {
+            closeMenu();
+        }
     });
 }
 
