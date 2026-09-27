@@ -65,12 +65,21 @@ body.landing-page {
     border-radius: 0;
     background: var(--landing-brand);
     color: var(--landing-paper) !important;
+    opacity: 0;
+    pointer-events: none;
     text-decoration: none;
     transform: translateY(-150%);
 }
 
-.skip-link:focus {
+.skip-link:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
     transform: translateY(0);
+}
+
+.skip-link:focus:not(:focus-visible) {
+    opacity: 0;
+    transform: translateY(-150%);
 }
 
 .site-header {

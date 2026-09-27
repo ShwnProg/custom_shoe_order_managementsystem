@@ -22,8 +22,9 @@ body.customer-page a { color: inherit; }
 [hidden] { display: none !important; }
 .customer-container { width: calc(100% - 64px); max-width: var(--container); margin-inline: auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.skip-link { position: fixed; top: 8px; left: 8px; z-index: 100; padding: 10px 14px; background: var(--dark); color: #fff !important; text-decoration: none; transform: translateY(-160%); }
-.skip-link:focus { transform: translateY(0); }
+.skip-link { position: fixed; top: 8px; left: 8px; z-index: 100; padding: 10px 14px; background: var(--dark); color: #fff !important; opacity: 0; pointer-events: none; text-decoration: none; transform: translateY(-160%); }
+.skip-link:focus-visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.skip-link:focus:not(:focus-visible) { opacity: 0; transform: translateY(-160%); }
 
 .customer-header { position: sticky; top: 0; z-index: 50; border-bottom: 1px solid var(--line); background: var(--paper); }
 .customer-header__inner { position: relative; display: flex; min-height: 76px; align-items: center; justify-content: space-between; gap: 30px; }
