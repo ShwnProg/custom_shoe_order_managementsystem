@@ -26,7 +26,7 @@ if (loginForm) {
         const button = loginForm.querySelector('button[type="submit"]');
         const formData = new FormData(loginForm);
         button.disabled = true;
-        showAuthLoading("Signing you in...", "Securely checking your account details.");
+        showAuthLoading("Verifying credentials...", "Securely checking the details you entered.");
 
         const result = await sendLoginRequest(formData);
         password.value = "";
