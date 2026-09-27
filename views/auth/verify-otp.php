@@ -17,7 +17,7 @@ $expiresAt = (string) ($_SESSION['password_reset_expires_at'] ?? '');
     <div class="auth-layout auth-layout--login">
         <aside class="auth-brand" aria-label="Custom shoe order management">
             <a class="auth-logo" href="<?= htmlspecialchars(app_url(), ENT_QUOTES, 'UTF-8') ?>" aria-label="Soleform home">
-                <span class="auth-logo__mark"><img src="<?= htmlspecialchars(app_url('src/images/shoe-prints.svg'), ENT_QUOTES, 'UTF-8') ?>" alt=""></span>
+                <span class="auth-logo__mark"><img src="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>" alt=""></span>
                 <span>SOLEFORM</span>
             </a>
             <div class="auth-brand__message">

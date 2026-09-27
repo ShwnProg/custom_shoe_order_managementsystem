@@ -89,12 +89,15 @@ body {
 
 .auth-logo__mark {
     display: grid;
-    width: 34px;
-    height: 34px;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
     place-items: center;
-    border: 0;
-    border-radius: 8px;
-    background: #1d1d1d;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 9px;
+    background: #ffffff;
+    isolation: isolate;
+    overflow: hidden;
 }
 
 .auth-brand__message {
@@ -800,8 +803,10 @@ body {
 }
 
 .auth-logo__mark img {
-    width: 21px;
-    height: 21px;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -944,12 +949,17 @@ body {
     height: 42px;
     margin-bottom: 12px;
     place-items: center;
-    background: var(--ink);
+    border: 1px solid #deded9;
+    background: #ffffff;
+    isolation: isolate;
+    overflow: hidden;
 }
 
 .auth-loader__mark img {
-    width: 24px;
-    height: 24px;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .auth-loader__eyebrow {

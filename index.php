@@ -6,6 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Soleform helps keep custom shoe orders and their details organized in one workspace.">
     <title>SOLEFORM | Custom Shoe Order Management</title>
+    <link rel="icon" type="image/png" href="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="apple-touch-icon" href="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/landing.css'), ENT_QUOTES, 'UTF-8') ?>">
     <script>document.documentElement.classList.add('js-enabled');</script>
 </head>
@@ -16,7 +18,7 @@
         <nav class="landing-nav container" aria-label="Main navigation">
             <a class="landing-logo" href="#home" aria-label="Soleform home">
                 <span class="landing-logo__mark" aria-hidden="true">
-                    <img src="<?= htmlspecialchars(app_url('src/images/shoe-prints.svg'), ENT_QUOTES, 'UTF-8') ?>" alt="">
+                    <img src="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>" alt="">
                 </span>
                 <span>SOLEFORM</span>
             </a>
@@ -112,7 +114,7 @@
 
     <footer class="site-footer">
         <div class="container site-footer__inner">
-            <a class="landing-logo" href="#home" aria-label="Soleform home"><span class="landing-logo__mark" aria-hidden="true"><img src="<?= htmlspecialchars(app_url('src/images/shoe-prints.svg'), ENT_QUOTES, 'UTF-8') ?>" alt=""></span><span>SOLEFORM</span></a>
+            <a class="landing-logo" href="#home" aria-label="Soleform home"><span class="landing-logo__mark" aria-hidden="true"><img src="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>" alt=""></span><span>SOLEFORM</span></a>
             <p>&copy; <?= date('Y') ?> SOLEFORM. Custom shoe order management.</p>
             <nav aria-label="Footer navigation"><a href="#features">Features</a><a href="#how-it-works">How It Works</a><a href="#about">About</a></nav>
         </div>
