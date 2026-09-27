@@ -7,6 +7,7 @@
     <meta name="description" content="Soleform helps keep custom shoe orders and their details organized in one workspace.">
     <title>SOLEFORM | Custom Shoe Order Management</title>
     <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/landing.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <script>document.documentElement.classList.add('js-enabled');</script>
 </head>
 <body class="landing-page">
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -46,7 +47,7 @@
             <div class="container hero__grid">
                 <div class="hero__copy">
                     <p class="eyebrow">CUSTOM SHOE ORDER MANAGEMENT</p>
-                    <h1>Your vision.<br>Your fit.<br>Your Soleform.</h1>
+                    <h1><span class="hero__headline-line">Your vision.</span><span class="hero__headline-line">Your fit.</span><span class="hero__headline-line">Your Soleform.</span></h1>
                     <p class="hero__intro">Bring every custom shoe order into one focused workspace, built to keep the details that shape each pair organized and accessible.</p>
                     <div class="button-row">
                         <a class="button button--dark" href="<?= htmlspecialchars(app_url('views/auth/register.php'), ENT_QUOTES, 'UTF-8') ?>">Create an Account</a>
@@ -116,6 +117,8 @@
             <nav aria-label="Footer navigation"><a href="#features">Features</a><a href="#how-it-works">How It Works</a><a href="#about">About</a></nav>
         </div>
     </footer>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
     <script src="<?= htmlspecialchars(app_url('src/js/landing.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 </body>
 </html>
