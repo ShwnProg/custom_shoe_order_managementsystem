@@ -318,23 +318,43 @@ const orderFilters = Array.from(document.querySelectorAll("[data-order-filter]")
 const orderCards = Array.from(document.querySelectorAll(".order-card"));
 const orderResultCount = document.querySelector("[data-order-result-count]");
 const ordersEmpty = document.querySelector("[data-orders-empty]");
+const orderSearch = document.querySelector("[data-order-search]");
+let activeOrderFilter = "All";
+
+function updateOrderResults() {
+    const query = orderSearch ? orderSearch.value.trim().toLowerCase() : "";
+    let visibleOrders = 0;
+    orderCards.forEach(function (card) {
+        const matchesStatus = activeOrderFilter === "All" || card.dataset.orderStatus === activeOrderFilter;
+        const matchesSearch = !query || (card.dataset.orderKeywords || "").includes(query);
+        card.hidden = !(matchesStatus && matchesSearch);
+        if (!card.hidden) visibleOrders += 1;
+    });
+    if (orderResultCount) orderResultCount.textContent = `${visibleOrders} order${visibleOrders === 1 ? "" : "s"}`;
+    if (ordersEmpty) ordersEmpty.hidden = visibleOrders !== 0;
+}
+
 orderFilters.forEach(function (button) {
     button.addEventListener("click", function () {
-        const filter = button.dataset.orderFilter;
+        activeOrderFilter = button.dataset.orderFilter || "All";
         orderFilters.forEach(function (item) {
             const selected = item === button;
             item.classList.toggle("is-active", selected);
             item.setAttribute("aria-selected", String(selected));
         });
-        let visibleOrders = 0;
-        orderCards.forEach(function (card) {
-            const status = card.dataset.orderStatus;
-            card.hidden = filter !== "All" && status !== filter;
-            if (!card.hidden) visibleOrders += 1;
-        });
-        if (orderResultCount) orderResultCount.textContent = `${visibleOrders} order${visibleOrders === 1 ? "" : "s"}`;
-        if (ordersEmpty) ordersEmpty.hidden = visibleOrders !== 0;
+        updateOrderResults();
     });
+});
+orderSearch?.addEventListener("input", updateOrderResults);
+document.querySelector("[data-clear-order-filters]")?.addEventListener("click", function () {
+    activeOrderFilter = "All";
+    if (orderSearch) orderSearch.value = "";
+    orderFilters.forEach(function (item, index) {
+        item.classList.toggle("is-active", index === 0);
+        item.setAttribute("aria-selected", String(index === 0));
+    });
+    updateOrderResults();
+    orderSearch?.focus();
 });
 
 document.querySelectorAll("[data-order-details-toggle]").forEach(function (button) {
@@ -345,8 +365,8 @@ document.querySelectorAll("[data-order-details-toggle]").forEach(function (butto
 
         const open = button.getAttribute("aria-expanded") === "true";
         button.setAttribute("aria-expanded", String(!open));
-        details.hidden = open;
-        button.childNodes[0].textContent = open ? "View details " : "Hide details ";
+        details.classList.toggle("is-open", !open);
+        details.setAttribute("aria-hidden", String(open));
     });
 });
 

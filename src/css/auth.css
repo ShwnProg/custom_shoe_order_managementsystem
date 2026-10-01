@@ -206,7 +206,7 @@ body {
     line-height: 1.08;
 }
 
-.auth-heading > p:last-child {
+.auth-heading>p:last-child {
     max-width: 430px;
     margin: 14px 0 0;
     color: var(--muted);
@@ -264,7 +264,7 @@ body {
     transition: color 150ms ease;
 }
 
-.field-group:focus-within > label {
+.field-group:focus-within>label {
     color: #111111;
 }
 
@@ -516,12 +516,12 @@ body {
     border-color: #789383;
 }
 
-.password-field:focus-within + .password-hint {
+.password-field:focus-within+.password-hint {
     opacity: 1;
     transform: translateY(0);
 }
 
-.password-field:focus-within + .password-meta .password-hint {
+.password-field:focus-within+.password-meta .password-hint {
     opacity: 1;
     transform: translateY(0);
 }
@@ -552,7 +552,7 @@ body {
     color: #000000;
 }
 
-.auth-form > button[type="submit"] {
+.auth-form>button[type="submit"] {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -574,27 +574,27 @@ body {
     transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
-.auth-form > button[type="submit"]:hover {
+.auth-form>button[type="submit"]:hover {
     border-color: #383838;
     background: #383838;
     box-shadow: 0 10px 22px rgba(29, 29, 29, 0.2);
     transform: translateY(-2px);
 }
 
-.auth-form > button[type="submit"] i {
+.auth-form>button[type="submit"] i {
     transition: transform 160ms ease;
 }
 
-.auth-form > button[type="submit"]:hover i {
+.auth-form>button[type="submit"]:hover i {
     transform: translateX(3px);
 }
 
-.auth-form > button[type="submit"]:active {
+.auth-form>button[type="submit"]:active {
     box-shadow: none;
     transform: translateY(0);
 }
 
-.auth-form > button[type="submit"]:disabled {
+.auth-form>button[type="submit"]:disabled {
     border-color: #777777;
     background: #777777;
     box-shadow: none;
@@ -683,7 +683,7 @@ body {
     text-underline-offset: 4px;
 }
 
-.auth-form > button[type="submit"]:focus-visible,
+.auth-form>button[type="submit"]:focus-visible,
 .google-sign-in:focus-visible,
 .auth-form a:focus-visible,
 .password-toggle:focus-visible {
@@ -698,6 +698,7 @@ body {
 
 /* Stack the brand and form before tablet widths squeeze the inputs. */
 @media (max-width: 900px) {
+
     .auth-layout,
     .auth-layout--login {
         grid-template-columns: minmax(0, 1fr);
@@ -887,6 +888,7 @@ body {
 
 /* Use full-width fields on phones, including wider phones in portrait. */
 @media (max-width: 600px) {
+
     .auth-layout,
     .auth-layout--login {
         min-height: 100svh;
@@ -1072,10 +1074,13 @@ body {
 }
 
 @keyframes auth-loader-pulse {
-    0%, 100% {
+
+    0%,
+    100% {
         background: #d1d1cc;
         transform: scaleX(0.72);
     }
+
     50% {
         background: var(--ink);
         transform: scaleX(1);
@@ -1118,6 +1123,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     *,
     *::before,
     *::after {

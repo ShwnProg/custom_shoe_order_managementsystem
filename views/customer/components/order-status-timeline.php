@@ -2,7 +2,7 @@
 /** @var array $order */
 $orderSteps = ['Submitted', 'Approved', 'Payment verified', 'Production', 'Completed'];
 ?>
-<div class="order-status-block">
+<div class="order-status-block order-status-block--compact">
     <div class="order-status-block__heading">
         <div><p class="overline">CRAFTING PROGRESS</p><h4><?= htmlspecialchars($order['production']['message'], ENT_QUOTES, 'UTF-8') ?></h4></div>
         <span><?= htmlspecialchars($order['production']['updated'], ENT_QUOTES, 'UTF-8') ?></span>

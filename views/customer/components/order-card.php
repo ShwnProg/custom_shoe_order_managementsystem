@@ -1,48 +1,35 @@
 <?php
 /** @var array $order */
 $detailsId = 'order-details-' . strtolower($order['id']);
+$customizationSummary = implode(' · ', array_column($order['customization'], 'value'));
+$placedShort = date('M j, Y', strtotime($order['placed']));
 ?>
-<article class="order-card" data-order-status="<?= $order['status'] === 'Completed' ? 'Completed' : 'Active' ?>">
-    <div class="order-card__main">
-        <div class="order-card__image">
-            <span><?= htmlspecialchars($order['collection'], ENT_QUOTES, 'UTF-8') ?></span>
-            <img src="<?= htmlspecialchars(app_url($order['image']), ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($order['template'], ENT_QUOTES, 'UTF-8') ?> customized shoe" loading="lazy">
-            <button type="button" data-demo-action>View design</button>
-        </div>
-        <div class="order-card__content">
-            <div class="order-card__eyebrow">
-                <p><span>Order number</span><strong><?= htmlspecialchars($order['id'], ENT_QUOTES, 'UTF-8') ?></strong></p>
-                <?php render_status_badge($order['status']); ?>
+<article class="order-card order-row" data-order-status="<?= htmlspecialchars($order['status'], ENT_QUOTES, 'UTF-8') ?>" data-order-keywords="<?= htmlspecialchars(strtolower($order['id'] . ' ' . $order['template']), ENT_QUOTES, 'UTF-8') ?>">
+    <div class="order-row__summary">
+        <button class="order-row__toggle" type="button" aria-expanded="false" aria-controls="<?= htmlspecialchars($detailsId, ENT_QUOTES, 'UTF-8') ?>" aria-label="View details for <?= htmlspecialchars($order['template'], ENT_QUOTES, 'UTF-8') ?>, order <?= htmlspecialchars($order['id'], ENT_QUOTES, 'UTF-8') ?>" data-order-details-toggle></button>
+        <img class="order-row__image" src="<?= htmlspecialchars(app_url($order['image']), ENT_QUOTES, 'UTF-8') ?>" alt="" loading="lazy">
+        <span class="order-row__identity">
+            <strong><?= htmlspecialchars($order['template'], ENT_QUOTES, 'UTF-8') ?></strong>
+            <span><?= htmlspecialchars($order['id'], ENT_QUOTES, 'UTF-8') ?> · Placed <?= htmlspecialchars($placedShort, ENT_QUOTES, 'UTF-8') ?></span>
+            <span class="order-row__customization"><?= htmlspecialchars($customizationSummary, ENT_QUOTES, 'UTF-8') ?></span>
+        </span>
+        <span class="order-row__status"><?php render_status_badge($order['status']); ?></span>
+        <span class="order-row__delivery"><small><?= $order['status'] === 'Delivered' ? 'Delivered' : 'Est. delivery' ?></small><strong><?= htmlspecialchars($order['estimate'], ENT_QUOTES, 'UTF-8') ?></strong></span>
+        <?php require __DIR__ . '/order-progress-bar.php'; ?>
+        <button class="order-row__design" type="button" data-demo-action data-demo-message="Design preview will open when the customizer service is connected.">View design</button>
+    </div>
+    <div class="order-row__details" id="<?= htmlspecialchars($detailsId, ENT_QUOTES, 'UTF-8') ?>" data-order-details aria-hidden="true">
+        <div class="order-row__details-inner">
+            <div class="order-row__expanded-grid">
+                <section class="order-row__crafting" aria-labelledby="crafting-<?= htmlspecialchars(strtolower($order['id']), ENT_QUOTES, 'UTF-8') ?>">
+                    <p class="order-section-label" id="crafting-<?= htmlspecialchars(strtolower($order['id']), ENT_QUOTES, 'UTF-8') ?>">Crafting progress</p>
+                    <?php require __DIR__ . '/order-status-timeline.php'; ?>
+                </section>
+                <section class="order-row__specs" aria-labelledby="details-<?= htmlspecialchars(strtolower($order['id']), ENT_QUOTES, 'UTF-8') ?>">
+                    <p class="order-section-label" id="details-<?= htmlspecialchars(strtolower($order['id']), ENT_QUOTES, 'UTF-8') ?>">Order details</p>
+                    <?php require __DIR__ . '/order-detail-list.php'; ?>
+                </section>
             </div>
-            <div class="order-card__title">
-                <p class="overline">YOUR CUSTOM CREATION</p>
-                <h3><?= htmlspecialchars($order['template'], ENT_QUOTES, 'UTF-8') ?></h3>
-            </div>
-            <div class="order-card__choices">
-                <p class="overline">CUSTOMIZATION</p>
-                <ul>
-                    <?php foreach ($order['customization'] as $choice): ?>
-                        <li><span><?= htmlspecialchars($choice['label'], ENT_QUOTES, 'UTF-8') ?></span><strong><?= htmlspecialchars($choice['value'], ENT_QUOTES, 'UTF-8') ?></strong></li>
-                    <?php endforeach; ?>
-                </ul>
-            </div>
-            <dl class="order-card__facts">
-                <div><dt>Payment</dt><dd><span class="payment-indicator" aria-hidden="true"></span><?= htmlspecialchars($order['payment']['status'], ENT_QUOTES, 'UTF-8') ?></dd></div>
-                <div><dt>Placed</dt><dd><?= htmlspecialchars($order['placed'], ENT_QUOTES, 'UTF-8') ?></dd></div>
-                <div><dt><?= $order['status'] === 'Completed' ? 'Delivery' : 'Estimated delivery' ?></dt><dd><?= htmlspecialchars($order['estimate'], ENT_QUOTES, 'UTF-8') ?></dd></div>
-            </dl>
         </div>
     </div>
-
-    <?php require __DIR__ . '/order-status-timeline.php'; ?>
-
-    <div class="order-card__actions">
-        <p><span>Total</span><strong>&#8369;<?= number_format($order['price']) ?></strong></p>
-        <div>
-            <button class="button button--text button--compact" type="button" data-demo-action>View design</button>
-            <button class="button button--outline button--compact" type="button" aria-expanded="false" aria-controls="<?= htmlspecialchars($detailsId, ENT_QUOTES, 'UTF-8') ?>" data-order-details-toggle>View details <?= customer_icon('chevron') ?></button>
-        </div>
-    </div>
-
-    <?php require __DIR__ . '/order-details-preview.php'; ?>
 </article>
