@@ -1,6 +1,6 @@
 <?php
 $navigationItems = [
-    ['id' => 'templates', 'label' => 'Collection', 'icon' => 'grid', 'href' => 'views/dashboard/dashboard.php'],
+    ['id' => 'templates', 'label' => 'Shop', 'icon' => 'grid', 'href' => 'views/customer/collection.php'],
     ['id' => 'orders', 'label' => 'My Orders', 'icon' => 'bag', 'href' => 'views/customer/orders.php'],
     ['id' => 'saved', 'label' => 'Saved Designs', 'icon' => 'heart', 'href' => 'views/customer/saved.php'],
     ['id' => 'profile', 'label' => 'Profile', 'icon' => 'user', 'href' => 'views/customer/profile.php'],
@@ -15,7 +15,7 @@ $mobileNavigationItems = [
 $initials = strtoupper(substr($currentUser['firstname'] ?? 'S', 0, 1) . substr($currentUser['lastname'] ?? 'F', 0, 1));
 ?>
 <header class="customer-header">
-    <div class="customer-container customer-header__inner">
+    <div class="customer-container container customer-header__inner">
         <a class="customer-logo" href="<?= htmlspecialchars(app_url('views/dashboard/dashboard.php'), ENT_QUOTES, 'UTF-8') ?>" aria-label="Soleform customer home">
             <span class="customer-logo__mark"><img src="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>" alt=""></span>
             <span>SOLEFORM</span>

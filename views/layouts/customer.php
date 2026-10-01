@@ -17,6 +17,13 @@ if (!isset($content, $currentUser, $activePage)) {
     <link rel="icon" type="image/png" href="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="apple-touch-icon" href="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/customer.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <?php foreach (($additionalExternalStyles ?? []) as $stylesheet): ?>
+        <!-- Font Awesome can be self-hosted with the application assets later. -->
+        <link rel="stylesheet" href="<?= htmlspecialchars($stylesheet, ENT_QUOTES, 'UTF-8') ?>">
+    <?php endforeach; ?>
+    <?php foreach (($additionalStyles ?? []) as $stylesheet): ?>
+        <link rel="stylesheet" href="<?= htmlspecialchars(app_url($stylesheet), ENT_QUOTES, 'UTF-8') ?>">
+    <?php endforeach; ?>
 </head>
 <body class="customer-page" data-base-url="<?= htmlspecialchars(app_base_url(), ENT_QUOTES, 'UTF-8') ?>">
     <a class="skip-link" href="#main-content">Skip to content</a>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="Shoe image placeholder">
+    <rect width="1200" height="900" fill="#E9E4DA"/>
+    <path d="M300 535c72-8 135-44 183-109l68 67c61 60 135 91 224 94l122 4c35 1 63 30 63 65 0 30-24 54-54 54H323c-46 0-83-37-83-83 0-44 24-82 60-92Z" fill="none" stroke="#8A857C" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m494 439 73-52M544 493l76-55M612 535l70-51M270 650h670" fill="none" stroke="#8A857C" stroke-width="12" stroke-linecap="round"/>
+</svg>

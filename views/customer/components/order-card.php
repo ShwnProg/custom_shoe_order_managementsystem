@@ -16,7 +16,7 @@ $placedShort = date('M j, Y', strtotime($order['placed']));
         <span class="order-row__status"><?php render_status_badge($order['status']); ?></span>
         <span class="order-row__delivery"><small><?= $order['status'] === 'Delivered' ? 'Delivered' : 'Est. delivery' ?></small><strong><?= htmlspecialchars($order['estimate'], ENT_QUOTES, 'UTF-8') ?></strong></span>
         <?php require __DIR__ . '/order-progress-bar.php'; ?>
-        <button class="order-row__design" type="button" data-demo-action data-demo-message="Design preview will open when the customizer service is connected.">View design</button>
+        <button class="order-row__design" type="button" data-demo-action data-demo-message="Design preview will open when the customizer service is connected.">View design&nbsp;&rarr;</button>
     </div>
     <div class="order-row__details" id="<?= htmlspecialchars($detailsId, ENT_QUOTES, 'UTF-8') ?>" data-order-details aria-hidden="true">
         <div class="order-row__details-inner">
