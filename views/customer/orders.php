@@ -3,6 +3,7 @@ require_once __DIR__ . '/../../autoload.php';
 require_once __DIR__ . '/../../config/auth_guard.php';
 require_once __DIR__ . '/components/icon.php';
 require_once __DIR__ . '/components/status-badge.php';
+require_once __DIR__ . '/components/page-header.php';
 $currentUser = require_authenticated_user($conn);
 $orders = require __DIR__ . '/data/orders.php';
 $activePage = 'orders';
@@ -10,14 +11,15 @@ $title = 'My Orders';
 ob_start();
 ?>
 <main id="main-content" class="inner-page orders-page">
-    <header class="orders-page-header">
-        <div class="customer-container">
-            <p class="orders-page-header__eyebrow">SOLEFORM / ORDERS</p>
-            <h1>My Orders</h1>
-            <p class="orders-page-header__subtitle">View your orders, check their progress, and access your designs.</p>
-            <p class="orders-page-header__count" data-order-result-count aria-live="polite"><?= count($orders) ?> orders</p>
-        </div>
-    </header>
+    <?php render_customer_page_header(
+        'SOLEFORM / ORDERS',
+        'My Orders',
+        'View and follow the progress of your current and previous orders.',
+        [
+            'text' => count($orders) . ' orders',
+            'attributes' => ['data-order-result-count' => true, 'aria-live' => 'polite'],
+        ]
+    ); ?>
     <section class="orders-workspace">
         <div class="customer-container orders-shell">
             <div class="orders-toolbar">

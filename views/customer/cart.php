@@ -2,15 +2,18 @@
 require_once __DIR__ . '/../../autoload.php';
 require_once __DIR__ . '/../../config/auth_guard.php';
 require_once __DIR__ . '/components/icon.php';
+require_once __DIR__ . '/components/page-header.php';
 $currentUser = require_authenticated_user($conn);
 $activePage = 'cart';
 $title = 'Your Cart';
 ob_start();
 ?>
 <main id="main-content" class="inner-page cart-page">
-    <section class="cart-page-header">
-        <div class="customer-container"><p class="overline">YOUR SELECTION</p><div><h1>Your cart</h1><p>Review the shoes you selected before continuing to checkout.</p></div></div>
-    </section>
+    <?php render_customer_page_header(
+        'SOLEFORM / CART',
+        'Your cart',
+        'Review the shoes you selected before continuing to checkout.'
+    ); ?>
     <section class="cart-content">
         <div class="customer-container cart-layout">
             <div class="cart-items-panel">

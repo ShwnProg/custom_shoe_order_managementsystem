@@ -3,6 +3,7 @@ require_once __DIR__ . '/../../autoload.php';
 require_once __DIR__ . '/../../config/auth_guard.php';
 require_once __DIR__ . '/components/icon.php';
 require_once __DIR__ . '/components/form-field.php';
+require_once __DIR__ . '/components/page-header.php';
 $currentUser = require_authenticated_user($conn);
 $profileData = [
     'firstName' => $currentUser['firstname'],
@@ -29,7 +30,11 @@ $title = 'Profile Settings';
 ob_start();
 ?>
 <main id="main-content" class="inner-page profile-page">
-    <?php require __DIR__ . '/components/profile-header.php'; ?>
+    <?php render_customer_page_header(
+        'SOLEFORM / PROFILE',
+        'Profile',
+        'Manage your personal details, account security, and delivery information.'
+    ); ?>
     <section class="profile-content">
         <div class="customer-container profile-shell">
             <aside class="profile-rail">

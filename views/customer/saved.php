@@ -2,14 +2,19 @@
 require_once __DIR__ . '/../../autoload.php';
 require_once __DIR__ . '/../../config/auth_guard.php';
 require_once __DIR__ . '/components/icon.php';
+require_once __DIR__ . '/components/page-header.php';
 $currentUser = require_authenticated_user($conn);
 $designs = require __DIR__ . '/data/designs.php';
 $activePage = 'saved';
 $title = 'Saved Designs';
 ob_start();
 ?>
-<main id="main-content" class="inner-page">
-    <section class="page-intro"><div class="customer-container"><p class="overline">YOUR CREATIVE WORKSPACE</p><h1>Saved designs</h1><p>Return to an idea, refine the details, or begin something new.</p></div></section>
+<main id="main-content" class="inner-page saved-page">
+    <?php render_customer_page_header(
+        'SOLEFORM / SAVED DESIGNS',
+        'Saved Designs',
+        'Return to the designs you saved and continue refining your ideas.'
+    ); ?>
     <section class="content-section content-section--first"><div class="customer-container">
         <div class="saved-heading"><p><?= count($designs) ?> saved designs</p><a class="button button--dark button--compact" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>">Choose a shoe <?= customer_icon('plus') ?></a></div>
         <div class="saved-grid">

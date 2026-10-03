@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../autoload.php';
 require_once __DIR__ . '/../../config/auth_guard.php';
 require_once __DIR__ . '/components/icon.php';
+require_once __DIR__ . '/components/page-header.php';
 
 $currentUser = require_authenticated_user($conn);
 $activePage = 'templates';
@@ -22,13 +23,11 @@ $products = [
 ob_start();
 ?>
 <main id="main-content" class="shop-page">
-    <header class="shop-header">
-        <div class="container">
-            <p class="shop-caption">SOLEFORM / SHOP</p>
-            <h1>Shop</h1>
-            <p class="shop-header__subtitle">Create your own pair, customize shoes you already own, or shop ready&#8209;made styles.</p>
-        </div>
-    </header>
+    <?php render_customer_page_header(
+        'SOLEFORM / SHOP',
+        'Shop',
+        'Create your own pair, customize shoes you already own, or shop ready-made styles.'
+    ); ?>
 
     <div class="shop-layout container">
         <aside class="shop-options" aria-labelledby="shop-options-title">
