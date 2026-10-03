@@ -78,7 +78,7 @@ body {
 .auth-logo {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     width: fit-content;
     color: inherit;
     font-size: 0.8rem;
@@ -89,14 +89,10 @@ body {
 
 .auth-logo__mark {
     display: grid;
-    width: 38px;
-    height: 38px;
-    flex: 0 0 38px;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
     place-items: center;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 9px;
-    background: #ffffff;
-    isolation: isolate;
     overflow: hidden;
 }
 
@@ -872,18 +868,10 @@ body {
 .auth-logo__mark img {
     display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .auth-logo__mark {
-        transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease, background-color 180ms ease;
-    }
-
-    .auth-logo:hover .auth-logo__mark {
-        transform: rotate(-5deg) scale(1.05);
-    }
+    height: auto;
+    filter: grayscale(1) invert(1);
+    mix-blend-mode: screen;
+    object-fit: contain;
 }
 
 /* Use full-width fields on phones, including wider phones in portrait. */
