@@ -272,11 +272,91 @@ document.querySelectorAll("[data-demo-action]").forEach(function (button) {
     });
 });
 
-document.querySelectorAll("[data-remove-design]").forEach(function (button) {
-    button.addEventListener("click", function () {
-        showCustomerToast("Saved-design removal will be connected to your database later.");
+const savedItemsSection = document.querySelector("[data-saved-items]");
+
+if (savedItemsSection) {
+    const storageKey = savedItemsSection.dataset.savedStorageKey || "soleform-removed-saved-items";
+    const savedItemsGrid = savedItemsSection.querySelector("[data-saved-items-grid]");
+    const savedItemsCount = savedItemsSection.querySelector("[data-saved-items-count]");
+    const savedItemsEmpty = savedItemsSection.querySelector("[data-saved-items-empty]");
+
+    function readRemovedSavedItems() {
+        try {
+            const storedIds = JSON.parse(window.localStorage.getItem(storageKey) || "[]");
+            return new Set(Array.isArray(storedIds) ? storedIds.filter(function (id) {
+                return typeof id === "string" && id !== "";
+            }) : []);
+        } catch (error) {
+            return new Set();
+        }
+    }
+
+    function updateSavedItemsState() {
+        const itemCount = savedItemsGrid?.querySelectorAll("[data-saved-item]").length || 0;
+        if (savedItemsCount) savedItemsCount.textContent = `${itemCount} item${itemCount === 1 ? "" : "s"}`;
+        if (savedItemsGrid) savedItemsGrid.hidden = itemCount === 0;
+        if (savedItemsEmpty) savedItemsEmpty.hidden = itemCount !== 0;
+    }
+
+    const removedSavedItems = readRemovedSavedItems();
+    savedItemsGrid?.querySelectorAll("[data-saved-item]").forEach(function (card) {
+        const itemId = card.dataset.savedItemId || "";
+        if (removedSavedItems.has(itemId)) {
+            card.remove();
+            return;
+        }
+
+        const removeButton = card.querySelector("[data-remove-saved-item]");
+        removeButton?.addEventListener("click", function () {
+            removedSavedItems.add(itemId);
+            try {
+                window.localStorage.setItem(storageKey, JSON.stringify(Array.from(removedSavedItems)));
+            } catch (error) {
+                showCustomerToast("Your browser could not update saved items. Please check its storage settings.");
+                return;
+            }
+            card.remove();
+            updateSavedItemsState();
+            showCustomerToast(`${card.querySelector("h2")?.textContent.trim() || "Item"} was removed from saved designs.`);
+        });
     });
-});
+
+    updateSavedItemsState();
+}
+
+const customizationForm = document.querySelector("[data-customization-form]");
+
+if (customizationForm instanceof HTMLFormElement) {
+    const customizationId = customizationForm.dataset.customizationId || "draft";
+    const customizationStorageKey = `soleform-customization-${customizationId}`;
+
+    try {
+        const savedCustomization = JSON.parse(window.localStorage.getItem(customizationStorageKey) || "null");
+        if (savedCustomization && typeof savedCustomization === "object") {
+            Array.from(customizationForm.elements).forEach(function (field) {
+                if (field instanceof HTMLSelectElement && typeof savedCustomization[field.name] === "string") {
+                    field.value = savedCustomization[field.name];
+                }
+            });
+        }
+    } catch (error) {
+        // The server-provided draft remains the safe fallback.
+    }
+
+    customizationForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const customization = {};
+        Array.from(customizationForm.elements).forEach(function (field) {
+            if (field instanceof HTMLSelectElement) customization[field.name] = field.value;
+        });
+        try {
+            window.localStorage.setItem(customizationStorageKey, JSON.stringify(customization));
+            showCustomerToast("Your customization draft was saved.");
+        } catch (error) {
+            showCustomerToast("Your browser could not save this draft. Please check its storage settings.");
+        }
+    });
+}
 
 const templateSearch = document.querySelector("[data-template-search]");
 const templateCards = Array.from(document.querySelectorAll("[data-template-card]"));

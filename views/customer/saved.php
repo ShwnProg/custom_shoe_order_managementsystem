@@ -13,15 +13,20 @@ ob_start();
     <?php render_customer_page_header(
         'SOLEFORM / SAVED DESIGNS',
         'Saved Designs',
-        'Return to the designs you saved and continue refining your ideas.'
+        'Return to your saved shoes and continue the designs you started.'
     ); ?>
-    <section class="content-section content-section--first"><div class="customer-container">
-        <div class="saved-heading"><p><?= count($designs) ?> saved designs</p><a class="button button--dark button--compact" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>">Choose a shoe <?= customer_icon('plus') ?></a></div>
-        <div class="saved-grid">
-            <?php foreach ($designs as $design): ?>
-                <article class="saved-card"><div class="saved-card__visual"><span><?= (int) $design['completion'] ?>% complete</span><button class="icon-button" type="button" aria-label="Remove <?= htmlspecialchars($design['name'], ENT_QUOTES, 'UTF-8') ?> from saved designs" data-remove-design><?= customer_icon('heart') ?></button><img src="<?= htmlspecialchars(app_url($design['image']), ENT_QUOTES, 'UTF-8') ?>" alt=""></div><div class="saved-card__body"><p class="overline"><?= htmlspecialchars($design['template'], ENT_QUOTES, 'UTF-8') ?></p><h2><?= htmlspecialchars($design['name'], ENT_QUOTES, 'UTF-8') ?></h2><p><?= htmlspecialchars($design['updated'], ENT_QUOTES, 'UTF-8') ?></p><div class="progress-bar"><span style="width: <?= (int) $design['completion'] ?>%"></span></div><button class="button button--outline" type="button" data-demo-action>Continue design <?= customer_icon('arrow') ?></button></div></article>
-            <?php endforeach; ?>
-            <a class="new-design-card" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>"><span><?= customer_icon('plus') ?></span><strong>Choose another shoe</strong><small>Browse the Soleform collection</small></a>
+    <section class="saved-items-section" data-saved-items data-saved-storage-key="soleform-removed-saved-items-<?= htmlspecialchars(substr(hash('sha256', (string) $currentUser['user_id']), 0, 12), ENT_QUOTES, 'UTF-8') ?>"><div class="customer-container">
+        <header class="saved-items-toolbar">
+            <div><p>Saved items</p><span data-saved-items-count><?= count($designs) ?> items</span></div>
+            <a class="button button--dark button--compact" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>">Choose a shoe <?= customer_icon('plus') ?></a>
+        </header>
+        <div class="saved-items-grid" data-saved-items-grid>
+            <?php foreach ($designs as $savedItem) { require __DIR__ . '/components/saved-item-card.php'; } ?>
+        </div>
+        <div class="saved-items-empty" data-saved-items-empty hidden>
+            <h2>No saved items yet.</h2>
+            <p>Save a shoe you like or start customizing a pair and it will appear here.</p>
+            <a class="text-link" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>">Browse shoes <?= customer_icon('arrow') ?></a>
         </div>
     </div></section>
 </main>
