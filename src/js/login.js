@@ -181,7 +181,7 @@ function showLoginResult(result) {
             timer: 1500,
             timerProgressBar: true,
             didClose: function () {
-                window.location.href = appUrl("views/dashboard/dashboard.php");
+                window.location.href = appUrl("views/customer/collection.php");
             }
         });
     } else {
