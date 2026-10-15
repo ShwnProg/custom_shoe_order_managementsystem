@@ -2,7 +2,7 @@ const test = require("node:test"),
   assert = require("node:assert/strict"),
   fs = require("node:fs/promises"),
   path = require("node:path"),
-  http = require("node:http");
+  { startPhpServer } = require("../tools/php-server.cjs");
 const { chromium } = require(
   path.join(process.env.TEMP, "soleform-dom-check/node_modules/playwright"),
 );
@@ -10,33 +10,7 @@ test(
   "focused 11-part workspace: real surfaces, migration, saved designs, review, snapshots and responsive layouts",
   { timeout: 240000 },
   async () => {
-    const root = process.cwd(),
-      server = http.createServer(async (req, res) => {
-        try {
-          const file = path.resolve(
-            root,
-            "." +
-              decodeURIComponent(new URL(req.url, "http://localhost").pathname),
-          );
-          if (!file.startsWith(root + path.sep)) throw Error();
-          res.setHeader(
-            "Content-Type",
-            {
-              ".js": "text/javascript",
-              ".css": "text/css",
-              ".html": "text/html",
-              ".glb": "model/gltf-binary",
-              ".png": "image/png",
-              ".svg": "image/svg+xml",
-              ".json": "application/json",
-            }[path.extname(file)] || "application/octet-stream",
-          );
-          res.end(await fs.readFile(file));
-        } catch {
-          res.writeHead(404).end();
-        }
-      });
-    await new Promise((r) => server.listen(0, "127.0.0.1", r));
+    const server = await startPhpServer();
     let browser;
     try {
       browser = await chromium.launch({
@@ -47,7 +21,7 @@ test(
       const page = await browser.newPage({
           viewport: { width: 1366, height: 768 },
         }),
-        base = "http://127.0.0.1:" + server.address().port,
+        base = server.url,
         errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
       page.on("dialog", (d) => d.accept());
@@ -62,7 +36,7 @@ test(
                   ?.disabled,
             ),
           );
-      await page.goto(base + "/customize.html?template=white-court");
+      await page.goto(base + "/customize.php?template=white-court");
       await ready();
       const dir = path.join(process.env.TEMP, "soleform-dom-check/screenshots");
       await fs.mkdir(dir, { recursive: true });
@@ -526,7 +500,7 @@ test(
         ]);
       });
       await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto(base + "/customize.html?design=old-design");
+      await page.goto(base + "/customize.php?design=old-design");
       await page
         .getByRole("button", { name: "Update design", exact: true })
         .waitFor();
@@ -663,7 +637,7 @@ test(
             : get.call(this, type, ...args);
         };
       });
-      await unsupported.goto(base + "/customize.html?template=white-court");
+      await unsupported.goto(base + "/customize.php?template=white-court");
       await unsupported
         .getByRole("button", { name: "Retry 3D view", exact: true })
         .waitFor();
@@ -676,7 +650,7 @@ test(
       console.log("Screenshots:", dir);
     } finally {
       await browser?.close();
-      await new Promise((r) => server.close(r));
+      await server.close();
     }
   },
 );

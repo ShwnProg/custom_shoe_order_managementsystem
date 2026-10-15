@@ -9,10 +9,10 @@
             maximumFractionDigits: 0,
         }).format(n);
     const php = document.body.classList.contains("customer-page");
-    const shopUrl = new URL(php ? "views/customer/collection.php" : "shop.html", D.root).href;
+    const shopUrl = new URL(php ? "views/customer/collection.php" : "shop.php", D.root).href;
     const productUrl = (slug) =>
         new URL(
-            (php ? "views/customer/product.php" : "product.html") +
+            (php ? "views/customer/product.php" : "product.php") +
                 "?slug=" +
                 encodeURIComponent(slug),
             D.root,

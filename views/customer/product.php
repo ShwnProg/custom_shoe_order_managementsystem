@@ -6,7 +6,8 @@ $activePage = 'templates';
 $title = 'Product';
 $additionalStyles = ['src/css/shop.css?v=8', 'src/css/product.css'];
 ob_start();
-echo str_replace('href="shop.html"', 'href="' . htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') . '"', file_get_contents(__DIR__ . '/components/product-content.html'));
+$productShopUrl = app_url('views/customer/collection.php');
+require __DIR__ . '/components/product-content.php';
 ?>
 <script src="<?= htmlspecialchars(app_url('src/js/product-data.js'), ENT_QUOTES, 'UTF-8') ?>" defer></script>
 <script src="<?= htmlspecialchars(app_url('src/js/product.js'), ENT_QUOTES, 'UTF-8') ?>" defer></script>

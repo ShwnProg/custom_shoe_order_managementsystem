@@ -1,3 +1,7 @@
+<?php
+// Public mock storefront; existing customer routes retain their authentication.
+require_once __DIR__ . '/config/paths.php';
+?>
 <!doctype html>
 <html lang="en">
 <head>
@@ -16,16 +20,16 @@
 
     <header class="site-header">
         <div class="container site-header__inner">
-            <a class="site-logo" href="/" aria-label="Soleform customer home">
+            <a class="site-logo" href="index.php" aria-label="Soleform customer home">
                 <span class="site-logo__mark"><img src="src/images/soleform-mark.png" alt="" width="36" height="36"></span>
                 <span>SOLEFORM</span>
             </a>
 
             <nav class="desktop-nav" aria-label="Customer navigation">
-                <a class="is-active" href="shop.html" aria-current="page">Shop</a>
-                <a href="/orders">My Orders</a>
-                <a href="saved-designs.html">Saved Designs</a>
-                <a href="/profile">Profile</a>
+                <a class="is-active" href="shop.php" aria-current="page">Shop</a>
+                <a href="views/customer/orders.php">My Orders</a>
+                <a href="saved-designs.php">Saved Designs</a>
+                <a href="views/customer/profile.php">Profile</a>
             </nav>
 
             <div class="site-header__actions">
@@ -61,7 +65,7 @@
                 </div>
                 <ul class="shop-options__grid">
                     <li>
-                        <a class="option-card option-card--primary" href="templates.html">
+                        <a class="option-card option-card--primary" href="templates.php">
                             <span class="option-card__icon"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i></span>
                             <span class="option-card__content">
                                 <span class="option-card__title">Design it yourself</span>
@@ -99,7 +103,7 @@
                         <a href="?category=high-top" data-category-filter="high-top">High top</a>
                         <a href="?category=slip-on" data-category-filter="slip-on">Slip on</a>
                     </nav>
-                    <form class="shop-search" method="get" action="/shop" role="search">
+                    <form class="shop-search" method="get" action="shop.php" role="search">
                         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                         <label class="visually-hidden" for="shop-search-input">Search shoes</label>
                         <input id="shop-search-input" type="search" name="q" placeholder="Search shoes">
@@ -110,7 +114,7 @@
                     <!-- LOOP START: foreach $products as $product -->
                     <!-- Sample dynamic card. Remove the five static examples after connecting the loop. -->
                     <li class="product-card" data-product-id="1" data-category="low-top"><!-- products.id, products.category -->
-                        <a class="product-card__media" href="product.html?slug=form-one-low" ><!-- /shop/{products.slug} -->
+                        <a class="product-card__media" href="product.php?slug=form-one-low" ><!-- /shop/{products.slug} -->
                             <!-- Render only when products.badge is not empty. -->
                             <span class="badge"><!-- products.badge -->New</span>
                             <img src="src/images/customer/form-one-low.png" alt="Form One Low, low top sneaker" width="1200" height="900" loading="lazy"><!-- products.image_url, alt from products.name + category label -->
@@ -121,14 +125,14 @@
                                 <span class="stock stock--in"><i aria-hidden="true"></i><!-- products.stock_status, display label -->In stock</span>
                             </div>
                             <div class="product-card__title-row">
-                                <h3 class="product-card__name"><a href="product.html?slug=form-one-low"><!-- /shop/{products.slug}; products.name -->Form One Low</a></h3>
+                                <h3 class="product-card__name"><a href="product.php?slug=form-one-low"><!-- /shop/{products.slug}; products.name -->Form One Low</a></h3>
                                 <p class="product-card__price">&#8369;8,200</p>
                             </div>
                             <div class="product-card__actions">
-                                <a class="btn-primary" href="product.html?slug=form-one-low"><!-- /shop/{products.slug} -->Order now</a>
-                                <form method="post" action="/cart/add" class="product-card__cart">
+                                <a class="btn-primary" href="product.php?slug=form-one-low"><!-- /shop/{products.slug} -->Order now</a>
+                                <form method="get" action="product.php" class="product-card__cart">
                                     <!-- CSRF token goes here when backend is connected -->
-                                    <input type="hidden" name="product_id" value="1"><!-- products.id -->
+                                    <input type="hidden" name="slug" value="form-one-low"><input type="hidden" name="product_id" value="1"><!-- products.id -->
                                     <input type="hidden" name="quantity" value="1">
                                     <button type="submit" class="btn-icon" aria-label="Add Form One Low to cart" title="Add Form One Low to cart"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i></button><!-- aria-label from products.name -->
                                 </form>
@@ -137,59 +141,59 @@
                     </li>
 
                     <li class="product-card" data-product-id="2" data-category="high-top">
-                        <a class="product-card__media" href="product.html?slug=studio-high" >
+                        <a class="product-card__media" href="product.php?slug=studio-high" >
                             <img src="src/images/customer/studio-high.png" alt="Studio High, high top sneaker" width="1200" height="900" loading="lazy">
                         </a>
                         <div class="product-card__body">
                             <div class="product-card__meta"><span>High top</span><span class="stock stock--in"><i aria-hidden="true"></i>In stock</span></div>
-                            <div class="product-card__title-row"><h3 class="product-card__name"><a href="product.html?slug=studio-high">Studio High</a></h3><p class="product-card__price">&#8369;9,800</p></div>
-                            <div class="product-card__actions"><a class="btn-primary" href="product.html?slug=studio-high">Order now</a><form method="post" action="/cart/add" class="product-card__cart"><!-- CSRF token goes here when backend is connected --><input type="hidden" name="product_id" value="2"><input type="hidden" name="quantity" value="1"><button type="submit" class="btn-icon" aria-label="Add Studio High to cart" title="Add Studio High to cart"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i></button></form></div>
+                            <div class="product-card__title-row"><h3 class="product-card__name"><a href="product.php?slug=studio-high">Studio High</a></h3><p class="product-card__price">&#8369;9,800</p></div>
+                            <div class="product-card__actions"><a class="btn-primary" href="product.php?slug=studio-high">Order now</a><form method="get" action="product.php" class="product-card__cart"><!-- CSRF token goes here when backend is connected --><input type="hidden" name="slug" value="studio-high"><input type="hidden" name="product_id" value="2"><input type="hidden" name="quantity" value="1"><button type="submit" class="btn-icon" aria-label="Add Studio High to cart" title="Add Studio High to cart"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i></button></form></div>
                         </div>
                     </li>
 
                     <!-- Add .is-low-stock when products.stock_status = 'low_stock'. -->
                     <li class="product-card is-low-stock" data-product-id="3" data-category="slip-on">
-                        <a class="product-card__media" href="product.html?slug=ease-slip" >
+                        <a class="product-card__media" href="product.php?slug=ease-slip" >
                             <img src="src/images/customer/ease-slip.png" alt="Ease Slip, slip on sneaker" width="1200" height="900" loading="lazy">
                         </a>
                         <div class="product-card__body">
                             <div class="product-card__meta"><span>Slip on</span><span class="stock stock--low"><i aria-hidden="true"></i>Few left</span></div>
-                            <div class="product-card__title-row"><h3 class="product-card__name"><a href="product.html?slug=ease-slip">Ease Slip</a></h3><p class="product-card__price">&#8369;6,700</p></div>
-                            <div class="product-card__actions"><a class="btn-primary" href="product.html?slug=ease-slip">Order now</a><form method="post" action="/cart/add" class="product-card__cart"><!-- CSRF token goes here when backend is connected --><input type="hidden" name="product_id" value="3"><input type="hidden" name="quantity" value="1"><button type="submit" class="btn-icon" aria-label="Add Ease Slip to cart" title="Add Ease Slip to cart"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i></button></form></div>
+                            <div class="product-card__title-row"><h3 class="product-card__name"><a href="product.php?slug=ease-slip">Ease Slip</a></h3><p class="product-card__price">&#8369;6,700</p></div>
+                            <div class="product-card__actions"><a class="btn-primary" href="product.php?slug=ease-slip">Order now</a><form method="get" action="product.php" class="product-card__cart"><!-- CSRF token goes here when backend is connected --><input type="hidden" name="slug" value="ease-slip"><input type="hidden" name="product_id" value="3"><input type="hidden" name="quantity" value="1"><button type="submit" class="btn-icon" aria-label="Add Ease Slip to cart" title="Add Ease Slip to cart"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i></button></form></div>
                         </div>
                     </li>
 
                     <li class="product-card" data-product-id="4" data-category="high-top">
-                        <a class="product-card__media" href="product.html?slug=placeholder-name-4" >
+                        <a class="product-card__media" href="product.php?slug=placeholder-name-4" >
                             <img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 900%22%3E%3Crect width=%221200%22 height=%22900%22 fill=%22%23E9E4DA%22/%3E%3Cpath d=%22M300 535c72-8 135-44 183-109l68 67c61 60 135 91 224 94l122 4c35 1 63 30 63 65 0 30-24 54-54 54H323c-46 0-83-37-83-83 0-44 24-82 60-92Z%22 fill=%22none%22 stroke=%22%238A857C%22 stroke-width=%2212%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22m494 439 73-52M544 493l76-55M612 535l70-51M270 650h670%22 fill=%22none%22 stroke=%22%238A857C%22 stroke-width=%2212%22 stroke-linecap=%22round%22/%3E%3C/svg%3E" alt="Placeholder name 4, high top sneaker" width="1200" height="900" loading="lazy">
                         </a>
                         <div class="product-card__body">
                             <div class="product-card__meta"><span>High top</span><span class="stock stock--in"><i aria-hidden="true"></i>In stock</span></div>
-                            <div class="product-card__title-row"><h3 class="product-card__name"><a href="product.html?slug=placeholder-name-4">Placeholder name 4</a></h3><p class="product-card__price">&#8369;8,900</p></div>
-                            <div class="product-card__actions"><a class="btn-primary" href="product.html?slug=placeholder-name-4">Order now</a><form method="post" action="/cart/add" class="product-card__cart"><!-- CSRF token goes here when backend is connected --><input type="hidden" name="product_id" value="4"><input type="hidden" name="quantity" value="1"><button type="submit" class="btn-icon" aria-label="Add Placeholder name 4 to cart" title="Add Placeholder name 4 to cart"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i></button></form></div>
+                            <div class="product-card__title-row"><h3 class="product-card__name"><a href="product.php?slug=placeholder-name-4">Placeholder name 4</a></h3><p class="product-card__price">&#8369;8,900</p></div>
+                            <div class="product-card__actions"><a class="btn-primary" href="product.php?slug=placeholder-name-4">Order now</a><form method="get" action="product.php" class="product-card__cart"><!-- CSRF token goes here when backend is connected --><input type="hidden" name="slug" value="placeholder-name-4"><input type="hidden" name="product_id" value="4"><input type="hidden" name="quantity" value="1"><button type="submit" class="btn-icon" aria-label="Add Placeholder name 4 to cart" title="Add Placeholder name 4 to cart"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i></button></form></div>
                         </div>
                     </li>
 
                     <li class="product-card" data-product-id="5" data-category="low-top">
-                        <a class="product-card__media" href="product.html?slug=placeholder-name-5" >
+                        <a class="product-card__media" href="product.php?slug=placeholder-name-5" >
                             <img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 900%22%3E%3Crect width=%221200%22 height=%22900%22 fill=%22%23E9E4DA%22/%3E%3Cpath d=%22M300 535c72-8 135-44 183-109l68 67c61 60 135 91 224 94l122 4c35 1 63 30 63 65 0 30-24 54-54 54H323c-46 0-83-37-83-83 0-44 24-82 60-92Z%22 fill=%22none%22 stroke=%22%238A857C%22 stroke-width=%2212%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22m494 439 73-52M544 493l76-55M612 535l70-51M270 650h670%22 fill=%22none%22 stroke=%22%238A857C%22 stroke-width=%2212%22 stroke-linecap=%22round%22/%3E%3C/svg%3E" alt="Placeholder name 5, low top sneaker" width="1200" height="900" loading="lazy">
                         </a>
                         <div class="product-card__body">
                             <div class="product-card__meta"><span>Low top</span><span class="stock stock--in"><i aria-hidden="true"></i>In stock</span></div>
-                            <div class="product-card__title-row"><h3 class="product-card__name"><a href="product.html?slug=placeholder-name-5">Placeholder name 5</a></h3><p class="product-card__price">&#8369;7,400</p></div>
-                            <div class="product-card__actions"><a class="btn-primary" href="product.html?slug=placeholder-name-5">Order now</a><form method="post" action="/cart/add" class="product-card__cart"><!-- CSRF token goes here when backend is connected --><input type="hidden" name="product_id" value="5"><input type="hidden" name="quantity" value="1"><button type="submit" class="btn-icon" aria-label="Add Placeholder name 5 to cart" title="Add Placeholder name 5 to cart"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i></button></form></div>
+                            <div class="product-card__title-row"><h3 class="product-card__name"><a href="product.php?slug=placeholder-name-5">Placeholder name 5</a></h3><p class="product-card__price">&#8369;7,400</p></div>
+                            <div class="product-card__actions"><a class="btn-primary" href="product.php?slug=placeholder-name-5">Order now</a><form method="get" action="product.php" class="product-card__cart"><!-- CSRF token goes here when backend is connected --><input type="hidden" name="slug" value="placeholder-name-5"><input type="hidden" name="product_id" value="5"><input type="hidden" name="quantity" value="1"><button type="submit" class="btn-icon" aria-label="Add Placeholder name 5 to cart" title="Add Placeholder name 5 to cart"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i></button></form></div>
                         </div>
                     </li>
 
                     <!-- Add .is-sold-out when products.stock_status = 'sold_out'. -->
                     <li class="product-card is-sold-out" data-product-id="6" data-category="slip-on">
-                        <a class="product-card__media" href="product.html?slug=placeholder-name-6" >
+                        <a class="product-card__media" href="product.php?slug=placeholder-name-6" >
                             <img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 900%22%3E%3Crect width=%221200%22 height=%22900%22 fill=%22%23E9E4DA%22/%3E%3Cpath d=%22M300 535c72-8 135-44 183-109l68 67c61 60 135 91 224 94l122 4c35 1 63 30 63 65 0 30-24 54-54 54H323c-46 0-83-37-83-83 0-44 24-82 60-92Z%22 fill=%22none%22 stroke=%22%238A857C%22 stroke-width=%2212%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22m494 439 73-52M544 493l76-55M612 535l70-51M270 650h670%22 fill=%22none%22 stroke=%22%238A857C%22 stroke-width=%2212%22 stroke-linecap=%22round%22/%3E%3C/svg%3E" alt="Placeholder name 6, slip on sneaker" width="1200" height="900" loading="lazy">
                         </a>
                         <div class="product-card__body">
                             <div class="product-card__meta"><span>Slip on</span><span class="stock stock--out"><i aria-hidden="true"></i>Sold out</span></div>
-                            <div class="product-card__title-row"><h3 class="product-card__name"><a href="product.html?slug=placeholder-name-6">Placeholder name 6</a></h3><p class="product-card__price">&#8369;6,200</p></div>
-                            <div class="product-card__actions"><button type="button" class="btn-primary btn-primary--disabled" aria-disabled="true" disabled>Sold out</button><form method="post" action="/cart/add" class="product-card__cart"><!-- CSRF token goes here when backend is connected --><input type="hidden" name="product_id" value="6"><input type="hidden" name="quantity" value="1"><button type="submit" class="btn-icon" aria-label="Add Placeholder name 6 to cart" title="Add Placeholder name 6 to cart" disabled><i class="fa-solid fa-cart-plus" aria-hidden="true"></i></button></form></div>
+                            <div class="product-card__title-row"><h3 class="product-card__name"><a href="product.php?slug=placeholder-name-6">Placeholder name 6</a></h3><p class="product-card__price">&#8369;6,200</p></div>
+                            <div class="product-card__actions"><button type="button" class="btn-primary btn-primary--disabled" aria-disabled="true" disabled>Sold out</button><form method="get" action="product.php" class="product-card__cart"><!-- CSRF token goes here when backend is connected --><input type="hidden" name="slug" value="placeholder-name-6"><input type="hidden" name="product_id" value="6"><input type="hidden" name="quantity" value="1"><button type="submit" class="btn-icon" aria-label="Add Placeholder name 6 to cart" title="Add Placeholder name 6 to cart" disabled><i class="fa-solid fa-cart-plus" aria-hidden="true"></i></button></form></div>
                         </div>
                     </li>
                     <!-- LOOP END -->
@@ -199,11 +203,11 @@
     </main>
 
     <nav class="mobile-nav" aria-label="Mobile customer navigation">
-        <a class="is-active" href="shop.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Shop</span></a>
-        <a href="/orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 13H5L6 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span>My Orders</span></a>
-        <a href="/saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><span>Saved</span></a>
+        <a class="is-active" href="shop.php" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Shop</span></a>
+        <a href="views/customer/orders.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 13H5L6 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span>My Orders</span></a>
+        <a href="saved-designs.php"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><span>Saved</span></a>
         <a href="#cart" data-open-cart><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L21 8H6"/></svg><span>Cart <b data-cart-count hidden>0</b></span></a>
-        <a href="/profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></a>
+        <a href="views/customer/profile.php"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></a>
     </nav>
 
     <script src="src/js/shop.js?v=2" defer></script>

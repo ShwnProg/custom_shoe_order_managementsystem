@@ -1,13 +1,13 @@
 <noscript
     ><p class="container">
         Enable JavaScript to view product variants and purchase controls.
-        <a href="shop.html">Return to shop</a>.
+        <a href="<?= htmlspecialchars($productShopUrl, ENT_QUOTES, 'UTF-8') ?>">Return to shop</a>.
     </p></noscript
 >
 <main id="main-content" class="shop-page product-page">
     <div class="container">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-            <a data-shop-link="" href="shop.html">Shop</a><span aria-hidden="true">/</span
+            <a data-shop-link="" href="<?= htmlspecialchars($productShopUrl, ENT_QUOTES, 'UTF-8') ?>">Shop</a><span aria-hidden="true">/</span
             ><span id="crumb-category">Low Top</span><span aria-hidden="true">/</span
             ><span id="crumb-name" aria-current="page">Form One Low</span>
         </nav>
@@ -15,7 +15,7 @@
             <p class="eyebrow">SOLEFORM / SHOP</p>
             <h1>Pair not found.</h1>
             <p>This style may no longer be available. Find your next everyday pair in the shop.</p>
-            <a data-shop-link="" href="shop.html" class="btn-primary">Back to shop</a>
+            <a data-shop-link="" href="<?= htmlspecialchars($productShopUrl, ENT_QUOTES, 'UTF-8') ?>" class="btn-primary">Back to shop</a>
         </div>
         <section id="product-content" class="product-layout" aria-label="Product details" hidden>
             <div class="gallery">
@@ -122,14 +122,14 @@
                     <p class="eyebrow">THE EVERYDAY COLLECTION</p>
                     <h2 id="related-title">You May Also Like</h2>
                 </div>
-                <a data-shop-link="" href="shop.html">Explore all pairs ↗</a>
+                <a data-shop-link="" href="<?= htmlspecialchars($productShopUrl, ENT_QUOTES, 'UTF-8') ?>">Explore all pairs ↗</a>
             </div>
             <ul class="product-grid" id="related-products"></ul>
         </section>
         <footer class="product-footer">
             <span>SOLEFORM</span>
             <p>Made for your everyday.</p>
-            <a data-shop-link="" href="shop.html">Back to shop ↑</a>
+            <a data-shop-link="" href="<?= htmlspecialchars($productShopUrl, ENT_QUOTES, 'UTF-8') ?>">Back to shop ↑</a>
         </footer>
     </div>
 </main>

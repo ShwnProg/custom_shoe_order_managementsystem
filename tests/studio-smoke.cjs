@@ -1,2 +1,52 @@
-const path=require('path'),fs=require('fs/promises'),http=require('http');const {chromium}=require(path.join(process.env.TEMP,'soleform-dom-check/node_modules/playwright'));
-(async()=>{const root=process.cwd(),server=http.createServer(async(req,res)=>{try{const file=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname);if(!file.startsWith(root+path.sep))throw Error();res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html','.glb':'model/gltf-binary','.png':'image/png','.json':'application/json','.svg':'image/svg+xml'})[path.extname(file)]||'application/octet-stream');res.end(await fs.readFile(file));}catch{res.writeHead(404).end();}});await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;try{browser=await chromium.launch({channel:'msedge',headless:true,args:['--enable-unsafe-swiftshader']});const page=await browser.newPage({viewport:{width:1440,height:1000}});page.on('console',msg=>{if(msg.type()==='error')console.log('BROWSER',msg.text());});page.on('pageerror',e=>console.log('PAGEERROR',e.message));await page.goto('http://127.0.0.1:'+server.address().port+'/templates.html');await page.locator('#template-list .studio-card').waitFor();console.log('TEMPLATES',await page.locator('#template-list .studio-card').count());await page.getByRole('link',{name:'Customize',exact:false}).last().click();await page.waitForFunction(()=>!document.querySelector('.workspace-actions .studio-primary').disabled||document.querySelector('.workspace-loading button'));console.log('VIEWER',await page.locator('.workspace-loading').innerText(),'READY',await page.locator('.workspace-actions .studio-primary').isEnabled());const out=path.join(process.env.TEMP,'soleform-dom-check/screenshots');await fs.mkdir(out,{recursive:true});await page.screenshot({path:path.join(out,'studio-first.png'),fullPage:true});console.log('SCREENSHOT',out);}finally{await browser?.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;});
+const assert = require("node:assert/strict");
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const { startPhpServer } = require("../tools/php-server.cjs");
+const { chromium } = require(
+  path.join(process.env.TEMP, "soleform-dom-check/node_modules/playwright"),
+);
+(async () => {
+  const server = await startPhpServer();
+  let browser;
+  try {
+    browser = await chromium.launch({
+      channel: "msedge",
+      headless: true,
+      args: ["--enable-unsafe-swiftshader"],
+    });
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 1000 },
+    });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(server.url + "/templates.php");
+    await page.locator("#template-list .studio-card").waitFor();
+    assert.equal(await page.locator("#template-list .studio-card").count(), 1);
+    await page
+      .getByRole("link", { name: "Customize", exact: false })
+      .last()
+      .click();
+    await page.waitForFunction(() => {
+      const button = document.querySelector(
+        ".workspace-actions .studio-primary",
+      );
+      return button && !button.disabled;
+    });
+    assert.equal(new URL(page.url()).pathname, "/customize.php");
+    assert.equal(await page.locator("#studio-viewer canvas").count(), 1);
+    assert.deepEqual(errors, []);
+    const out = path.join(process.env.TEMP, "soleform-dom-check/screenshots");
+    await fs.mkdir(out, { recursive: true });
+    await page.screenshot({
+      path: path.join(out, "studio-first.png"),
+      fullPage: true,
+    });
+    console.log("PHP template-to-customizer navigation passed.");
+  } finally {
+    await browser?.close();
+    await server.close();
+  }
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

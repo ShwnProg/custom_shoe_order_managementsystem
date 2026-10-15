@@ -1,17 +1,17 @@
 # SOLEFORM product detail prototype
 
-From the project root, run a static HTTP server, for example:
+From the project root, run the PHP development server:
 
-    npx --yes http-server . -p 8080 -c-1
+    php -S localhost:8080 -t .
 
-Open http://localhost:8080/shop.html or http://localhost:8080/product.html?slug=form-one-low . A PHP installation can instead serve these files with php -S localhost:8080 . The static page needs no database or login. Missing or invalid slugs show a recovery page.
+Open http://localhost:8080/shop.php or http://localhost:8080/product.php?slug=form-one-low . These public mock PHP pages need no database or login. A static-only server cannot execute their shared PHP includes. Missing or invalid slugs show a recovery page.
 
 The authenticated shop at views/customer/collection.php now links to views/customer/product.php?slug=form-one-low . That entry reuses the customer layout, user profile and navigation, and retains the existing authentication requirements.
 
 ## Files and data
 
-- product.html: standalone static entry, reusing the Shop header and mobile navigation.
-- views/customer/components/product-content.html: shared page body used by the PHP entry; keep its markup in sync with the standalone body when changing layout.
+- product.php: public mock PHP entry, reusing the Shop header and mobile navigation.
+- views/customer/components/product-content.php: single PHP page body required by both public and authenticated entries; change this file once for both layouts.
 - src/css/product.css: product-specific styling over the existing Shop styles.
 - src/js/product-data.js: separate catalog and async repository functions; IDs match schema.sql.
 - src/js/product.js: gallery, selection, stock validation, dialogs, cart and prototype summary.
@@ -27,7 +27,7 @@ The backend MUST verify variant ownership, current prices and stock, and validat
 
 Cart storage uses the existing soleform_cart key and saves productId, variantId, SKU, quantity and display fields. Repeated variant additions merge only within stock limits. Existing customer cart controls now distinguish variant IDs. Legacy product-only cart items remain separate; resolve them to explicit variants before backend checkout.
 
-Buy Now opens an accessible, explicitly labeled prototype order summary. It neither charges a payment nor creates an order. This static prototype is not connected to MySQL.
+Buy Now opens an accessible, explicitly labeled prototype order summary. It neither charges a payment nor creates an order. This browser-persisted prototype is not connected to MySQL. PHP entry points do not change that persistence boundary.
 
 ## Verification
 
@@ -37,4 +37,7 @@ JavaScript syntax and PHP lint checks passed. Run the seven DOM interaction test
 
 Customer-facing sizes are numeric everywhere; internal size values, variant IDs, and database sample records are unchanged. The full-width information accordions sit between the product layout and recommendations. Narrow tablets (900px and below) and phones stack the gallery before shopping controls. Desktop gallery stickiness starts at 1024px only when its measured height fits beneath the measured header with 20px clearance; ResizeObserver and viewport resize events keep this current. The grid contains the sticky element so it stops before product information. The product container uses visible overflow to avoid creating an intervening scroll container.
 
-To run browser regression checks, install playwright alongside linkedom in the same temporary directory, then run node --test tests/product-layout.test.cjs. The test uses the installed Microsoft Edge in headless mode, serves the local files only on 127.0.0.1, and writes screenshots under the temporary soleform-dom-check/screenshots directory. It does not change user browser data.
+To run browser regression checks, install playwright alongside linkedom in the same temporary directory, then run node --test tests/product-layout.test.cjs. The test uses the installed Microsoft Edge in headless mode, starts PHP on a temporary 127.0.0.1 port, and writes screenshots under the temporary soleform-dom-check/screenshots directory. It does not change user browser data.
+
+
+PHP preview/test server selection: `tools/php-server.cjs` uses `PHP_BINARY` when set, the installed Windows PHP executable when available, or `php` on PATH. Browser tests and `tools/capture_surfaces.cjs` use this helper; they execute PHP pages rather than serving PHP source as static text.

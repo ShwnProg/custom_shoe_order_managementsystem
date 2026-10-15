@@ -1,9 +1,13 @@
+<?php
+// Public mock storefront; existing customer routes retain their authentication.
+require_once __DIR__ . '/config/paths.php';
+?>
 <!doctype html>
 <html lang="en">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
-        <title>Your Cart | SOLEFORM</title>
+        <title>Choose a Template | SOLEFORM</title>
         <link rel="icon" href="src/images/soleform-mark.png" />
         <link rel="stylesheet" href="shop.css" />
         <link rel="stylesheet" href="src/css/studio.css" />
@@ -21,9 +25,9 @@
                 </a>
 
                 <nav class="desktop-nav" aria-label="Customer navigation">
-                    <a class="is-active" href="shop.html" aria-current="page">Shop</a>
+                    <a class="is-active" href="shop.php" aria-current="page">Shop</a>
                     <a href="views/customer/orders.php">My Orders</a>
-                    <a href="saved-designs.html">Saved Designs</a>
+                    <a href="saved-designs.php">Saved Designs</a>
                     <a href="views/customer/profile.php">Profile</a>
                 </nav>
 
@@ -34,7 +38,7 @@
                             <path d="M10 21h4" />
                         </svg>
                     </button>
-                    <a class="icon-button" href="cart.html" aria-label="Shopping cart">
+                    <a class="icon-button" href="cart.php" aria-label="Shopping cart">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="9" cy="20" r="1" />
                             <circle cx="19" cy="20" r="1" />
@@ -50,13 +54,13 @@
                 </div>
             </div>
         </header>
-        <main id="main-content" class="studio-page" data-studio-page="cart">
+        <main id="main-content" class="studio-page" data-studio-page="templates">
             <div id="studio-root" class="container">
-                <p class="studio-loading" role="status">Loading your cart...</p>
+                <p class="studio-loading" role="status">Loading choose a template...</p>
             </div>
         </main>
         <nav class="mobile-nav" aria-label="Mobile customer navigation">
-            <a class="is-active" href="shop.html" aria-current="page"
+            <a class="is-active" href="shop.php" aria-current="page"
                 ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="3" y="3" width="7" height="7" rx="1" />
                     <rect x="14" y="3" width="7" height="7" rx="1" />
@@ -70,14 +74,14 @@
                     <path d="M9 9V6a3 3 0 0 1 6 0v3" /></svg
                 ><span>My Orders</span></a
             >
-            <a href="saved-designs.html"
+            <a href="saved-designs.php"
                 ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <path
                         d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"
                     /></svg
                 ><span>Saved</span></a
             >
-            <a href="cart.html"
+            <a href="cart.php"
                 ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="9" cy="20" r="1" />
                     <circle cx="19" cy="20" r="1" />

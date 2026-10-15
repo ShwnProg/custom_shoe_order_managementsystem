@@ -1,5 +1,7 @@
 # Source cleanup - 2026-10-15
 
+This records the earlier conservative cleanup. The later PHP-only page migration supersedes the decision below to retain standalone HTML entry points; see `PHP_MIGRATION.md` for replacements, removals, and verification.
+
 Git was clean before inspection. No application code, routes, dependency versions, persistent data, credentials, SQL, model geometry, or source assets were changed.
 
 ## Removed outputs

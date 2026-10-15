@@ -6,15 +6,31 @@ const vm = require("node:vm");
 const { parseHTML } = require(
     path.join(
         process.env.SOLEFORM_TEST_MODULES ||
-            path.join(require("node:os").tmpdir(), "soleform-dom-check", "node_modules"),
+            path.join(
+                require("node:os").tmpdir(),
+                "soleform-dom-check",
+                "node_modules",
+            ),
         "linkedom",
     ),
 );
-const html = fs.readFileSync("product.html", "utf8");
+const { execFileSync } = require("node:child_process");
+const { phpExecutable } = require("../tools/php-server.cjs");
+const renderPhp = (file) =>
+    execFileSync(
+        phpExecutable(),
+        ["-r", "$productShopUrl='/shop.php'; require '" + file + "';"],
+        { encoding: "utf8" },
+    );
+const html = renderPhp("product.php");
 const dataSource = fs.readFileSync("src/js/product-data.js", "utf8");
 const controllerSource = fs.readFileSync("src/js/product.js", "utf8");
 const settle = () => new Promise((resolve) => setImmediate(resolve));
-async function boot(slug = "form-one-low", initial = "[]", failStorage = false) {
+async function boot(
+    slug = "form-one-low",
+    initial = "[]",
+    failStorage = false,
+) {
     const { window, document } = parseHTML(html);
     const storage = new Map([["soleform_cart", initial]]);
     Object.defineProperty(document, "currentScript", {
@@ -32,7 +48,9 @@ async function boot(slug = "form-one-low", initial = "[]", failStorage = false) 
         window,
         document,
         localStorage,
-        location: { search: slug === null ? "" : "?slug=" + encodeURIComponent(slug) },
+        location: {
+            search: slug === null ? "" : "?slug=" + encodeURIComponent(slug),
+        },
         URL,
         URLSearchParams,
         Intl,
@@ -77,11 +95,22 @@ test("catalog: unique variants and SKUs, valid ownership, matching SQL seed", as
             assert(!skus.has(v.sku));
             ids.add(v.id);
             skus.add(v.sku);
-            assert(p.colors.some((c) => c.id === v.colorId && c.productId === p.id));
+            assert(
+                p.colors.some(
+                    (c) => c.id === v.colorId && c.productId === p.id,
+                ),
+            );
             assert(data.sizes.some((s) => s.id === v.sizeId));
             assert(v.stock >= 0);
-            assert(sql.includes("INSERT INTO product_variants VALUES (" + v.id + ","));
-            assert.equal((await data.getVariant(p.id, v.colorId, v.sizeId)).id, v.id);
+            assert(
+                sql.includes(
+                    "INSERT INTO product_variants VALUES (" + v.id + ",",
+                ),
+            );
+            assert.equal(
+                (await data.getVariant(p.id, v.colorId, v.sizeId)).id,
+                v.id,
+            );
         }
     }
     assert.equal(ids.size, 180);
@@ -98,10 +127,16 @@ test("initial page, images, guide, related links, and required-size validation",
     assert.match(t.$("product-price").textContent, /8,200/);
     assert.equal(t.$("sizes").children.length, 10);
     assert.equal(t.$("sizes").children[0].textContent, "36");
-    assert.equal(t.document.querySelector(".size-field legend").textContent.trim(), "Select Size");
+    assert.equal(
+        t.document.querySelector(".size-field legend").textContent.trim(),
+        "Select Size",
+    );
     assert(!/\bEU\b/.test(t.document.body.textContent));
     assert.equal(t.$("product-information").hidden, false);
-    assert.equal(t.$("product-information").previousElementSibling.id, "product-content");
+    assert.equal(
+        t.$("product-information").previousElementSibling.id,
+        "product-content",
+    );
     assert.equal(t.$("related-products").children.length, 3);
     assert(!t.$("related-products").textContent.includes("Form One Low"));
     await t.click(t.$("add-cart"));
@@ -144,7 +179,10 @@ test("cart merges same variant, limits stock, and separates colors", async () =>
     await t.click(t.$("add-cart"));
     assert.equal(t.cart().length, 2);
     assert.notEqual(t.cart()[0].variantId, t.cart()[1].variantId);
-    assert.equal(t.document.querySelector("[data-cart-count]").textContent, "3");
+    assert.equal(
+        t.document.querySelector("[data-cart-count]").textContent,
+        "3",
+    );
 });
 test("quantity clamping and Buy Now summary do not create payment or cart items", async () => {
     const t = await boot();
@@ -175,15 +213,18 @@ test("invalid slugs and sold-out products recover clearly", async () => {
 });
 test("corrupt storage and blocked storage are handled", async () => {
     const corrupt = await boot("form-one-low", "{invalid");
-    assert.equal(corrupt.document.querySelector("[data-cart-count]").hidden, true);
+    assert.equal(
+        corrupt.document.querySelector("[data-cart-count]").hidden,
+        true,
+    );
     const t = await boot("form-one-low", "[]", true);
     await t.click(t.$("sizes").querySelector("button:not([disabled])"));
     await t.click(t.$("add-cart"));
     assert.match(t.$("selection-error").textContent, /could not save/);
     assert.equal(t.cart().length, 0);
 });
-test("shared body matches static entry and every Shop product URL resolves", async () => {
-    const shared = fs.readFileSync("views/customer/components/product-content.html", "utf8");
+test("PHP entries share the product body and every Shop product URL resolves", async () => {
+    const shared = renderPhp("views/customer/components/product-content.php");
     const canonical = (source) => {
         const { document } = parseHTML(source);
         return [
@@ -204,8 +245,10 @@ test("shared body matches static entry and every Shop product URL resolves", asy
     };
     assert.deepEqual(canonical(html), canonical(shared));
     const { data } = await boot();
-    const shop = fs.readFileSync("shop.html", "utf8");
-    const slugs = [...shop.matchAll(/product.html\?slug=([^"\s]+)/g)].map((m) => m[1]);
+    const shop = renderPhp("shop.php");
+    const slugs = [...shop.matchAll(/product\.php\?slug=([^"\s]+)/g)].map(
+        (m) => m[1],
+    );
     assert(slugs.length >= 12);
     for (const slug of slugs) assert(await data.getProductBySlug(slug));
 });

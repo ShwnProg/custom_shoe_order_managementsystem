@@ -2,7 +2,7 @@ const test = require("node:test"),
   assert = require("node:assert/strict"),
   fs = require("node:fs/promises"),
   path = require("node:path"),
-  http = require("node:http");
+  { startPhpServer } = require("../tools/php-server.cjs");
 const { chromium } = require(
   path.join(process.env.TEMP, "soleform-dom-check/node_modules/playwright"),
 );
@@ -10,31 +10,7 @@ test(
   "rendered material pixels, contrast, tone persistence, failed textures and rapid switching",
   { timeout: 240000 },
   async () => {
-    const root = process.cwd(),
-      server = http.createServer(async (req, res) => {
-        try {
-          const f = path.resolve(
-            root,
-            "." + new URL(req.url, "http://localhost").pathname,
-          );
-          if (!f.startsWith(root + path.sep)) throw Error();
-          res.setHeader(
-            "Content-Type",
-            {
-              ".js": "text/javascript",
-              ".html": "text/html",
-              ".css": "text/css",
-              ".png": "image/png",
-              ".glb": "model/gltf-binary",
-              ".svg": "image/svg+xml",
-            }[path.extname(f)] || "application/octet-stream",
-          );
-          res.end(await fs.readFile(f));
-        } catch {
-          res.writeHead(404).end();
-        }
-      });
-    await new Promise((r) => server.listen(0, "127.0.0.1", r));
+    const server = await startPhpServer();
     let browser;
     try {
       browser = await chromium.launch({
@@ -42,7 +18,7 @@ test(
         headless: true,
         args: ["--enable-unsafe-swiftshader"],
       });
-      const base = "http://127.0.0.1:" + server.address().port,
+      const base = server.url,
         page = await browser.newPage({
           viewport: { width: 1366, height: 768 },
         }),
@@ -55,7 +31,7 @@ test(
           shaderErrors.push(m.text());
       });
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.goto(base + "/customize.html");
+      await page.goto(base + "/customize.php");
       const ready = (p) =>
         p.waitForFunction(
           () =>
@@ -238,7 +214,7 @@ test(
           .getAttribute("aria-pressed"),
         "true",
       );
-      const dir = path.join(root, "artifacts/surface-review");
+      const dir = path.join(process.env.TEMP, "soleform-dom-check/screenshots");
       await fs.mkdir(dir, { recursive: true });
       assert(
         await page
@@ -268,7 +244,7 @@ test(
       await failure.route("**/surface-v2/grain-normal-tile.png", (r) =>
         r.abort(),
       );
-      await failure.goto(base + "/customize.html");
+      await failure.goto(base + "/customize.php");
       await ready(failure);
       await failure.getByRole("tab", { name: "Material", exact: true }).click();
       await failure.locator('[data-option-id="1201204"]').click();
@@ -312,7 +288,7 @@ test(
         await new Promise((resolve) => setTimeout(resolve, 700));
         await r.continue();
       });
-      await racing.goto(base + "/customize.html");
+      await racing.goto(base + "/customize.php");
       await ready(racing);
       await racing.getByRole("tab", { name: "Material", exact: true }).click();
       await racing.locator('[data-option-id="1201204"]').click();
@@ -348,7 +324,7 @@ test(
         localStorage.soleform_custom_designs_v1 = JSON.stringify([row]);
         return config;
       });
-      await page.goto(base + "/customize.html?design=legacy-surface");
+      await page.goto(base + "/customize.php?design=legacy-surface");
       await page
         .getByRole("button", { name: "Update design", exact: true })
         .waitFor();
@@ -375,7 +351,7 @@ test(
       assert.deepEqual(shaderErrors, []);
     } finally {
       await browser?.close();
-      await new Promise((r) => server.close(r));
+      await server.close();
     }
   },
 );

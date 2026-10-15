@@ -2,7 +2,7 @@
 
 ## Run
 
-Serve the project root over HTTP, for example `php -S localhost:8080`, then open `templates.html` or `customize.html?template=white-court`. Runtime assets and Three.js are local; no Node install, CDN, account, or database is needed for the static flow. File URLs do not support module/model loading.
+Serve the project root through PHP, for example `php -S localhost:8080 -t .`, then open `templates.php` or `customize.php?template=white-court`. Runtime assets and Three.js are local; no Node install, CDN, account, or database is needed for the public mock flow. Static-only servers cannot execute PHP includes. File URLs do not support module/model loading.
 
 Authenticated PHP wrappers reuse the existing session guard. The customization workspace replaces storefront navigation with a compact toolbar; template, saved-design, shop and cart pages keep their navigation. The earlier `?draft=` route remains available through `customize-legacy.php`.
 
@@ -16,13 +16,13 @@ The current appearance version is `surface-v2`. `appearance.js` contains pure lu
 
 Each component stores `patternToneMode` (auto/light/dark). Auto compares the contrast of off-white and charcoal inks using sRGB relative luminance. Pattern ink is composed after the base-color map, rather than multiplied by the base color. Explicit non-white recoloring neutralizes the source albedo hue while keeping luminance/construction detail; default Original retains its source albedo. Solid disables only the pattern layer. Tone carries no surcharge. Material sample images come from the prepared surfaces; pattern thumbnails use the current base color and resolved ink. The tone group is shown only for a selected non-Solid pattern in the Pattern category.
 
-Asset preparation: `tools/prepare_surfaces_v2.py`, run with Blender 5.2 from the root. Output: `assets/materials/surface-v2`. Old assets remain for historical version identification. Reproduce actual comparisons with `node tools/capture_surfaces.cjs after`; before captures were recorded prior to the rendering change. Open `artifacts/surface-review/index.html` for the before/after gallery and both-foot examples.
+Asset preparation: `tools/prepare_surfaces_v2.py`, run with Blender 5.2 from the root. Output: `assets/materials/surface-v2`. Old assets remain for historical version identification. Reproduce actual comparisons with `node tools/capture_surfaces.cjs after`; before captures were recorded prior to the rendering change. Open `artifacts/surface-review/index.php` for the before/after gallery and both-foot examples.
 
 Applying a selection prepares all required textures before committing any component. Only the latest request may commit. The UI displays the last working price during loading; failure restores the previous configuration/appearance and offers Retry surface. Failed options are not persisted or charged. Reusable assets preload without changing the working surface. WebGL/context failures remain separately blocked until the viewer is retried.
 
 Existing configs without appearance/tone metadata require an explicit surface update in the editor; the saved original is retained until Save. Unsupported versions and unknown choices are not silently discarded. New saves/cart snapshots include the appearance version, tone mode and resolved ink. Historical cart/order snapshots remain immutable.
 
-Apply `007_surface_layers_and_tones.sql` after 006 for appearance metadata, pattern-tone enums, and versioned surface-asset records. It retains old asset rows and all existing option IDs and surcharges. The frontend remains a static mock; no production database is modified by these changes.
+Apply `007_surface_layers_and_tones.sql` after 006 for appearance metadata, pattern-tone enums, and versioned surface-asset records. It retains old asset rows and all existing option IDs and surcharges. The frontend retains browser mock persistence; no production database is modified by these changes.
 
 The source atlas has baked shading and UV seams, so some construction shading and pattern discontinuities remain. Finishes are visual prototypes rather than verified production materials. No mesh deformation/displacement is used. Render tests compare actual pixels, verify exact Original restoration, test both feet, and cover automatic/manual tones, failed loads, rapid switching, save/reload, pricing and responsive controls.
 
@@ -83,12 +83,15 @@ Storage remains `soleform_custom_designs_v1`, `soleform_custom_workspace_v1` and
 
 Apply existing app schemas, then `003_customization.sql`, then `004_detailed_customization.sql`, then `005_customizer_palette.sql` and `006_customizer_base_price.sql`, then `007_surface_layers_and_tones.sql` once. Do not rerun schema migrations on existing tables without a deployment migration plan. Migration 004 retains historical components/options/selections, marks their version boundaries, expands option kinds to patterns, and adds version-2 mappings and a surface-asset table with prototype approval status. It rebuilds the two affected compatibility foreign keys without disabling referential checks. Existing users/products/orders IDs and types remain unchanged. Historical order JSON snapshots remain independent.
 
-The static mock repository is not connected to MySQL. Future authenticated PHP endpoints must derive ownership from the session, validate supported configuration versions, component/kind compatibility, current approval/availability, size, quantity and authoritative prices, then create immutable cart/order snapshots in transactions. Add CSRF protection and controlled preview storage. Never trust client prices or put DB credentials in browser code.
+The browser mock repository is not connected to MySQL. Future authenticated PHP endpoints must derive ownership from the session, validate supported configuration versions, component/kind compatibility, current approval/availability, size, quantity and authoritative prices, then create immutable cart/order snapshots in transactions. Add CSRF protection and controlled preview storage. Never trust client prices or put DB credentials in browser code.
 
 ## Verification
 
-Run `node --test --test-concurrency=1 tests/*.test.cjs` from the root. Test-only Playwright, linkedom and prettier are installed outside the repo at `%TEMP%/soleform-dom-check/node_modules`; the website does not need them. Browser tests launch isolated headless Edge and serve local files on temporary loopback ports. Screenshots are written to `%TEMP%/soleform-dom-check/screenshots`.
+Run `node --test --test-concurrency=1 tests/*.test.cjs` from the root. Test-only Playwright, linkedom and prettier are installed outside the repo at `%TEMP%/soleform-dom-check/node_modules`; the website does not need them. Browser tests launch isolated headless Edge and start PHP servers on temporary loopback ports. Screenshots are written to `%TEMP%/soleform-dom-check/screenshots`.
 
 The tests additionally check genuine logo transparency, one-category disclosure, keyboard palette/tab navigation, and geometry framing. The tests cover real 11-mesh geometry and attributes, independent textured materials, camera stability on color changes, all 12 compatible finish/pattern combinations with distinct rendered appearances, repeated-price selection, save/reload, review sizing, quantity, immutable cart copies, explicit V1 migration, invalid/blocked storage, direct mesh picking, missing-model retry, context-loss recovery, forced WebGL failure, responsive overflow and part navigation at 1440, 1280, 820, 390, 320 and short landscape widths. The ready-pair product regression suite remains included.
 
 `studio-sql.test.cjs` creates and stops its own temporary MySQL 8 instance on a random loopback port. It verifies both migrations, historical selections, ownership and compatibility foreign keys, pattern-kind constraints, and immutable historical snapshots. It does not use or change the application's database. The migrations are supplied for integration; no live backend connection is claimed.
+
+
+PHP preview/test server selection: `tools/php-server.cjs` uses `PHP_BINARY` when set, the installed Windows PHP executable when available, or `php` on PATH. Browser tests and `tools/capture_surfaces.cjs` use this helper; they execute PHP pages rather than serving PHP source as static text.

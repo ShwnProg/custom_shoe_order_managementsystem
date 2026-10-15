@@ -13,11 +13,11 @@ const host = document.querySelector("[data-studio-page]"),
   root = document.getElementById("studio-root");
 const php = document.body.classList.contains("customer-page");
 const routes = {
-  templates: php ? "views/customer/templates.php" : "templates.html",
-  customize: php ? "views/customer/customize.php" : "customize.html",
-  saved: php ? "views/customer/saved.php" : "saved-designs.html",
-  cart: php ? "views/customer/cart.php" : "cart.html",
-  shop: php ? "views/customer/collection.php" : "shop.html",
+  templates: php ? "views/customer/templates.php" : "templates.php",
+  customize: php ? "views/customer/customize.php" : "customize.php",
+  saved: php ? "views/customer/saved.php" : "saved-designs.php",
+  cart: php ? "views/customer/cart.php" : "cart.php",
+  shop: php ? "views/customer/collection.php" : "shop.php",
 };
 const url = (page, params = {}) => {
   const u = new URL(routes[page], siteRoot);

@@ -1,38 +1,17 @@
 const fs = require("node:fs/promises"),
   path = require("node:path"),
-  http = require("node:http");
+  { startPhpServer } = require("./php-server.cjs");
 const { chromium } = require(
   path.join(process.env.TEMP, "soleform-dom-check/node_modules/playwright"),
 );
 (async () => {
   const phase = process.argv[2] || "after",
     root = process.cwd(),
-    out = path.join(root, "artifacts/surface-review");
+    out =
+      process.env.SOLEFORM_CAPTURE_OUTPUT ||
+      path.join(root, "artifacts/surface-review");
   await fs.mkdir(out, { recursive: true });
-  const server = http.createServer(async (req, res) => {
-    try {
-      const p = path.resolve(
-        root,
-        "." + new URL(req.url, "http://localhost").pathname,
-      );
-      if (!p.startsWith(root + path.sep)) throw Error();
-      res.setHeader(
-        "Content-Type",
-        {
-          ".js": "text/javascript",
-          ".html": "text/html",
-          ".css": "text/css",
-          ".png": "image/png",
-          ".svg": "image/svg+xml",
-          ".glb": "model/gltf-binary",
-        }[path.extname(p)] || "application/octet-stream",
-      );
-      res.end(await fs.readFile(p));
-    } catch {
-      res.writeHead(404).end();
-    }
-  });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const server = await startPhpServer(root);
   let browser;
   try {
     browser = await chromium.launch({
@@ -44,9 +23,7 @@ const { chromium } = require(
       viewport: { width: 1100, height: 760 },
     });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(
-      "http://127.0.0.1:" + server.address().port + "/customize.html",
-    );
+    await page.goto(server.url + "/customize.php");
     await page.evaluate(async () => {
       document.querySelector("#studio-root").style.display = "none";
       const holder = document.createElement("div");
@@ -120,7 +97,7 @@ const { chromium } = require(
     console.log(out);
   } finally {
     await browser?.close();
-    await new Promise((r) => server.close(r));
+    await server.close();
   }
 })().catch((e) => {
   console.error(e);
