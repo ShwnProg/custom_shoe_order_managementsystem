@@ -83,12 +83,12 @@ ob_start();
             <ul class="product-grid">
                 <!-- LOOP START: foreach $products as $product -->
                 <?php foreach ($products as $product):
-                    $productUrl = app_url('shop/' . $product['slug']);
+                    $productUrl = app_url('views/customer/product.php?slug=' . rawurlencode($product['slug']));
                     $imageSrc = str_starts_with($product['image'], 'data:') ? $product['image'] : app_url($product['image']);
                     $stateClass = $product['stockStatus'] === 'sold_out' ? ' is-sold-out' : ($product['stockStatus'] === 'low_stock' ? ' is-low-stock' : '');
                 ?>
                     <li class="product-card<?= $stateClass ?>" data-product-id="<?= (int) $product['id'] ?>" data-category="<?= htmlspecialchars($product['category'], ENT_QUOTES, 'UTF-8') ?>">
-                        <a class="product-card__media" href="<?= htmlspecialchars($productUrl, ENT_QUOTES, 'UTF-8') ?>" tabindex="-1" aria-hidden="true">
+                        <a class="product-card__media" href="<?= htmlspecialchars($productUrl, ENT_QUOTES, 'UTF-8') ?>" >
                             <?php if ($product['badge'] !== null): ?><span class="badge"><?= htmlspecialchars($product['badge'], ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
                             <img src="<?= htmlspecialchars($imageSrc, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($product['name'] . ', ' . strtolower($product['categoryLabel']) . ' sneaker', ENT_QUOTES, 'UTF-8') ?>" width="1200" height="900" loading="lazy">
                         </a>

@@ -133,7 +133,7 @@ function renderCart() {
         const name = document.createElement("h3");
         name.textContent = item.name;
         const edition = document.createElement("p");
-        edition.textContent = "Standard collection edition";
+        edition.textContent = item.variantId ? item.color + " / " + item.size : "Standard collection edition";
         details.append(category, name, edition);
 
         const controls = document.createElement("div");
@@ -150,6 +150,7 @@ function renderCart() {
         const increase = document.createElement("button");
         increase.type = "button";
         increase.textContent = "+";
+        increase.disabled = item.quantity >= (item.stock ?? 99);
         increase.setAttribute("aria-label", `Increase ${item.name} quantity`);
         quantity.append(decrease, quantityValue, increase);
         const remove = document.createElement("button");
@@ -162,9 +163,9 @@ function renderCart() {
         price.className = "cart-item__price";
         price.textContent = pesoFormatter.format(item.price * item.quantity);
 
-        decrease.addEventListener("click", function () { updateCartQuantity(item.id, item.quantity - 1); });
-        increase.addEventListener("click", function () { updateCartQuantity(item.id, item.quantity + 1); });
-        remove.addEventListener("click", function () { updateCartQuantity(item.id, 0); });
+        decrease.addEventListener("click", function () { updateCartQuantity(item.variantId || item.id, item.quantity - 1); });
+        increase.addEventListener("click", function () { updateCartQuantity(item.variantId || item.id, item.quantity + 1); });
+        remove.addEventListener("click", function () { updateCartQuantity(item.variantId || item.id, 0); });
 
         article.append(visual, details, controls, price);
         cartItemsContainer.appendChild(article);
@@ -186,12 +187,12 @@ function renderCart() {
 
 function updateCartQuantity(productId, quantity) {
     const cart = readCart();
-    const item = cart.find(function (cartItem) { return cartItem.id === productId; });
+    const item = cart.find(function (cartItem) { return (cartItem.variantId || cartItem.id) === productId; });
     if (!item) return;
     if (quantity <= 0) {
-        writeCart(cart.filter(function (cartItem) { return cartItem.id !== productId; }));
+        writeCart(cart.filter(function (cartItem) { return (cartItem.variantId || cartItem.id) !== productId; }));
     } else {
-        item.quantity = Math.min(99, quantity);
+        item.quantity = Math.min(item.stock ?? 99, quantity);
         writeCart(cart);
     }
     renderCart();

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+            name="description"
+            content="Explore SOLEFORM ready pairs. Choose your color and size."
+        />
+        <title>Product | SOLEFORM</title>
+        <link rel="icon" href="src/images/soleform-mark.png" />
+        <link rel="stylesheet" href="shop.css" />
+        <link rel="stylesheet" href="src/css/product.css" />
+        <script src="src/js/product-data.js" defer></script>
+        <script src="src/js/product.js" defer></script>
+    </head>
+    <body>
+        <a class="skip-link" href="#main-content">Skip to content</a>
+        <header class="site-header">
+            <div class="container site-header__inner">
+                <a class="site-logo" href="index.php" aria-label="Soleform customer home">
+                    <span class="site-logo__mark"
+                        ><img src="src/images/soleform-mark.png" alt="" width="36" height="36"
+                    /></span>
+                    <span>SOLEFORM</span>
+                </a>
+
+                <nav class="desktop-nav" aria-label="Customer navigation">
+                    <a class="is-active" href="shop.html" aria-current="page">Shop</a>
+                    <a href="views/customer/orders.php">My Orders</a>
+                    <a href="views/customer/saved.php">Saved Designs</a>
+                    <a href="views/customer/profile.php">Profile</a>
+                </nav>
+
+                <div class="site-header__actions">
+                    <button class="icon-button" type="button" aria-label="Notifications">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                            <path d="M10 21h4" />
+                        </svg>
+                    </button>
+                    <a
+                        class="icon-button"
+                        href="#cart"
+                        data-open-cart=""
+                        aria-label="Shopping cart"
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="9" cy="20" r="1" />
+                            <circle cx="19" cy="20" r="1" />
+                            <path
+                                d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L21 8H6"
+                            /></svg
+                        ><span class="detail-cart-count" data-cart-count="" hidden>0</span>
+                    </a>
+                    <button class="account-chip" type="button" aria-label="Open account menu">
+                        <span class="account-chip__avatar">AM</span>
+                        <span><strong>Alex</strong><small>Customer</small></span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <noscript
+            ><p class="container">
+                Enable JavaScript to view product variants and purchase controls.
+                <a href="shop.html">Return to shop</a>.
+            </p></noscript
+        >
+        <main id="main-content" class="shop-page product-page">
+            <div class="container">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <a data-shop-link="" href="shop.html">Shop</a><span aria-hidden="true">/</span
+                    ><span id="crumb-category">Low Top</span><span aria-hidden="true">/</span
+                    ><span id="crumb-name" aria-current="page">Form One Low</span>
+                </nav>
+                <div id="product-error" class="empty-product" hidden>
+                    <p class="eyebrow">SOLEFORM / SHOP</p>
+                    <h1>Pair not found.</h1>
+                    <p>
+                        This style may no longer be available. Find your next everyday pair in the
+                        shop.
+                    </p>
+                    <a data-shop-link="" href="shop.html" class="btn-primary">Back to shop</a>
+                </div>
+                <section
+                    id="product-content"
+                    class="product-layout"
+                    aria-label="Product details"
+                    hidden
+                >
+                    <div class="gallery">
+                        <button
+                            class="gallery-main"
+                            id="enlarge"
+                            type="button"
+                            aria-label="Enlarge product image"
+                        >
+                            <img id="main-image" width="1536" height="1024" alt="" /><span
+                                class="zoom-hint"
+                                aria-hidden="true"
+                                >↗</span
+                            >
+                        </button>
+                        <div id="thumbnails" class="thumbnails" aria-label="Product views"></div>
+                        <p id="gallery-caption" class="gallery-caption"></p>
+                    </div>
+                    <div class="product-info">
+                        <p id="product-category" class="eyebrow"></p>
+                        <h1 id="product-name"></h1>
+                        <p id="product-price" class="detail-price"></p>
+                        <p id="product-description" class="product-description"></p>
+                        <p class="ready-note">Ready pair · Order as shown</p>
+                        <fieldset class="color-field">
+                            <legend>Color <span id="color-name"></span></legend>
+                            <div id="colors" class="color-options"></div>
+                        </fieldset>
+                        <fieldset class="size-field" aria-describedby="size-help selection-error">
+                            <legend>Select Size</legend>
+                            <button class="size-guide-link" id="guide-open" type="button">
+                                Size Guide ↗
+                            </button>
+                            <div class="sizes" id="sizes"></div>
+                            <p class="field-help" id="size-help">
+                                Crossed-out sizes are unavailable in this color.
+                            </p>
+                        </fieldset>
+                        <div class="quantity-stock">
+                            <div>
+                                <label for="quantity">Quantity</label>
+                                <div class="quantity-control">
+                                    <button
+                                        type="button"
+                                        id="qty-minus"
+                                        aria-label="Decrease quantity"
+                                    >
+                                        −</button
+                                    ><input
+                                        id="quantity"
+                                        type="number"
+                                        inputmode="numeric"
+                                        min="1"
+                                        max="1"
+                                        value="1"
+                                    /><button
+                                        type="button"
+                                        id="qty-plus"
+                                        aria-label="Increase quantity"
+                                    >
+                                        +
+                                    </button>
+                                </div>
+                            </div>
+                            <p id="availability" class="availability" aria-live="polite">
+                                Select a size to check stock
+                            </p>
+                        </div>
+                        <p id="selection-error" class="inline-error" role="alert"></p>
+                        <div class="purchase-actions">
+                            <button type="button" class="btn-primary" id="add-cart">
+                                Add to Cart <span aria-hidden="true">↗</span></button
+                            ><button type="button" class="buy-now" id="buy-now">Buy Now</button>
+                        </div>
+                        <p
+                            id="cart-feedback"
+                            class="cart-feedback"
+                            role="status"
+                            aria-live="polite"
+                        ></p>
+                    </div>
+                </section>
+                <section
+                    hidden
+                    aria-label="Product information"
+                    class="product-accordions"
+                    id="product-information"
+                >
+                    <details open>
+                        <summary>Product Details</summary>
+                        <p id="product-details"></p>
+                    </details>
+                    <details>
+                        <summary>Materials &amp; Care</summary>
+                        <p>
+                            Sample care notes: brush away loose dirt and spot clean with a soft,
+                            damp cloth. Air dry away from direct heat. Confirm final materials and
+                            care instructions before publishing.
+                        </p>
+                    </details>
+                    <details>
+                        <summary>Delivery &amp; Returns</summary>
+                        <p>
+                            Delivery options, fees, and return eligibility will be confirmed at
+                            checkout. Sample content — replace with the store's approved delivery
+                            and returns policy.
+                        </p>
+                    </details>
+                </section>
+                <section
+                    class="related-section"
+                    id="related-section"
+                    aria-labelledby="related-title"
+                    hidden
+                >
+                    <div class="related-heading">
+                        <div>
+                            <p class="eyebrow">THE EVERYDAY COLLECTION</p>
+                            <h2 id="related-title">You May Also Like</h2>
+                        </div>
+                        <a data-shop-link="" href="shop.html">Explore all pairs ↗</a>
+                    </div>
+                    <ul class="product-grid" id="related-products"></ul>
+                </section>
+                <footer class="product-footer">
+                    <span>SOLEFORM</span>
+                    <p>Made for your everyday.</p>
+                    <a data-shop-link="" href="shop.html">Back to shop ↑</a>
+                </footer>
+            </div>
+        </main>
+        <dialog id="size-guide" aria-labelledby="guide-title">
+            <div class="dialog-heading">
+                <h2 id="guide-title">Find your fit.</h2>
+                <button type="button" data-close="" aria-label="Close size guide">×</button>
+            </div>
+            <p>Sample size guide</p>
+            <p>
+                Measure heel to longest toe while standing. These are illustrative foot lengths, not
+                verified product measurements.
+            </p>
+            <table>
+                <caption>
+                    Sample foot length in centimeters
+                </caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Size</th>
+                        <th scope="col">Foot length (cm)</th>
+                    </tr>
+                </thead>
+                <tbody id="guide-rows"></tbody>
+            </table>
+            <p>Between sizes? Confirm the fit with SOLEFORM before ordering.</p>
+        </dialog>
+        <dialog id="image-viewer" class="image-viewer" aria-labelledby="viewer-title">
+            <div class="dialog-heading">
+                <h2 id="viewer-title">Product view</h2>
+                <button type="button" data-close="" aria-label="Close enlarged image">×</button>
+            </div>
+            <div class="viewer-image"><img id="viewer-image" alt="" /></div>
+            <p id="viewer-caption"></p>
+        </dialog>
+        <dialog id="order-summary" aria-labelledby="summary-title">
+            <div class="dialog-heading">
+                <h2 id="summary-title">Order summary</h2>
+                <button type="button" data-close="" aria-label="Close order summary">×</button>
+            </div>
+            <p class="prototype-label">PROTOTYPE CHECKOUT</p>
+            <p>This is a preview. No payment is collected and no order is placed.</p>
+            <div id="summary-content"></div>
+            <p>
+                Delivery and any applicable fees are not included. Final pricing and stock require
+                confirmation.
+            </p>
+            <button class="btn-primary" type="button" data-close="">Continue shopping</button>
+        </dialog>
+        <dialog id="static-cart" aria-labelledby="cart-title">
+            <div class="dialog-heading">
+                <h2 id="cart-title">Your cart</h2>
+                <button type="button" data-close="" aria-label="Close cart">×</button>
+            </div>
+            <div id="static-cart-content"></div>
+            <p>Prototype cart · No payment or order processing.</p>
+        </dialog>
+        <nav class="mobile-nav" aria-label="Mobile customer navigation">
+            <a class="is-active" href="shop.html" aria-current="page"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1" />
+                    <rect x="14" y="3" width="7" height="7" rx="1" />
+                    <rect x="3" y="14" width="7" height="7" rx="1" />
+                    <rect x="14" y="14" width="7" height="7" rx="1" /></svg
+                ><span>Shop</span></a
+            >
+            <a href="views/customer/orders.php"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 8h12l1 13H5L6 8Z" />
+                    <path d="M9 9V6a3 3 0 0 1 6 0v3" /></svg
+                ><span>My Orders</span></a
+            >
+            <a href="views/customer/saved.php"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                        d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"
+                    /></svg
+                ><span>Saved</span></a
+            >
+            <a href="#cart" data-open-cart=""
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="9" cy="20" r="1" />
+                    <circle cx="19" cy="20" r="1" />
+                    <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L21 8H6" /></svg
+                ><span>Cart <b data-cart-count="" hidden>0</b></span></a
+            >
+            <a href="views/customer/profile.php"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 21a8 8 0 0 1 16 0" /></svg
+                ><span>Profile</span></a
+            >
+        </nav>
+    </body>
+</html>

@@ -1,0 +1,211 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { parseHTML } = require(
+    path.join(
+        process.env.SOLEFORM_TEST_MODULES ||
+            path.join(require("node:os").tmpdir(), "soleform-dom-check", "node_modules"),
+        "linkedom",
+    ),
+);
+const html = fs.readFileSync("product.html", "utf8");
+const dataSource = fs.readFileSync("src/js/product-data.js", "utf8");
+const controllerSource = fs.readFileSync("src/js/product.js", "utf8");
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+async function boot(slug = "form-one-low", initial = "[]", failStorage = false) {
+    const { window, document } = parseHTML(html);
+    const storage = new Map([["soleform_cart", initial]]);
+    Object.defineProperty(document, "currentScript", {
+        value: { src: "http://localhost/src/js/product-data.js" },
+        configurable: true,
+    });
+    const localStorage = {
+        getItem: (k) => storage.get(k) ?? null,
+        setItem: (k, v) => {
+            if (failStorage) throw Error("storage denied");
+            storage.set(k, v);
+        },
+    };
+    const context = vm.createContext({
+        window,
+        document,
+        localStorage,
+        location: { search: slug === null ? "" : "?slug=" + encodeURIComponent(slug) },
+        URL,
+        URLSearchParams,
+        Intl,
+        console,
+        setTimeout: () => 0,
+        clearTimeout: () => {},
+    });
+    document.querySelectorAll("dialog").forEach((d) => {
+        d.showModal = () => {
+            d.open = true;
+        };
+        d.close = () => {
+            d.open = false;
+        };
+    });
+    vm.runInContext(dataSource, context);
+    await vm.runInContext(controllerSource, context);
+    const $ = (id) => document.getElementById(id);
+    const click = async (node) => {
+        if (!node.disabled) node.dispatchEvent(new window.Event("click"));
+        await settle();
+    };
+    return {
+        window,
+        document,
+        $,
+        click,
+        storage,
+        data: window.SoleformData,
+        cart: () => JSON.parse(storage.get("soleform_cart")),
+    };
+}
+test("catalog: unique variants and SKUs, valid ownership, matching SQL seed", async () => {
+    const { data } = await boot();
+    const ids = new Set(),
+        skus = new Set();
+    const sql = fs.readFileSync("schema.sql", "utf8");
+    for (const p of data.products) {
+        assert.equal(p.variants.length, 30);
+        for (const v of p.variants) {
+            assert(!ids.has(v.id));
+            assert(!skus.has(v.sku));
+            ids.add(v.id);
+            skus.add(v.sku);
+            assert(p.colors.some((c) => c.id === v.colorId && c.productId === p.id));
+            assert(data.sizes.some((s) => s.id === v.sizeId));
+            assert(v.stock >= 0);
+            assert(sql.includes("INSERT INTO product_variants VALUES (" + v.id + ","));
+            assert.equal((await data.getVariant(p.id, v.colorId, v.sizeId)).id, v.id);
+        }
+    }
+    assert.equal(ids.size, 180);
+    assert.equal(await data.getVariant(1, 21, 36), null);
+    assert.match(
+        sql,
+        /FOREIGN KEY \(product_id,color_id\) REFERENCES product_colors\(product_id,id\)/,
+    );
+});
+test("initial page, images, guide, related links, and required-size validation", async () => {
+    const t = await boot();
+    assert.equal(t.$("product-name").textContent, "Form One Low");
+    assert.equal(t.$("product-content").hidden, false);
+    assert.match(t.$("product-price").textContent, /8,200/);
+    assert.equal(t.$("sizes").children.length, 10);
+    assert.equal(t.$("sizes").children[0].textContent, "36");
+    assert.equal(t.document.querySelector(".size-field legend").textContent.trim(), "Select Size");
+    assert(!/\bEU\b/.test(t.document.body.textContent));
+    assert.equal(t.$("product-information").hidden, false);
+    assert.equal(t.$("product-information").previousElementSibling.id, "product-content");
+    assert.equal(t.$("related-products").children.length, 3);
+    assert(!t.$("related-products").textContent.includes("Form One Low"));
+    await t.click(t.$("add-cart"));
+    assert.match(t.$("selection-error").textContent, /Choose your size/);
+    assert.equal(t.cart().length, 0);
+    await t.click(t.$("thumbnails").children[1]);
+    assert.match(t.$("gallery-caption").textContent, /sample imagery/);
+    assert.equal(t.$("main-image").style.left, "-100%");
+    await t.click(t.$("enlarge"));
+    assert.equal(t.$("image-viewer").open, true);
+    await t.click(t.$("guide-open"));
+    assert.equal(t.$("size-guide").open, true);
+    assert.equal(t.$("guide-rows").children.length, 10);
+    t.$("main-image").onerror();
+    assert.match(t.$("main-image").src, /placeholder.svg/);
+    assert.match(t.$("main-image").alt, /unavailable/);
+});
+test("cart merges same variant, limits stock, and separates colors", async () => {
+    const t = await boot();
+    const first = t.$("sizes").querySelector("button:not([disabled])");
+    await t.click(first);
+    await t.click(t.$("add-cart"));
+    await t.click(t.$("add-cart"));
+    assert.equal(t.cart().length, 1);
+    assert.equal(t.cart()[0].quantity, 2);
+    assert(t.cart()[0].variantId);
+    assert.equal(t.cart()[0].productId, 1);
+    const v = await t.data.getVariantById(t.cart()[0].variantId);
+    t.$("quantity").value = String(v.stock);
+    await t.click(t.$("add-cart"));
+    assert.equal(t.cart()[0].quantity, 2);
+    assert.match(t.$("selection-error").textContent, /already have 2/);
+    await t.click(t.$("colors").children[1]);
+    assert.equal(t.$("quantity").value, "1");
+    assert.equal(t.$("sizes").querySelector('[aria-pressed="true"]'), null);
+    assert.match(t.$("gallery-caption").textContent, /sample imagery/);
+    assert.equal(t.$("thumbnails").children.length, 3);
+    assert.equal(t.$("main-image").style.top, "-100%");
+    await t.click(t.$("sizes").querySelector("button:not([disabled])"));
+    await t.click(t.$("add-cart"));
+    assert.equal(t.cart().length, 2);
+    assert.notEqual(t.cart()[0].variantId, t.cart()[1].variantId);
+    assert.equal(t.document.querySelector("[data-cart-count]").textContent, "3");
+});
+test("quantity clamping and Buy Now summary do not create payment or cart items", async () => {
+    const t = await boot();
+    await t.click(t.$("sizes").querySelector("button:not([disabled])"));
+    t.$("quantity").value = "999";
+    t.$("quantity").dispatchEvent(new t.window.Event("change"));
+    assert.equal(t.$("quantity").value, t.$("quantity").max);
+    assert.equal(t.$("qty-plus").disabled, true);
+    t.$("quantity").value = "2";
+    await t.click(t.$("buy-now"));
+    assert.equal(t.$("order-summary").open, true);
+    assert.match(t.$("summary-content").textContent, /16,400/);
+    assert.match(t.$("summary-content").textContent, /Ivory \/ Stone/);
+    assert.equal(t.cart().length, 0);
+    assert.match(t.$("order-summary").textContent, /No payment/);
+});
+test("invalid slugs and sold-out products recover clearly", async () => {
+    for (const slug of [null, "does-not-exist", "<script>"]) {
+        const t = await boot(slug);
+        assert.equal(t.$("product-error").hidden, false);
+        assert.equal(t.$("product-content").hidden, true);
+    }
+    const t = await boot("placeholder-name-6");
+    assert.equal(t.$("sizes").querySelectorAll("button[disabled]").length, 10);
+    assert.match(t.$("availability").textContent, /Sold out/);
+    await t.click(t.$("add-cart"));
+    assert.equal(t.cart().length, 0);
+});
+test("corrupt storage and blocked storage are handled", async () => {
+    const corrupt = await boot("form-one-low", "{invalid");
+    assert.equal(corrupt.document.querySelector("[data-cart-count]").hidden, true);
+    const t = await boot("form-one-low", "[]", true);
+    await t.click(t.$("sizes").querySelector("button:not([disabled])"));
+    await t.click(t.$("add-cart"));
+    assert.match(t.$("selection-error").textContent, /could not save/);
+    assert.equal(t.cart().length, 0);
+});
+test("shared body matches static entry and every Shop product URL resolves", async () => {
+    const shared = fs.readFileSync("views/customer/components/product-content.html", "utf8");
+    const canonical = (source) => {
+        const { document } = parseHTML(source);
+        return [
+            "main",
+            "#size-guide",
+            "#image-viewer",
+            "#product-information",
+            "#order-summary",
+            "#static-cart",
+        ].map((selector) =>
+            document
+                .querySelector(selector)
+                .outerHTML.replace(/>\s+/g, ">")
+                .replace(/\s+</g, "<")
+                .replace(/\s+/g, " ")
+                .trim(),
+        );
+    };
+    assert.deepEqual(canonical(html), canonical(shared));
+    const { data } = await boot();
+    const shop = fs.readFileSync("shop.html", "utf8");
+    const slugs = [...shop.matchAll(/product.html\?slug=([^"\s]+)/g)].map((m) => m[1]);
+    assert(slugs.length >= 12);
+    for (const slug of slugs) assert(await data.getProductBySlug(slug));
+});
