@@ -1,6 +1,8 @@
 # Password reset setup
 
-The password reset flow uses PHPMailer and SMTP environment variables. PHPMailer is declared in `composer.json` and installed through Composer. For local development, copy `.env.example` to `.env`; the application loads that file automatically and `.gitignore` prevents it from being committed.
+Paths and commands in this guide are relative to the project root unless stated otherwise.
+
+The password reset flow uses PHPMailer and SMTP environment variables. PHPMailer is declared in `composer.json` and installed through Composer. For local development, configure the local `.env` file with the variables below; no `.env.example` file is supplied. The application loads `.env` automatically and `.gitignore` prevents it from being committed.
 
 ## SMTP configuration
 

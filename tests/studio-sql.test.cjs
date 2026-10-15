@@ -76,7 +76,7 @@ test(
         "CREATE TABLE users(user_id INT PRIMARY KEY); INSERT INTO users VALUES(1); CREATE TABLE orders(order_id BIGINT PRIMARY KEY); INSERT INTO orders VALUES(1);",
         true,
       );
-      query(await fs.readFile("schema.sql", "utf8"), true);
+      query(await fs.readFile("database/schema.sql", "utf8"), true);
       query(
         await fs.readFile("database/migrations/003_customization.sql", "utf8"),
         true,

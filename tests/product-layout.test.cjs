@@ -27,7 +27,8 @@ test(
             const errors = [];
             const page = await browser.newPage();
             page.on("pageerror", (e) => errors.push(e.message));
-            const url = server.url + "/product.php?slug=form-one-low";
+            const url =
+                server.url + "/index.php?page=product&slug=form-one-low";
             const metrics = [];
             for (const [width, height] of [
                 [1440, 900],

@@ -36,7 +36,7 @@ test(
                   ?.disabled,
             ),
           );
-      await page.goto(base + "/customize.php?template=white-court");
+      await page.goto(base + "/index.php?page=customize&template=white-court");
       await ready();
       const dir = path.join(process.env.TEMP, "soleform-dom-check/screenshots");
       await fs.mkdir(dir, { recursive: true });
@@ -500,7 +500,7 @@ test(
         ]);
       });
       await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto(base + "/customize.php?design=old-design");
+      await page.goto(base + "/index.php?page=customize&design=old-design");
       await page
         .getByRole("button", { name: "Update design", exact: true })
         .waitFor();
@@ -637,7 +637,9 @@ test(
             : get.call(this, type, ...args);
         };
       });
-      await unsupported.goto(base + "/customize.php?template=white-court");
+      await unsupported.goto(
+        base + "/index.php?page=customize&template=white-court",
+      );
       await unsupported
         .getByRole("button", { name: "Retry 3D view", exact: true })
         .waitFor();

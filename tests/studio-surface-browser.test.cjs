@@ -31,7 +31,7 @@ test(
           shaderErrors.push(m.text());
       });
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.goto(base + "/customize.php");
+      await page.goto(base + "/index.php?page=customize");
       const ready = (p) =>
         p.waitForFunction(
           () =>
@@ -244,7 +244,7 @@ test(
       await failure.route("**/surface-v2/grain-normal-tile.png", (r) =>
         r.abort(),
       );
-      await failure.goto(base + "/customize.php");
+      await failure.goto(base + "/index.php?page=customize");
       await ready(failure);
       await failure.getByRole("tab", { name: "Material", exact: true }).click();
       await failure.locator('[data-option-id="1201204"]').click();
@@ -288,7 +288,7 @@ test(
         await new Promise((resolve) => setTimeout(resolve, 700));
         await r.continue();
       });
-      await racing.goto(base + "/customize.php");
+      await racing.goto(base + "/index.php?page=customize");
       await ready(racing);
       await racing.getByRole("tab", { name: "Material", exact: true }).click();
       await racing.locator('[data-option-id="1201204"]').click();
@@ -324,7 +324,7 @@ test(
         localStorage.soleform_custom_designs_v1 = JSON.stringify([row]);
         return config;
       });
-      await page.goto(base + "/customize.php?design=legacy-surface");
+      await page.goto(base + "/index.php?page=customize&design=legacy-surface");
       await page
         .getByRole("button", { name: "Update design", exact: true })
         .waitFor();

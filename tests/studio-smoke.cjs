@@ -19,7 +19,7 @@ const { chromium } = require(
     });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(server.url + "/templates.php");
+    await page.goto(server.url + "/index.php?page=templates");
     await page.locator("#template-list .studio-card").waitFor();
     assert.equal(await page.locator("#template-list .studio-card").count(), 1);
     await page
@@ -32,7 +32,8 @@ const { chromium } = require(
       );
       return button && !button.disabled;
     });
-    assert.equal(new URL(page.url()).pathname, "/customize.php");
+    assert.equal(new URL(page.url()).pathname, "/index.php");
+    assert.equal(new URL(page.url()).searchParams.get("page"), "customize");
     assert.equal(await page.locator("#studio-viewer canvas").count(), 1);
     assert.deepEqual(errors, []);
     const out = path.join(process.env.TEMP, "soleform-dom-check/screenshots");

@@ -1,5 +1,9 @@
 # PHP application-page migration - 2026-10-16
 
+Historical migration record: the later [public routing migration](ROUTING.md) replaces the six root storefront wrappers with `index.php?page=...`. Current URLs and the final root structure are documented there.
+
+Paths and commands in this guide are relative to the project root unless stated otherwise.
+
 Git was clean before this migration. All project-owned HTML/HTM files were inventoried; vendor/dependency files were excluded. No credentials, persistent data, SQL records, uploads, models, Blender sources, textures, component IDs, prices, or option mappings were changed.
 
 ## Page audit and replacements
@@ -23,7 +27,7 @@ The only duplicated product body was removed: public and authenticated entries n
 
 - `src/js/product.js` and `src/js/studio/ui.js` now generate PHP destinations for all public navigation; authenticated destinations stay unchanged.
 - Public Shop links to orders, profile and saved designs now resolve to existing PHP routes. Search submits to `shop.php`. Ready-pair forms use GET destinations on `product.php`, preserving selection-before-cart behavior and providing a valid non-JavaScript destination.
-- `shop.css` remains the public storefront stylesheet; `src/css/shop.css` remains the scoped authenticated stylesheet. Their header/global rules differ. Product, studio and workspace CSS/JS, images, local Three.js and all model/material assets are still used by the PHP replacements. No supporting asset was confirmed obsolete solely because HTML entry points were removed.
+- `src/css/storefront.css` (relocated from root `shop.css`) remains the public storefront stylesheet; `src/css/shop.css` remains the scoped authenticated stylesheet. Their header/global rules differ. Product, studio and workspace CSS/JS, images, local Three.js and all model/material assets are still used by the PHP replacements. No supporting asset was confirmed obsolete solely because HTML entry points were removed.
 - Mock repositories, storage keys, pricing and immutable snapshots are unchanged. No database authentication or live persistence was added to public pages.
 
 ## Preview and tests

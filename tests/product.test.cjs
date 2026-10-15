@@ -16,13 +16,20 @@ const { parseHTML } = require(
 );
 const { execFileSync } = require("node:child_process");
 const { phpExecutable } = require("../tools/php-server.cjs");
-const renderPhp = (file) =>
+const renderPhp = (file, page = null) =>
     execFileSync(
         phpExecutable(),
-        ["-r", "$productShopUrl='/shop.php'; require '" + file + "';"],
+        [
+            "-r",
+            "require 'config/paths.php'; $productShopUrl=storefront_url('shop'); " +
+                (page ? "$_GET['page']='" + page + "'; " : "") +
+                "require '" +
+                file +
+                "';",
+        ],
         { encoding: "utf8" },
     );
-const html = renderPhp("product.php");
+const html = renderPhp("index.php", "product");
 const dataSource = fs.readFileSync("src/js/product-data.js", "utf8");
 const controllerSource = fs.readFileSync("src/js/product.js", "utf8");
 const settle = () => new Promise((resolve) => setImmediate(resolve));
@@ -87,7 +94,7 @@ test("catalog: unique variants and SKUs, valid ownership, matching SQL seed", as
     const { data } = await boot();
     const ids = new Set(),
         skus = new Set();
-    const sql = fs.readFileSync("schema.sql", "utf8");
+    const sql = fs.readFileSync("database/schema.sql", "utf8");
     for (const p of data.products) {
         assert.equal(p.variants.length, 30);
         for (const v of p.variants) {
@@ -245,9 +252,14 @@ test("PHP entries share the product body and every Shop product URL resolves", a
     };
     assert.deepEqual(canonical(html), canonical(shared));
     const { data } = await boot();
-    const shop = renderPhp("shop.php");
-    const slugs = [...shop.matchAll(/product\.php\?slug=([^"\s]+)/g)].map(
-        (m) => m[1],
+    const shop = renderPhp("index.php", "shop");
+    const { document } = parseHTML(shop);
+    const slugs = [...document.querySelectorAll('a[href*="page=product"]')].map(
+        (a) =>
+            new URL(
+                a.getAttribute("href"),
+                "http://localhost",
+            ).searchParams.get("slug"),
     );
     assert(slugs.length >= 12);
     for (const slug of slugs) assert(await data.getProductBySlug(slug));

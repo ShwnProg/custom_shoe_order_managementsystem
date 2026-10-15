@@ -53,3 +53,15 @@ function app_url(string $path = ''): string
 
     return app_base_url() . '/' . $normalizedPath;
 }
+
+/** Public storefront URLs; reserve the page key and encode additional values. */
+function storefront_url(string $page = 'home', array $params = []): string
+{
+    unset($params['page']);
+    $params = array_filter($params, static fn ($value) => $value !== null);
+    if ($page !== 'home') {
+        $params = ['page' => $page] + $params;
+    }
+    $query = http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+    return app_url('index.php') . ($query === '' ? '' : '?' . $query);
+}

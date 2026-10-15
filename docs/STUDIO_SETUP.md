@@ -1,8 +1,10 @@
 # SOLEFORM detailed customization workspace
 
+Paths and commands in this guide are relative to the project root unless stated otherwise.
+
 ## Run
 
-Serve the project root through PHP, for example `php -S localhost:8080 -t .`, then open `templates.php` or `customize.php?template=white-court`. Runtime assets and Three.js are local; no Node install, CDN, account, or database is needed for the public mock flow. Static-only servers cannot execute PHP includes. File URLs do not support module/model loading.
+Serve the project root through PHP, for example `php -S localhost:8080 -t .`, then open `index.php?page=templates` or `index.php?page=customize&template=white-court`. Runtime assets and Three.js are local; no Node install, CDN, account, or database is needed for the public mock flow. Static-only servers cannot execute PHP includes. File URLs do not support module/model loading.
 
 Authenticated PHP wrappers reuse the existing session guard. The customization workspace replaces storefront navigation with a compact toolbar; template, saved-design, shop and cart pages keep their navigation. The earlier `?draft=` route remains available through `customize-legacy.php`.
 

@@ -9,15 +9,22 @@
             maximumFractionDigits: 0,
         }).format(n);
     const php = document.body.classList.contains("customer-page");
-    const shopUrl = new URL(php ? "views/customer/collection.php" : "shop.php", D.root).href;
-    const productUrl = (slug) =>
-        new URL(
-            (php ? "views/customer/product.php" : "product.php") +
-                "?slug=" +
-                encodeURIComponent(slug),
+    const shopUrl = new URL(
+        php ? "views/customer/collection.php" : "index.php?page=shop",
+        D.root,
+    ).href;
+    const productUrl = (slug) => {
+        const url = new URL(
+            php ? "views/customer/product.php" : "index.php",
             D.root,
-        ).href;
-    document.querySelectorAll("[data-shop-link]").forEach((a) => (a.href = shopUrl));
+        );
+        if (!php) url.searchParams.set("page", "product");
+        url.searchParams.set("slug", slug);
+        return url.href;
+    };
+    document
+        .querySelectorAll("[data-shop-link]")
+        .forEach((a) => (a.href = shopUrl));
     const key = "soleform_cart";
     function readCart() {
         try {
@@ -43,7 +50,10 @@
                                     ...i,
                                     price: variant.price,
                                     stock: variant.stock,
-                                    quantity: Math.min(i.quantity, variant.stock),
+                                    quantity: Math.min(
+                                        i.quantity,
+                                        variant.stock,
+                                    ),
                                 }
                               : i;
                       })
@@ -101,14 +111,23 @@
         area.replaceChildren();
         const cart = readCart();
         if (!cart.length)
-            area.append(el("p", "Your cart is empty. Choose a pair and select your size."));
+            area.append(
+                el(
+                    "p",
+                    "Your cart is empty. Choose a pair and select your size.",
+                ),
+            );
         cart.forEach((item) => {
             const row = el("div", undefined, "cart-preview-item");
             row.append(
                 el("strong", item.name),
                 el(
                     "p",
-                    (item.type === "custom_design" ? "Custom pair / Size " + item.configuration.size + " / Business review required" : item.color || "Standard edition") +
+                    (item.type === "custom_design"
+                        ? "Custom pair / Size " +
+                          item.configuration.size +
+                          " / Business review required"
+                        : item.color || "Standard edition") +
                         (item.size ? " \u00b7 " + item.size : "") +
                         " \u00b7 Qty " +
                         item.quantity +
@@ -122,14 +141,19 @@
                 if (
                     saveCart(
                         readCart().filter(
-                            (i) => (i.cartItemId || i.variantId || i.id) !== (item.cartItemId || item.variantId || item.id),
+                            (i) =>
+                                (i.cartItemId || i.variantId || i.id) !==
+                                (item.cartItemId || item.variantId || item.id),
                         ),
                     )
                 )
                     renderStaticCart();
                 else
                     area.append(
-                        el("p", "Your browser could not save the change. Check storage settings."),
+                        el(
+                            "p",
+                            "Your browser could not save the change. Check storage settings.",
+                        ),
                     );
             });
             row.append(remove);
@@ -137,7 +161,13 @@
         });
         if (cart.length)
             area.append(
-                el("p", "Subtotal: " + money(cart.reduce((s, i) => s + i.price * i.quantity, 0))),
+                el(
+                    "p",
+                    "Subtotal: " +
+                        money(
+                            cart.reduce((s, i) => s + i.price * i.quantity, 0),
+                        ),
+                ),
             );
     }
     document.querySelectorAll("[data-open-cart]").forEach((a) =>
@@ -154,22 +184,31 @@
     badge();
     // The static sample header has no account backend. Keep its controls useful.
     if (!php) {
-        document.querySelector(".account-chip")?.addEventListener("click", () => {
-            location.href = new URL("views/customer/profile.php", D.root).href;
-        });
-        document.querySelector('[aria-label="Notifications"]')?.addEventListener("click", () => {
-            const b = document.querySelector('[aria-label="Notifications"]');
-            b.title = "No new notifications";
-            b.setAttribute("aria-label", "No new notifications");
-            let n = $("notification-status");
-            if (!n) {
-                n = el("span", "No new notifications");
-                n.id = "notification-status";
-                n.setAttribute("role", "status");
-                b.parentElement.append(n);
-            }
-            setTimeout(() => n.remove(), 2600);
-        });
+        document
+            .querySelector(".account-chip")
+            ?.addEventListener("click", () => {
+                location.href = new URL(
+                    "views/customer/profile.php",
+                    D.root,
+                ).href;
+            });
+        document
+            .querySelector('[aria-label="Notifications"]')
+            ?.addEventListener("click", () => {
+                const b = document.querySelector(
+                    '[aria-label="Notifications"]',
+                );
+                b.title = "No new notifications";
+                b.setAttribute("aria-label", "No new notifications");
+                let n = $("notification-status");
+                if (!n) {
+                    n = el("span", "No new notifications");
+                    n.id = "notification-status";
+                    n.setAttribute("role", "status");
+                    b.parentElement.append(n);
+                }
+                setTimeout(() => n.remove(), 2600);
+            });
     }
     if (!$("product-content")) return;
     let product,
@@ -229,7 +268,11 @@
                 ? "scale(1.8)"
                 : "none";
         img.style.transformOrigin =
-            image.view === "toe" ? "15% 68%" : image.view === "heel" ? "85% 55%" : "center";
+            image.view === "toe"
+                ? "15% 68%"
+                : image.view === "heel"
+                  ? "85% 55%"
+                  : "center";
     }
 
     function caption(image) {
@@ -243,18 +286,29 @@
                       : image.view !== "side"
                         ? " (detail crop)"
                         : "")
-            : color.name + " \u00b7 Product photography coming soon. Color swatch is illustrative.";
+            : color.name +
+                  " \u00b7 Product photography coming soon. Color swatch is illustrative.";
     }
     function setImage(image) {
         currentImage = image;
-        attachImage($("main-image"), image.src, product.name + " \u00b7 " + caption(image));
+        attachImage(
+            $("main-image"),
+            image.src,
+            product.name + " \u00b7 " + caption(image),
+        );
         viewStyle($("main-image"), image);
         $("gallery-caption").textContent = caption(image);
-        $("enlarge").setAttribute("aria-label", "Enlarge " + product.name + " " + image.label);
+        $("enlarge").setAttribute(
+            "aria-label",
+            "Enlarge " + product.name + " " + image.label,
+        );
         document
             .querySelectorAll(".thumbnail")
             .forEach((b) =>
-                b.setAttribute("aria-pressed", String(Number(b.dataset.imageId) === image.id)),
+                b.setAttribute(
+                    "aria-pressed",
+                    String(Number(b.dataset.imageId) === image.id),
+                ),
             );
     }
     function gallery() {
@@ -266,7 +320,8 @@
             b.dataset.imageId = image.id;
             b.setAttribute(
                 "aria-label",
-                image.label + (image.available ? "" : " \u00b7 photography pending"),
+                image.label +
+                    (image.available ? "" : " \u00b7 photography pending"),
             );
             b.setAttribute("aria-pressed", "false");
             const img = el("img");
@@ -301,7 +356,10 @@
         input.max = String(Math.max(1, max));
         const raw = Number(input.value);
         input.value = String(
-            Math.max(1, Math.min(max || 1, Number.isFinite(raw) ? Math.floor(raw) : 1)),
+            Math.max(
+                1,
+                Math.min(max || 1, Number.isFinite(raw) ? Math.floor(raw) : 1),
+            ),
         );
         input.disabled = !max;
         $("qty-minus").disabled = !max || Number(input.value) <= 1;
@@ -315,7 +373,9 @@
             : product.variants.some((v) => v.stock > 0 && v.colorId === colorId)
               ? "Select a size to check stock"
               : "Sold out in this color";
-        $("availability").style.color = variant?.stock ? "var(--success)" : "var(--text-secondary)";
+        $("availability").style.color = variant?.stock
+            ? "var(--success)"
+            : "var(--text-secondary)";
         $("product-price").textContent = money(variant?.price ?? product.price);
         refreshQuantity();
     }
@@ -335,14 +395,18 @@
     function renderSizes() {
         $("sizes").replaceChildren();
         D.sizes.forEach((size) => {
-            const v = product.variants.find((v) => v.colorId === colorId && v.sizeId === size.id);
+            const v = product.variants.find(
+                (v) => v.colorId === colorId && v.sizeId === size.id,
+            );
             const b = el("button", "" + size.eu, "size-button");
             b.type = "button";
             b.disabled = !v?.stock;
             b.setAttribute("aria-pressed", String(sizeId === size.id));
             b.setAttribute(
                 "aria-label",
-                "" + size.eu + (b.disabled ? " \u00b7 unavailable in selected color" : ""),
+                "" +
+                    size.eu +
+                    (b.disabled ? " \u00b7 unavailable in selected color" : ""),
             );
             b.title = b.disabled ? "Unavailable in this color" : "" + size.eu;
             b.addEventListener("click", () => chooseSize(size.id));
@@ -351,7 +415,8 @@
     }
     function renderColors() {
         $("color-name").textContent =
-            product.colors.find((c) => c.id === colorId)?.name || "Select color";
+            product.colors.find((c) => c.id === colorId)?.name ||
+            "Select color";
         $("colors").replaceChildren();
         product.colors.forEach((c) => {
             const b = el("button", undefined, "swatch");
@@ -387,7 +452,9 @@
         refreshQuantity();
     });
     $("quantity").addEventListener("change", refreshQuantity);
-    $("guide-open").addEventListener("click", () => openDialog($("size-guide")));
+    $("guide-open").addEventListener("click", () =>
+        openDialog($("size-guide")),
+    );
     D.sizes.forEach((s) => {
         const tr = el("tr");
         const th = el("th", "" + s.eu);
@@ -400,7 +467,9 @@
             chosenSize = sizeId;
         if (!chosenColor || !chosenSize) {
             $("selection-error").textContent =
-                "Choose your " + (!chosenColor ? "color and " : "") + "size before continuing.";
+                "Choose your " +
+                (!chosenColor ? "color and " : "") +
+                "size before continuing.";
             $("sizes").querySelector("button:not(:disabled)")?.focus();
             return null;
         }
@@ -413,7 +482,8 @@
         }
         const qty = Number($("quantity").value);
         if (!Number.isInteger(qty) || qty < 1 || qty > v.stock) {
-            $("selection-error").textContent = "Choose a whole quantity from 1 to " + v.stock + ".";
+            $("selection-error").textContent =
+                "Choose a whole quantity from 1 to " + v.stock + ".";
             refreshQuantity();
             return null;
         }
@@ -456,7 +526,9 @@
                 price: v.price,
                 stock: v.stock,
                 quantity: qty,
-                image: product.images.find((i) => i.colorId === color.id)?.src || fallback,
+                image:
+                    product.images.find((i) => i.colorId === color.id)?.src ||
+                    fallback,
                 slug: product.slug,
             });
         if (!saveCart(cart)) {
@@ -497,7 +569,10 @@
         openDialog($("order-summary"));
     });
     function setupGallerySticky() {
-        if (typeof window.matchMedia !== "function" || typeof window.ResizeObserver !== "function")
+        if (
+            typeof window.matchMedia !== "function" ||
+            typeof window.ResizeObserver !== "function"
+        )
             return;
         const gallery = document.querySelector(".gallery");
         const header = document.querySelector(".site-header, .customer-header");
@@ -505,13 +580,15 @@
         let frame = null;
         const update = () => {
             frame = null;
-            const top = Math.ceil(header?.getBoundingClientRect().height || 0) + 20;
+            const top =
+                Math.ceil(header?.getBoundingClientRect().height || 0) + 20;
             const height = window.visualViewport?.height || window.innerHeight;
             gallery.style.setProperty("--gallery-top", top + "px");
             gallery.classList.toggle(
                 "is-sticky",
                 desktop.matches &&
-                    Math.ceil(gallery.getBoundingClientRect().height) <= height - top - 20,
+                    Math.ceil(gallery.getBoundingClientRect().height) <=
+                        height - top - 20,
             );
         };
         const schedule = () => {
@@ -521,7 +598,9 @@
         observer.observe(gallery);
         if (header) observer.observe(header);
         window.addEventListener("resize", schedule, { passive: true });
-        window.visualViewport?.addEventListener("resize", schedule, { passive: true });
+        window.visualViewport?.addEventListener("resize", schedule, {
+            passive: true,
+        });
         document.fonts?.ready.then(schedule);
         update();
     }
@@ -536,7 +615,11 @@
     const related = await D.getRelatedProducts(product.id);
     related.forEach((p) => {
         const inStock = p.variants.some((v) => v.stock > 0),
-            card = el("li", undefined, "product-card" + (!inStock ? " is-sold-out" : ""));
+            card = el(
+                "li",
+                undefined,
+                "product-card" + (!inStock ? " is-sold-out" : ""),
+            );
         const a = el("a", undefined, "product-card__media");
         a.href = productUrl(p.slug);
         a.setAttribute("aria-label", "View " + p.name);
@@ -544,12 +627,23 @@
         img.width = 1200;
         img.height = 900;
         img.loading = "lazy";
-        attachImage(img, p.images[0]?.src || fallback, p.name + " \u00b7 " + p.category);
+        attachImage(
+            img,
+            p.images[0]?.src || fallback,
+            p.name + " \u00b7 " + p.category,
+        );
         a.append(img);
         const content = el("div", undefined, "product-card__body"),
             meta = el("div", undefined, "product-card__meta"),
-            stock = el("span", undefined, "stock " + (inStock ? "stock--in" : "stock--out"));
-        stock.append(el("i"), document.createTextNode(inStock ? "In stock" : "Sold out"));
+            stock = el(
+                "span",
+                undefined,
+                "stock " + (inStock ? "stock--in" : "stock--out"),
+            );
+        stock.append(
+            el("i"),
+            document.createTextNode(inStock ? "In stock" : "Sold out"),
+        );
         meta.append(el("span", p.category), stock);
         const title = el("div", undefined, "product-card__title-row"),
             h = el("h3", undefined, "product-card__name"),

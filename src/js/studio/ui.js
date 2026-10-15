@@ -13,17 +13,18 @@ const host = document.querySelector("[data-studio-page]"),
   root = document.getElementById("studio-root");
 const php = document.body.classList.contains("customer-page");
 const routes = {
-  templates: php ? "views/customer/templates.php" : "templates.php",
-  customize: php ? "views/customer/customize.php" : "customize.php",
-  saved: php ? "views/customer/saved.php" : "saved-designs.php",
-  cart: php ? "views/customer/cart.php" : "cart.php",
-  shop: php ? "views/customer/collection.php" : "shop.php",
+  templates: php ? "views/customer/templates.php" : "templates",
+  customize: php ? "views/customer/customize.php" : "customize",
+  saved: php ? "views/customer/saved.php" : "saved-designs",
+  cart: php ? "views/customer/cart.php" : "cart",
+  shop: php ? "views/customer/collection.php" : "shop",
 };
 const url = (page, params = {}) => {
-  const u = new URL(routes[page], siteRoot);
+  const u = new URL(php ? routes[page] : "index.php", siteRoot);
   Object.entries(params).forEach(([k, v]) => {
     if (v !== null && v !== undefined) u.searchParams.set(k, v);
   });
+  if (!php) u.searchParams.set("page", routes[page]);
   return u.href;
 };
 const $ = (id) => document.getElementById(id);

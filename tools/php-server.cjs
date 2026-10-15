@@ -14,7 +14,10 @@ function phpExecutable() {
 }
 
 // Development/test server only. Never bypasses the application's auth guards.
-async function startPhpServer(root = process.cwd()) {
+async function startPhpServer(
+  root = process.cwd(),
+  { basePath = "", env = {} } = {},
+) {
   const probe = net.createServer();
   await new Promise((resolve, reject) => {
     probe.once("error", reject);
@@ -22,11 +25,16 @@ async function startPhpServer(root = process.cwd()) {
   });
   const port = probe.address().port;
   await new Promise((resolve) => probe.close(resolve));
+  const childEnv = { ...process.env, ...env };
+  for (const [name, value] of Object.entries(childEnv)) {
+    if (value === undefined) delete childEnv[name];
+  }
   const child = spawn(
     phpExecutable(),
     ["-S", `127.0.0.1:${port}`, "-t", root],
     {
       cwd: root,
+      env: childEnv,
       windowsHide: true,
       stdio: ["ignore", "ignore", "pipe"],
     },
@@ -36,7 +44,7 @@ async function startPhpServer(root = process.cwd()) {
     startupError = error;
   });
   child.stderr.on("data", () => {});
-  const url = `http://127.0.0.1:${port}`;
+  const url = `http://127.0.0.1:${port}${basePath.replace(/\/$/, "")}`;
   const close = async () => {
     if (!child.pid || child.exitCode !== null || child.signalCode !== null)
       return;

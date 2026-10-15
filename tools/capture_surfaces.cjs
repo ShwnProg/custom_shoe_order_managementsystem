@@ -23,7 +23,7 @@ const { chromium } = require(
       viewport: { width: 1100, height: 760 },
     });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(server.url + "/customize.php");
+    await page.goto(server.url + "/index.php?page=customize");
     await page.evaluate(async () => {
       document.querySelector("#studio-root").style.display = "none";
       const holder = document.createElement("div");

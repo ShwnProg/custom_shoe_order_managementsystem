@@ -1,8 +1,10 @@
 # Google Sign-In setup
 
+Paths and commands in this guide are relative to the project root unless stated otherwise.
+
 1. In Google Cloud Console, create an **OAuth 2.0 Client ID** with application type **Web application**.
 2. Add each deployed origin under **Authorized JavaScript origins**, for example `https://soleform.example.com`. For local development, add the exact origin used by the app, such as `http://localhost:8000`.
-3. Copy `.env.example` values into the local `.env` file and set:
+3. Configure the local `.env` file or server environment with the variables below. No `.env.example` file is supplied in this project:
 
    ```dotenv
    GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com

@@ -1,21 +1,23 @@
 # SOLEFORM product detail prototype
 
+Paths and commands in this guide are relative to the project root unless stated otherwise.
+
 From the project root, run the PHP development server:
 
     php -S localhost:8080 -t .
 
-Open http://localhost:8080/shop.php or http://localhost:8080/product.php?slug=form-one-low . These public mock PHP pages need no database or login. A static-only server cannot execute their shared PHP includes. Missing or invalid slugs show a recovery page.
+Open http://localhost:8080/index.php?page=shop or http://localhost:8080/index.php?page=product&slug=form-one-low . These public mock PHP pages need no database or login. A static-only server cannot execute their shared PHP includes. Missing or invalid slugs show a recovery page.
 
 The authenticated shop at views/customer/collection.php now links to views/customer/product.php?slug=form-one-low . That entry reuses the customer layout, user profile and navigation, and retains the existing authentication requirements.
 
 ## Files and data
 
-- product.php: public mock PHP entry, reusing the Shop header and mobile navigation.
+- index.php?page=product: public mock PHP route (implementation: views/storefront/product.php), reusing the Shop header and mobile navigation.
 - views/customer/components/product-content.php: single PHP page body required by both public and authenticated entries; change this file once for both layouts.
 - src/css/product.css: product-specific styling over the existing Shop styles.
-- src/js/product-data.js: separate catalog and async repository functions; IDs match schema.sql.
+- src/js/product-data.js: separate catalog and async repository functions; IDs match database/schema.sql.
 - src/js/product.js: gallery, selection, stock validation, dialogs, cart and prototype summary.
-- schema.sql: proposed MySQL 8 schema and matching sample records. Import only into a new empty database; existing application tables require a reviewed migration.
+- database/schema.sql: proposed MySQL 8 schema and matching sample records. Import only into a new empty database; existing application tables require a reviewed migration.
 
 Form One Low uses the existing side photo plus AI-generated sample front and rear views for all three colorways. The page labels generated previews as sample imagery. The asset and exact built-in tool prompt are documented in images/products/GENERATION.md. Other real styles reuse their supplied photos with labeled toe and heel crops; their additional colorways show a labeled placeholder until matching photography is supplied. Styles 4-6 retain the Shop's placeholder names. All stock, materials and measurements are illustrative. Replace sample delivery and return wording with approved policy before launch.
 

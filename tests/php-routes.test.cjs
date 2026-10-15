@@ -37,10 +37,9 @@ test(
       ]) {
         const response = await page.goto(
           server.url +
-            "/" +
+            "/index.php?page=" +
             name +
-            ".php" +
-            (name === "product" ? "?slug=form-one-low" : ""),
+            (name === "product" ? "&slug=form-one-low" : ""),
           { waitUntil: "networkidle" },
         );
         assert.equal(response.status(), 200);
@@ -81,12 +80,13 @@ test(
         await repo.saveDesign({ config });
         await repo.addDesignToCart(config, null);
       });
-      await page.goto(server.url + "/saved-designs.php");
+      await page.goto(server.url + "/index.php?page=saved-designs");
       await page
         .getByRole("heading", { name: "PHP route pair", exact: true })
         .waitFor();
       await page.getByRole("link", { name: /Continue Design/ }).click();
-      assert.equal(new URL(page.url()).pathname, "/customize.php");
+      assert.equal(new URL(page.url()).pathname, "/index.php");
+      assert.equal(new URL(page.url()).searchParams.get("page"), "customize");
       await page.waitForFunction(() => {
         const button = document.querySelector(
           ".workspace-actions .studio-primary",
@@ -94,7 +94,7 @@ test(
         return button && !button.disabled;
       });
       assert.equal(await page.locator("#studio-viewer canvas").count(), 1);
-      await page.goto(server.url + "/cart.php");
+      await page.goto(server.url + "/index.php?page=cart");
       await page
         .getByRole("heading", { name: "PHP route pair", exact: true })
         .waitFor();
@@ -116,8 +116,7 @@ test(
       assert.deepEqual(missing, []);
       assert.deepEqual(errors, []);
 
-      // PHP's development server can fall back to index.php for unknown URLs.
-      // Verify the files are absent rather than imposing a new routing policy.
+      // Retired HTML fixtures and PHP wrappers must stay absent.
       for (const name of [
         "shop",
         "product",
@@ -128,6 +127,10 @@ test(
       ]) {
         await assert.rejects(
           fs.access(path.join(process.cwd(), name + ".html")),
+          { code: "ENOENT" },
+        );
+        await assert.rejects(
+          fs.access(path.join(process.cwd(), name + ".php")),
           { code: "ENOENT" },
         );
       }
