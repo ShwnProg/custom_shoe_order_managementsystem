@@ -1,0 +1,911 @@
+import { resolvePatternTone, patternSample, toneModes } from "./appearance.js";
+import {
+  template,
+  options,
+  colors,
+  finishes,
+  patterns,
+  asset,
+  clone,
+} from "./data.js";
+import {
+  defaultDesign,
+  selectOption,
+  selectPatternTone,
+  validateAppearance,
+  validateDesign,
+  migrateDesign,
+} from "./state.js";
+import { priceDesign, peso } from "./pricing.js";
+import * as repo from "./repository.js";
+import { createViewer } from "./viewer.js";
+const el = (tag, text, cls) => {
+  const n = document.createElement(tag);
+  if (text !== undefined) n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+};
+export async function mountWorkspace(
+  root,
+  { url, guide, confirmChange, badges },
+) {
+  document.body.classList.add("studio-workspace");
+  let config = defaultDesign(),
+    savedId = null,
+    baseline = JSON.stringify(config),
+    active = 0,
+    category = "color",
+    viewer = null,
+    busy = false,
+    pending = null,
+    leaving = false,
+    materialError = false,
+    viewerUnavailable = false,
+    lastGoodConfig = null,
+    lastFailedConfig = null;
+  const params = new URLSearchParams(location.search),
+    id = params.get("design");
+  if (params.get("template") && params.get("template") !== template.slug)
+    throw Error("This template is unavailable.");
+  if (id) {
+    const saved = await repo.getSavedDesign(id);
+    if (!saved) throw Error("This saved design is unavailable.");
+    savedId = id;
+    config = saved.config;
+    baseline = JSON.stringify(config);
+  } else {
+    const draft = await repo.loadWorkspace();
+    if (draft) {
+      config = draft.config;
+      savedId = draft.savedId;
+      baseline = draft.baseline || JSON.stringify(config);
+    }
+  }
+  try {
+    const migration = migrateDesign(config);
+    config = migration.config;
+    if (migration.needsConfirmation) pending = migration;
+  } catch (e) {
+    throw e;
+  }
+  const editor = el("section", undefined, "workspace-editor");
+  editor.id = "studio-editor";
+  const header = el("header", undefined, "workspace-bar"),
+    brand = el("a", "SOLEFORM", "workspace-brand");
+  const logo = el("img");
+  logo.src = asset("src/images/soleform-mark-transparent.svg");
+  logo.alt = "";
+  brand.prepend(logo);
+  brand.href = url("shop");
+  brand.setAttribute("aria-label", "SOLEFORM home");
+  const back = el("a", "Back", "workspace-back");
+  back.href = url("templates");
+  const meta = el("div", undefined, "workspace-meta"),
+    name = el("span"),
+    price = el("strong", undefined, "workspace-live-price");
+  meta.append(name, price);
+  const actions = el("div", undefined, "workspace-actions");
+  const notice = el("div", undefined, "workspace-notice");
+  notice.setAttribute("role", "status");
+  notice.hidden = true;
+  const error = el("p", undefined, "workspace-error");
+  error.id = "studio-error";
+  error.setAttribute("role", "alert");
+  error.hidden = true;
+  async function run(fn) {
+    try {
+      error.hidden = true;
+      await fn();
+    } catch (e) {
+      console.error(e);
+      error.replaceChildren(el("span", e.message));
+      if (lastFailedConfig)
+        error.append(
+          button("Retry surface", () => {
+            config = clone(lastFailedConfig);
+            return changed();
+          }),
+        );
+      error.hidden = false;
+    }
+  }
+  function button(text, fn, cls = "studio-secondary") {
+    const b = el("button", text, cls);
+    b.type = "button";
+    b.addEventListener("click", () => run(fn));
+    return b;
+  }
+  const save = button("Save Design", () => openSave()),
+    finish = button("Finish Editing", () => openReview(), "studio-primary");
+  save.setAttribute("aria-label", "Save Design");
+  save.replaceChildren(
+    el("span", "Save Design", "workspace-save-full"),
+    el("span", "Save", "workspace-save-short"),
+  );
+  actions.append(save, finish);
+  header.append(brand, back, meta, actions);
+  const stage = el("div", undefined, "workspace-stage"),
+    canvas = el("div", undefined, "workspace-canvas");
+  canvas.id = "studio-viewer";
+  const loading = el("div", "Loading your shoe...", "workspace-loading");
+  loading.setAttribute("role", "status");
+  const viewControls = el("div", undefined, "workspace-view-controls"),
+    viewMenu = el("details", undefined, "workspace-view-menu"),
+    viewSummary = el("summary", "View");
+  viewMenu.append(viewSummary);
+  const viewChoices = el("div", undefined, "workspace-view-choices");
+  for (const [label, key] of [
+    ["Three-quarter", "default"],
+    ["Outer side", "outer"],
+    ["Inner side", "inner"],
+    ["Front", "front"],
+    ["Back", "rear"],
+    ["Top", "top"],
+    ["Sole", "bottom"],
+  ])
+    viewChoices.append(
+      button(label, () => {
+        viewer?.preset(key);
+        viewMenu.open = false;
+      }),
+    );
+  const autoLabel = el("label"),
+    auto = el("input");
+  auto.type = "checkbox";
+  auto.addEventListener("change", () => viewer?.setAuto(auto.checked));
+  autoLabel.append(auto, document.createTextNode(" Auto rotate"));
+  viewChoices.append(autoLabel);
+  viewMenu.append(viewChoices);
+  const zoomIn = button("+", () => viewer?.zoom(0.85)),
+    zoomOut = button("\u2212", () => viewer?.zoom(1.15)),
+    resetView = button("\u21ba", () => viewer?.reset());
+  zoomIn.setAttribute("aria-label", "Zoom in");
+  zoomOut.setAttribute("aria-label", "Zoom out");
+  resetView.setAttribute("aria-label", "Reset view");
+  for (const b of [zoomOut, zoomIn, resetView])
+    b.title = b.getAttribute("aria-label");
+  viewControls.append(viewMenu, zoomOut, zoomIn, resetView);
+  const hint = el("div", undefined, "workspace-hint");
+  hint.append(
+    el("span", "Drag to rotate. Tap a part to edit."),
+    button("\u00d7", () => hint.remove(), "workspace-dismiss"),
+  );
+  hint.lastChild.setAttribute("aria-label", "Dismiss viewing tip");
+  stage.append(canvas, loading, viewControls, hint);
+  setTimeout(() => hint.remove(), 7000);
+  const tray = el("section", undefined, "workspace-tray");
+  tray.setAttribute("aria-label", "Part customization");
+  const nav = el("div", undefined, "workspace-part-nav"),
+    partTitle = el("div", undefined, "workspace-part-title"),
+    count = el("span"),
+    title = el("h1");
+  partTitle.append(title, count);
+  const prev = button("\u2190", () =>
+      changePart(
+        (active + template.components.length - 1) % template.components.length,
+      ),
+    ),
+    next = button("\u2192", () =>
+      changePart((active + 1) % template.components.length),
+    );
+  prev.setAttribute("aria-label", "Previous part");
+  next.setAttribute("aria-label", "Next part");
+  const partPicker = el("details", undefined, "workspace-part-picker"),
+    partSummary = el("summary", "All Parts");
+  partPicker.append(partSummary);
+  const partList = el("div", undefined, "workspace-part-list");
+  for (const [i, c] of template.components.entries()) {
+    const b = button(c.name, () => {
+      partPicker.open = false;
+      changePart(i);
+    });
+    b.dataset.partId = c.id;
+    b.setAttribute("aria-label", c.name);
+    b.title = c.description;
+    b.append(el("small", c.description));
+    partList.append(b);
+  }
+  partPicker.append(partList);
+  nav.append(prev, partTitle, next);
+  const tabs = el("div", undefined, "workspace-tabs");
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "Customization category");
+  const choices = el("div", undefined, "workspace-choices"),
+    status = el("span", undefined, "workspace-state");
+  status.setAttribute("role", "status");
+  const footer = el("div", undefined, "workspace-tray-footer"),
+    breakdown = el("details", undefined, "workspace-price-breakdown");
+  breakdown.append(el("summary", "Price details"));
+  const priceDetails = el("div");
+  breakdown.append(priceDetails);
+  const moreMenu = el("details", undefined, "workspace-more-menu");
+  moreMenu.append(el("summary", "More"));
+  moreMenu.append(
+    button(
+      "Reset design",
+      () =>
+        confirmChange(
+          "Reset design?",
+          "Start again with the original white appearance. Your saved copy will be kept.",
+          "Reset design",
+          () =>
+            run(async () => {
+              config = defaultDesign();
+              pending = null;
+              active = 0;
+              category = "color";
+              await changed();
+            }),
+        ),
+      "text-button",
+    ),
+  );
+  moreMenu.addEventListener("click", (e) => {
+    if (e.target.closest("button")) moreMenu.open = false;
+  });
+  footer.append(partPicker);
+  meta.append(breakdown);
+  actions.prepend(status);
+  actions.append(moreMenu);
+  tray.append(nav, tabs, choices, footer);
+  editor.append(header, notice, error, stage, tray);
+  const review = el("section", undefined, "workspace-review");
+  review.id = "studio-review";
+  review.hidden = true;
+  root.replaceChildren(editor, review);
+  function dialog(label) {
+    const d = el("dialog", undefined, "studio-dialog workspace-dialog"),
+      h = el("h2", label);
+    h.id = "workspace-dialog-" + document.querySelectorAll("dialog").length;
+    d.setAttribute("aria-labelledby", h.id);
+    d.append(h);
+    document.body.append(d);
+    return d;
+  }
+  const saveDialog = dialog("Save your design"),
+    nameLabel = el("label", "Design name"),
+    nameInput = el("input");
+  nameInput.maxLength = 80;
+  nameInput.id = "workspace-name";
+  nameLabel.htmlFor = nameInput.id;
+  const saveError = el("p", undefined, "workspace-error");
+  saveError.setAttribute("role", "alert");
+  const saveActions = el("div", undefined, "studio-dialog-actions");
+  const confirmSave = button(
+    "Save design",
+    async () => {
+      confirmSave.disabled = true;
+      try {
+        const candidate = { ...clone(config), name: nameInput.value.trim() };
+        const errors = validateDesign(candidate);
+        if (errors.length) throw Error(errors.join(" "));
+        await viewer.readyMaterials();
+        const row = await repo.saveDesign({
+          id: savedId,
+          config: candidate,
+          preview: viewer.capture(),
+        });
+        config = row.config;
+        savedId = row.id;
+        baseline = JSON.stringify(config);
+        await persist();
+        saveDialog.close();
+        renderTray();
+        if (!review.hidden) renderReview();
+        status.textContent = "Saved in this browser";
+      } catch (e) {
+        saveError.textContent = e.message;
+      } finally {
+        confirmSave.disabled = false;
+      }
+    },
+    "studio-primary",
+  );
+  saveActions.append(
+    button("Cancel", () => saveDialog.close()),
+    confirmSave,
+  );
+  saveDialog.append(
+    nameLabel,
+    nameInput,
+    el(
+      "p",
+      "Saved in this browser for the sample customer. You can choose a size later.",
+      "studio-privacy",
+    ),
+    saveError,
+    saveActions,
+  );
+  const dirty = () => JSON.stringify(config) !== baseline;
+  async function persist() {
+    if (pending) return;
+    await repo.persistWorkspace({
+      savedId,
+      config,
+      baseline,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+  function openSave() {
+    if (!viewer || pending || materialError || busy) return;
+    nameInput.value = config.name;
+    saveError.textContent = "";
+    saveDialog.showModal();
+    nameInput.focus();
+  }
+  function updateNotice() {
+    notice.replaceChildren();
+    notice.hidden = true;
+    if (pending) {
+      notice.hidden = false;
+      notice.append(
+        el(
+          "span",
+          pending.kind === "appearance"
+            ? "This design has updated surface rendering and contrast settings. Review the update before saving. Its saved copy is kept."
+            : "This saved design uses the original three-part model. Update it to edit 11 individual parts. Its saved copy stays unchanged until you save.",
+        ),
+        button("Update design", () => {
+          pending = null;
+          return changed();
+        }),
+      );
+    } else {
+      const errors = validateAppearance(config);
+      if (errors.length) {
+        notice.hidden = false;
+        notice.append(
+          el(
+            "span",
+            errors.join(" ") +
+              " The shoe shows available choices; replace unavailable selections before saving.",
+          ),
+        );
+      }
+    }
+  }
+  function labelFor(o) {
+    return (
+      o?.label ||
+      (o?.kind === "color"
+        ? colors.find((c) => c.id === o.colorId)?.name
+        : o?.kind === "finish"
+          ? finishes.find((f) => f.id === o.finishId)?.name
+          : patterns.find((p) => p.id === o?.patternId)?.name) ||
+      "Unavailable"
+    );
+  }
+  function renderTray() {
+    const c = template.components[active],
+      row = config.selections?.find((s) => s.componentId === c.id);
+    count.textContent = active + 1 + " / " + template.components.length;
+    title.textContent = c.name;
+    name.textContent = template.name;
+    name.title = config.name;
+    partList
+      .querySelectorAll("button")
+      .forEach((b) =>
+        b.setAttribute(
+          "aria-pressed",
+          String(Number(b.dataset.partId) === c.id),
+        ),
+      );
+    const categories = [
+      ["color", "Color", "colorOptionId"],
+      ["finish", "Material", "finishOptionId"],
+      ["pattern", "Pattern", "patternOptionId"],
+    ].filter(
+      ([kind]) =>
+        options.filter(
+          (o) => o.componentId === c.id && o.kind === kind && o.enabled,
+        ).length > (kind === "pattern" ? 1 : 0),
+    );
+    if (!categories.some(([kind]) => kind === category)) category = "color";
+    tabs.replaceChildren();
+    for (const [kind, label] of categories) {
+      const tab = button(
+        label,
+        () => {
+          category = kind;
+          renderTray();
+          tabs.querySelector('[data-category="' + kind + '"]')?.focus();
+        },
+        "workspace-tab",
+      );
+      tab.dataset.category = kind;
+      tab.id = "category-" + kind;
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-selected", String(category === kind));
+      tab.setAttribute("aria-controls", "workspace-options");
+      tab.tabIndex = category === kind ? 0 : -1;
+      tab.addEventListener("keydown", (e) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+        e.preventDefault();
+        let i = categories.findIndex(([k]) => k === category);
+        i =
+          e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? categories.length - 1
+              : (i + (e.key === "ArrowRight" ? 1 : categories.length - 1)) %
+                categories.length;
+        category = categories[i][0];
+        renderTray();
+        tabs.querySelector('[data-category="' + category + '"]').focus();
+      });
+      tabs.append(tab);
+    }
+    const [kind, heading, key] = categories.find(([kind]) => kind === category);
+    const available = options.filter(
+      (o) =>
+        o.componentId === c.id &&
+        o.kind === kind &&
+        o.enabled &&
+        (!o.legacyOnly || o.id === row?.[key]),
+    );
+    const selectedOption = options.find(
+        (o) => o.id === row?.[key] && o.componentId === c.id,
+      ),
+      group = el(
+        "fieldset",
+        undefined,
+        "workspace-option-group workspace-" + kind,
+      ),
+      legend = el("legend", heading),
+      list = el("div", undefined, "workspace-option-list");
+    choices.id = "workspace-options";
+    choices.setAttribute("role", "tabpanel");
+    choices.setAttribute("aria-labelledby", "category-" + kind);
+    group.disabled = !!pending;
+    group.append(legend, list);
+    choices.replaceChildren(group);
+    for (const [i, o] of available.entries()) {
+      const label = labelFor(o),
+        selected = row?.[key] === o.id,
+        b = button(
+          kind === "color" ? "" : label,
+          async () => {
+            config = selectOption(config, c.id, kind, o.id);
+            await changed();
+            if (
+              config.selections.find((s) => s.componentId === c.id)?.[key] ===
+              o.id
+            )
+              choices.querySelector('[data-option-id="' + o.id + '"]')?.focus();
+          },
+          "workspace-option",
+        );
+      b.dataset.optionId = o.id;
+      b.dataset.kind = kind;
+      b.setAttribute(
+        "aria-label",
+        label + (o.surchargeCentavos ? " +" + peso(o.surchargeCentavos) : ""),
+      );
+      b.title = b.getAttribute("aria-label");
+      b.setAttribute("aria-pressed", String(selected));
+      if (kind === "color") {
+        const hex = colors.find((x) => x.id === o.colorId).hex;
+        b.style.setProperty("--swatch", hex);
+        const rgb = hex.match(/[a-f0-9]{2}/gi).map((v) => parseInt(v, 16));
+        b.style.color =
+          rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 > 150
+            ? "#191919"
+            : "#ffffff";
+        b.append(el("span", selected ? "\u2713" : "", "workspace-color-check"));
+        b.tabIndex = selected || (!selectedOption && i === 0) ? 0 : -1;
+        b.addEventListener("keydown", (e) => {
+          if (
+            ![
+              "ArrowLeft",
+              "ArrowRight",
+              "ArrowUp",
+              "ArrowDown",
+              "Home",
+              "End",
+            ].includes(e.key)
+          )
+            return;
+          e.preventDefault();
+          const index =
+            e.key === "Home"
+              ? 0
+              : e.key === "End"
+                ? available.length - 1
+                : (i +
+                    (e.key === "ArrowRight" || e.key === "ArrowDown"
+                      ? 1
+                      : available.length - 1)) %
+                  available.length;
+          run(async () => {
+            config = selectOption(config, c.id, kind, available[index].id);
+            await changed();
+            choices
+              .querySelector('[data-option-id="' + available[index].id + '"]')
+              ?.focus();
+          });
+        });
+      } else {
+        const sample = el(
+          "span",
+          undefined,
+          "workspace-sample " +
+            (kind === "finish"
+              ? "sample-" + finishes.find((f) => f.id === o.finishId).mode
+              : "sample-" + patterns.find((p) => p.id === o.patternId).key),
+        );
+        sample.setAttribute("aria-hidden", "true");
+        const thumb = el("img");
+        thumb.alt = "";
+        const selectedColor =
+          colors.find(
+            (c) =>
+              c.id === options.find((o) => o.id === row.colorOptionId)?.colorId,
+          ) || colors[0];
+        if (kind === "pattern")
+          thumb.src = patternSample(
+            patterns.find((p) => p.id === o.patternId).key,
+            selectedColor.hex,
+            row.patternToneMode,
+          );
+        else
+          thumb.src = asset(
+            "assets/materials/surface-v2/sample-" +
+              finishes.find((f) => f.id === o.finishId).mode +
+              ".png",
+          );
+        sample.append(thumb);
+        b.prepend(sample);
+        b.append(
+          el(
+            "small",
+            o.surchargeCentavos ? "+" + peso(o.surchargeCentavos) : "Included",
+          ),
+        );
+      }
+      list.append(b);
+    }
+    group.append(el("p", labelFor(selectedOption), "workspace-selected-name"));
+    if (kind === "pattern" && selectedOption?.patternId !== 2401) {
+      const toneGroup = el("div", undefined, "workspace-pattern-tones");
+      toneGroup.setAttribute("role", "group");
+      toneGroup.setAttribute("aria-label", "Pattern tone");
+      const hex =
+        colors.find(
+          (c) =>
+            c.id === options.find((o) => o.id === row.colorOptionId)?.colorId,
+        )?.hex || "#ffffff";
+      for (const mode of toneModes) {
+        const b = button(
+          mode[0].toUpperCase() + mode.slice(1),
+          async () => {
+            config = selectPatternTone(config, c.id, mode);
+            await changed();
+            choices.querySelector('[data-tone="' + mode + '"]')?.focus();
+          },
+          "workspace-tone",
+        );
+        b.dataset.tone = mode;
+        b.setAttribute("aria-label", "Pattern tone " + mode);
+        b.setAttribute("aria-pressed", String(row.patternToneMode === mode));
+        b.title =
+          mode === "auto" ? "Auto: " + resolvePatternTone(hex, mode) : mode;
+        toneGroup.append(b);
+      }
+      group.append(toneGroup);
+    }
+    try {
+      const p = priceDesign(busy && lastGoodConfig ? lastGoodConfig : config);
+      price.textContent = peso(p.unitCentavos);
+      priceDetails.replaceChildren(
+        el("p", "Base pair " + peso(p.baseCentavos)),
+        ...p.upgrades.map((x) => el("p", x.label + " +" + peso(x.centavos))),
+        el("strong", "Per pair " + peso(p.unitCentavos)),
+      );
+    } catch {
+      price.textContent = "Complete your choices";
+      priceDetails.replaceChildren(
+        el("p", "Choose replacements for unavailable options."),
+      );
+    }
+    status.textContent = busy
+      ? "Applying surface..."
+      : dirty()
+        ? "Unsaved changes"
+        : savedId
+          ? "Saved"
+          : "Not saved";
+    save.disabled = finish.disabled =
+      !viewer ||
+      !!pending ||
+      busy ||
+      materialError ||
+      !!validateAppearance(config).length;
+    updateNotice();
+  }
+  async function changed() {
+    await apply(true);
+  }
+  let applyNumber = 0;
+  async function apply(persistChange = false) {
+    if (!viewer) return;
+    const current = ++applyNumber,
+      candidate = clone(config);
+    busy = true;
+    materialError = false;
+    lastFailedConfig = null;
+    renderTray();
+    try {
+      const result = await viewer.apply(candidate);
+      if (current !== applyNumber || result?.applied === false) return;
+      lastGoodConfig = clone(candidate);
+      config = candidate;
+      busy = false;
+      renderTray();
+    } catch (e) {
+      if (current !== applyNumber) return;
+      lastFailedConfig = candidate;
+      if (lastGoodConfig) {
+        config = clone(lastGoodConfig);
+        materialError = viewerUnavailable;
+      } else materialError = true;
+      throw Error(
+        e.message +
+          (lastGoodConfig
+            ? " Your previous working appearance and price are kept."
+            : ""),
+      );
+    } finally {
+      if (current === applyNumber) {
+        busy = false;
+        renderTray();
+      }
+    }
+    if (persistChange && current === applyNumber) await persist();
+  }
+  function changePart(i) {
+    active = i;
+    category = "color";
+    renderTray();
+    viewer?.focusPart(template.components[i].id);
+  }
+  async function loadViewer() {
+    viewerUnavailable = false;
+    loading.hidden = false;
+    loading.replaceChildren(el("span", "Loading your shoe..."));
+    viewer?.dispose();
+    viewer = null;
+    renderTray();
+    try {
+      viewer = await createViewer(canvas, template, {
+        onPartSelect: (id) =>
+          changePart(template.components.findIndex((c) => c.id === id)),
+        onAutoChange: (value) => (auto.checked = value),
+        onError: (message) => {
+          viewerUnavailable = true;
+          materialError = true;
+          loading.hidden = false;
+          loading.replaceChildren(
+            el("p", message),
+            button("Retry 3D view", loadViewer),
+          );
+          renderTray();
+        },
+      });
+      await apply();
+      loading.hidden = true;
+      if (
+        savedId &&
+        !pending &&
+        JSON.stringify(config) === baseline &&
+        !validateAppearance(config).length
+      )
+        await run(() =>
+          repo.refreshSavedDesignPreview(savedId, config, viewer.capture()),
+        );
+    } catch (e) {
+      materialError = true;
+      loading.replaceChildren(
+        el("p", e.message),
+        button("Retry 3D view", loadViewer),
+      );
+      renderTray();
+    }
+  }
+  function openReview() {
+    if (!viewer || busy || pending || materialError) return;
+    const errors = validateDesign(config);
+    if (errors.length) throw Error(errors.join(" "));
+    editor.hidden = true;
+    review.hidden = false;
+    renderReview();
+    const heading = review.querySelector("h1");
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+  function renderReview() {
+    const focusedId = review.contains(document.activeElement)
+      ? document.activeElement.id
+      : null;
+    const reviewHeader = el("div", undefined, "workspace-review-header");
+    reviewHeader.append(
+      button("Back to Editing", () => {
+        review.hidden = true;
+        editor.hidden = false;
+        window.scrollTo(0, 0);
+      }),
+      el("h1", "Your design, considered."),
+    );
+    const image = el("img");
+    image.src = viewer.capture();
+    image.alt = config.name + " custom shoe preview";
+    image.className = "workspace-review-image";
+    const info = el("div", undefined, "workspace-review-info"),
+      reviewError = el("p", undefined, "workspace-error");
+    reviewError.id = "review-error";
+    reviewError.setAttribute("role", "alert");
+    const designLabel = el("label", "Design name"),
+      designName = el("input");
+    designName.id = "review-name";
+    designLabel.htmlFor = designName.id;
+    designName.value = config.name;
+    designName.maxLength = 80;
+    designName.addEventListener("change", () =>
+      run(async () => {
+        config.name = designName.value.trim();
+        await persist();
+      }),
+    );
+    const sizeHead = el("div", undefined, "workspace-size-header");
+    sizeHead.append(
+      el("h2", "Select Size"),
+      button("Size Guide", () => guide.showModal(), "text-button"),
+    );
+    const sizes = el("div", undefined, "workspace-sizes");
+    for (const s of template.sizes) {
+      const b = button(s.value, async () => {
+        config.size = s.value;
+        await persist();
+        renderReview();
+      });
+      b.id = "review-size-" + s.value;
+      b.disabled = !s.enabled;
+      b.setAttribute(
+        "aria-label",
+        "Size " + s.value + (s.enabled ? "" : " unavailable"),
+      );
+      b.setAttribute("aria-pressed", String(config.size === s.value));
+      sizes.append(b);
+    }
+    const qtyLabel = el("label", "Quantity"),
+      qty = el("select");
+    qty.id = "review-quantity";
+    qtyLabel.htmlFor = qty.id;
+    for (let i = 1; i <= template.maxQuantity; i++) {
+      const o = el("option", i);
+      o.value = i;
+      qty.append(o);
+    }
+    qty.value = config.quantity;
+    qty.addEventListener("change", () =>
+      run(async () => {
+        config.quantity = Number(qty.value);
+        await persist();
+        renderReview();
+      }),
+    );
+    const p = priceDesign(config),
+      bill = el("div", undefined, "workspace-review-bill");
+    bill.append(
+      el("p", "Base pair " + peso(p.baseCentavos)),
+      ...p.upgrades.map((x) => el("p", x.label + " +" + peso(x.centavos))),
+      el("strong", "Total " + peso(p.lineCentavos)),
+      el("small", peso(p.unitCentavos) + " per pair \u00d7 " + config.quantity),
+    );
+    const add = button(
+      "Add to Cart",
+      async () => {
+        add.disabled = true;
+        try {
+          config.name = designName.value.trim();
+          const errors = validateDesign(config, { forCart: true });
+          if (errors.length) throw Error(errors.join(" "));
+          await viewer.readyMaterials();
+          await repo.addDesignToCart(config, viewer.capture());
+          await badges();
+          const confirmation = el("div", undefined, "workspace-cart-confirm");
+          confirmation.setAttribute("role", "status");
+          const cartLink = el("a", "View Cart", "studio-primary");
+          cartLink.href = url("cart");
+          confirmation.append(
+            el("p", "Your custom pair was added to the cart."),
+            cartLink,
+            button("Continue editing", () => {
+              review.hidden = true;
+              editor.hidden = false;
+            }),
+          );
+          add.replaceWith(confirmation);
+        } catch (e) {
+          reviewError.textContent = e.message;
+          add.disabled = false;
+        }
+      },
+      "studio-primary",
+    );
+    info.append(
+      designLabel,
+      designName,
+      sizeHead,
+      sizes,
+      qtyLabel,
+      qty,
+      bill,
+      reviewError,
+      add,
+      button("Save Design", () => {
+        config.name = designName.value.trim();
+        openSave();
+      }),
+      el(
+        "p",
+        "Prototype appearances and prices. Custom orders require business review; no payment is collected.",
+        "studio-privacy",
+      ),
+    );
+    const selected = el("details", undefined, "workspace-selection-summary");
+    selected.append(el("summary", "All selected parts"));
+    for (const c of template.components) {
+      const s = config.selections.find((s) => s.componentId === c.id);
+      selected.append(
+        el(
+          "p",
+          c.name +
+            ": " +
+            [s.colorOptionId, s.finishOptionId, s.patternOptionId]
+              .map((id) => labelFor(options.find((o) => o.id === id)))
+              .join(" / ") +
+            (options.find((o) => o.id === s.patternOptionId)?.patternId !== 2401
+              ? " / " + s.patternToneMode + " tone"
+              : ""),
+        ),
+      );
+    }
+    const grid = el("div", undefined, "workspace-review-grid");
+    grid.append(image, info);
+    review.replaceChildren(reviewHeader, grid, selected);
+    if (focusedId)
+      review
+        .querySelector("#" + CSS.escape(focusedId))
+        ?.focus({ preventScroll: true });
+  }
+  for (const a of [brand, back])
+    a.addEventListener("click", (e) => {
+      if (dirty()) {
+        e.preventDefault();
+        confirmChange(
+          "Leave the editor?",
+          "Your current work will remain in this browser. Save it to keep a named copy in Saved Designs.",
+          "Leave editor",
+          () => {
+            leaving = true;
+            location.href = a.href;
+          },
+        );
+      }
+    });
+  window.addEventListener("beforeunload", (e) => {
+    if (dirty() && !leaving) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+  document.addEventListener("click", (e) => {
+    if (!partPicker.contains(e.target)) partPicker.open = false;
+    if (!viewMenu.contains(e.target)) viewMenu.open = false;
+    if (!moreMenu.contains(e.target)) moreMenu.open = false;
+    if (!breakdown.contains(e.target)) breakdown.open = false;
+  });
+  renderTray();
+  await loadViewer();
+}

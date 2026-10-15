@@ -108,7 +108,7 @@
                 el("strong", item.name),
                 el(
                     "p",
-                    (item.color || "Standard edition") +
+                    (item.type === "custom_design" ? "Custom pair / Size " + item.configuration.size + " / Business review required" : item.color || "Standard edition") +
                         (item.size ? " \u00b7 " + item.size : "") +
                         " \u00b7 Qty " +
                         item.quantity +
@@ -122,7 +122,7 @@
                 if (
                     saveCart(
                         readCart().filter(
-                            (i) => (i.variantId || i.id) !== (item.variantId || item.id),
+                            (i) => (i.cartItemId || i.variantId || i.id) !== (item.cartItemId || item.variantId || item.id),
                         ),
                     )
                 )

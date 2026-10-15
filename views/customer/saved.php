@@ -7,6 +7,7 @@ $currentUser = require_authenticated_user($conn);
 $designs = require __DIR__ . '/data/designs.php';
 $activePage = 'saved';
 $title = 'Saved Designs';
+$additionalStyles = ['src/css/shop.css?v=8', 'src/css/studio.css'];
 ob_start();
 ?>
 <main id="main-content" class="inner-page saved-page">
@@ -15,6 +16,7 @@ ob_start();
         'Saved Designs',
         'Return to your saved shoes and continue the designs you started.'
     ); ?>
+    <section class="studio-page" data-studio-page="saved"><div class="container" id="studio-root"><p role="status">Loading saved designs...</p></div></section>
     <section class="saved-items-section" data-saved-items data-saved-storage-key="soleform-removed-saved-items-<?= htmlspecialchars(substr(hash('sha256', (string) $currentUser['user_id']), 0, 12), ENT_QUOTES, 'UTF-8') ?>"><div class="customer-container">
         <header class="saved-items-toolbar">
             <div><p>Saved items</p><span data-saved-items-count><?= count($designs) ?> items</span></div>
@@ -30,4 +32,5 @@ ob_start();
         </div>
     </div></section>
 </main>
+<script type="module" src="<?= htmlspecialchars(app_url('src/js/studio/ui.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 <?php $content = ob_get_clean(); require __DIR__ . '/../layouts/customer.php'; ?>

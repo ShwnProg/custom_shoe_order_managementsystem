@@ -1,0 +1,441 @@
+import { mountWorkspace } from "./workspace.js";
+import {
+  template,
+  options,
+  colors,
+  finishes,
+  root as siteRoot,
+} from "./data.js";
+import * as repo from "./repository.js";
+import { validateDesign } from "./state.js";
+import { priceDesign, peso } from "./pricing.js";
+const host = document.querySelector("[data-studio-page]"),
+  root = document.getElementById("studio-root");
+const php = document.body.classList.contains("customer-page");
+const routes = {
+  templates: php ? "views/customer/templates.php" : "templates.html",
+  customize: php ? "views/customer/customize.php" : "customize.html",
+  saved: php ? "views/customer/saved.php" : "saved-designs.html",
+  cart: php ? "views/customer/cart.php" : "cart.html",
+  shop: php ? "views/customer/collection.php" : "shop.html",
+};
+const url = (page, params = {}) => {
+  const u = new URL(routes[page], siteRoot);
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== null && v !== undefined) u.searchParams.set(k, v);
+  });
+  return u.href;
+};
+const $ = (id) => document.getElementById(id);
+function el(tag, text, cls) {
+  const n = document.createElement(tag);
+  if (text !== undefined) n.textContent = String(text);
+  if (cls) n.className = cls;
+  return n;
+}
+function button(text, action, cls = "studio-secondary") {
+  const b = el("button", text, cls);
+  b.type = "button";
+  b.addEventListener("click", () => run(action));
+  return b;
+}
+function link(text, page, params = {}, cls = "") {
+  const a = el("a", text, cls);
+  a.href = url(page, params);
+  return a;
+}
+function error(message) {
+  if ($("review-error") && !$("studio-review").hidden) {
+    $("review-error").textContent = message;
+    return;
+  }
+  if (host?.dataset.studioPage === "customize" && !$("studio-editor")) {
+    root.replaceChildren(
+      crumb("Design unavailable"),
+      el("h1", "This design is unavailable."),
+      el("p", message, "studio-error"),
+      link("Saved Designs", "saved", {}, "studio-secondary"),
+      link("Choose a Template", "templates", {}, "studio-primary"),
+    );
+    return;
+  }
+  let node = $("studio-error");
+  if (!node) {
+    node = el("p", undefined, "studio-error");
+    node.id = "studio-error";
+    node.setAttribute("role", "alert");
+    root.prepend(node);
+  }
+  node.textContent = message;
+}
+async function run(fn) {
+  try {
+    await fn();
+  } catch (e) {
+    console.error(e);
+    error(e.message || "This change could not be completed. Please retry.");
+  }
+}
+function crumb(label, back = "shop") {
+  const nav = el("nav", undefined, "studio-breadcrumb");
+  nav.setAttribute("aria-label", "Breadcrumb");
+  nav.append(link("Shop", "shop"));
+  if (back === "templates")
+    nav.append(el("span", "/"), link("Choose a Template", "templates"));
+  nav.append(el("span", "/"), el("span", label));
+  return nav;
+}
+function prototypeNote() {
+  return el(
+    "p",
+    "Designs are saved in this browser for a sample customer. Custom orders require business review.",
+    "studio-privacy",
+  );
+}
+async function badges() {
+  const rows = await repo.getCart();
+  const count = rows.reduce((n, r) => n + (Number(r.quantity) || 0), 0);
+  document.querySelectorAll("[data-cart-count]").forEach((n) => {
+    n.textContent = count;
+    n.hidden = !count;
+  });
+}
+function safeImage(image, src, alt) {
+  image.src = src;
+  image.alt = alt;
+  image.addEventListener(
+    "error",
+    () => {
+      image.removeAttribute("src");
+      image.alt = "Preview unavailable";
+    },
+    { once: true },
+  );
+}
+function makeDialog(id, title) {
+  const d = el("dialog", undefined, "studio-dialog");
+  d.id = id;
+  const h = el("h2", title);
+  h.id = id + "-title";
+  d.setAttribute("aria-labelledby", h.id);
+  d.append(h);
+  document.body.append(d);
+  d.addEventListener("click", (e) => {
+    if (e.target === d) {
+      const r = d.getBoundingClientRect();
+      if (
+        e.clientX < r.left ||
+        e.clientX > r.right ||
+        e.clientY < r.top ||
+        e.clientY > r.bottom
+      )
+        d.close();
+    }
+  });
+  return d;
+}
+const guide = makeDialog("studio-size-guide", "Find your fit.");
+guide.append(
+  el(
+    "p",
+    "Sample foot-length measurements in centimeters. These are illustrative and have not been verified for this template.",
+  ),
+);
+const table = el("table"),
+  caption = el("caption", "Size guide"),
+  thead = el("thead"),
+  tr = el("tr");
+for (const text of ["Size", "Foot length (cm)"]) {
+  const th = el("th", text);
+  th.scope = "col";
+  tr.append(th);
+}
+thead.append(tr);
+const tbody = el("tbody");
+for (const s of template.sizes) {
+  const row = el("tr");
+  row.append(el("th", s.value), el("td", s.footCm));
+  tbody.append(row);
+}
+table.append(caption, thead, tbody);
+guide.append(
+  table,
+  button("Close", () => guide.close()),
+);
+const confirmDialog = makeDialog("studio-confirm", "Reset design?");
+const confirmMessage = el("p");
+const confirmActions = el("div", undefined, "studio-dialog-actions");
+let confirmAction;
+const confirmButton = button(
+  "Reset design",
+  () => {
+    confirmDialog.close();
+    confirmAction?.();
+  },
+  "studio-primary",
+);
+confirmActions.append(
+  button("Keep editing", () => confirmDialog.close()),
+  confirmButton,
+);
+confirmDialog.append(confirmMessage, confirmActions);
+function confirmChange(title, message, label, action) {
+  $("studio-confirm-title").textContent = title;
+  confirmMessage.textContent = message;
+  confirmButton.textContent = label;
+  confirmAction = action;
+  confirmDialog.showModal();
+}
+async function renderTemplates() {
+  root.replaceChildren(crumb("Choose a Template"));
+  const intro = el("header", undefined, "studio-intro");
+  intro.append(
+    el("p", "SOLEFORM / DESIGN STUDIO", "studio-eyebrow"),
+    el("h1", "Choose Your Template."),
+    el("p", "Select a shoe to start designing."),
+  );
+  root.append(intro);
+  const grid = el("div", undefined, "studio-grid");
+  grid.id = "template-list";
+  for (const t of await repo.listTemplates()) {
+    const card = el("article", undefined, "studio-card");
+    card.dataset.templateId = t.id;
+    const a = link("", "customize", { template: t.slug }),
+      img = el("img");
+    safeImage(
+      img,
+      t.preview,
+      t.name + " — rendered from the supplied shoe model",
+    );
+    img.width = 1000;
+    img.height = 750;
+    a.append(img);
+    const body = el("div", undefined, "studio-card-body"),
+      h = el("h2");
+    h.append(link(t.name, "customize", { template: t.slug }));
+    body.append(
+      el("p", "CUSTOMIZABLE LOW TOP", "studio-eyebrow"),
+      h,
+      el("p", t.description),
+      el("p", "From " + peso(t.basePriceCentavos), "studio-price"),
+      link("Customize ↗", "customize", { template: t.slug }, "studio-primary"),
+    );
+    card.append(a, body);
+    grid.append(card);
+  }
+  root.append(grid, prototypeNote());
+}
+function selectionLabel(s) {
+  const c = template.components.find((c) => c.id === s.componentId),
+    co = options.find((o) => o.id === s.colorOptionId),
+    fo = options.find((o) => o.id === s.finishOptionId);
+  return {
+    component: c?.name || "Unavailable component",
+    color:
+      colors.find((c) => c.id === co?.colorId)?.name ||
+      "Unavailable saved color",
+    finish:
+      finishes.find((f) => f.id === fo?.finishId)?.name ||
+      "Unavailable saved finish",
+  };
+}
+async function renderSaved() {
+  if (php) root.replaceChildren();
+  else root.replaceChildren(crumb("Saved Designs"));
+  const heading = el("header", undefined, "studio-intro saved-heading");
+  heading.append(
+    el(php ? "h2" : "h1", php ? "Your custom designs." : "Saved Designs."),
+    link("Create a design ↗", "templates", {}, "studio-primary"),
+  );
+  root.append(heading);
+  const designs = await repo.listSavedDesigns();
+  if (!designs.length)
+    root.append(
+      el(
+        "p",
+        "Your next pair starts here. Choose a template and save your design.",
+        "studio-empty",
+      ),
+    );
+  const grid = el("div", undefined, "studio-grid");
+  for (const d of designs) {
+    const card = el("article", undefined, "studio-card");
+    const a = link("", "customize", { template: template.slug, design: d.id });
+    if (d.preview) {
+      const image = el("img");
+      safeImage(image, d.preview, d.config.name + " saved design preview");
+      a.append(image);
+    } else a.append(el("p", "Preview unavailable"));
+    const body = el("div", undefined, "studio-card-body"),
+      h = el("h2", d.config.name);
+    body.append(
+      el("p", "SAVED DESIGN", "studio-eyebrow"),
+      h,
+      el("p", template.name + " · Size " + (d.config.size ?? "not selected")),
+      el("p", "Saved " + new Date(d.updatedAt).toLocaleDateString("en-PH")),
+    );
+    const issues = validateDesign(d.config);
+    if (d.config.configurationVersion === 1)
+      body.append(
+        el(
+          "p",
+          "Update available: edit 11 individual parts.",
+          "studio-privacy",
+        ),
+      );
+    else if (issues.length)
+      body.append(
+        el(
+          "p",
+          "Some choices need attention. Open the design to review.",
+          "studio-error",
+        ),
+      );
+    else
+      body.append(
+        el("p", peso(priceDesign(d.config).unitCentavos), "studio-price"),
+      );
+    body.append(
+      link(
+        "Continue Design ↗",
+        "customize",
+        { template: template.slug, design: d.id },
+        "studio-primary",
+      ),
+    );
+    card.append(a, body);
+    grid.append(card);
+  }
+  root.append(grid, prototypeNote());
+}
+async function renderCart() {
+  root.replaceChildren(crumb("Cart"), el("h1", "Your Cart."));
+  const rows = await repo.getCart(),
+    list = el("div", undefined, "studio-cart-list");
+  if (!rows.length)
+    list.append(
+      el("p", "Your cart is empty."),
+      link("Back to Shop", "shop", {}, "studio-primary"),
+    );
+  for (const item of rows) {
+    const card = el("article", undefined, "studio-cart-item");
+    if (item.image) {
+      const image = el("img");
+      safeImage(image, item.image, item.name);
+      card.append(image);
+    } else card.append(el("span", "Preview unavailable"));
+    const content = el("div");
+    content.append(el("h2", item.name));
+    if (item.type === "custom_design") {
+      content.append(
+        el(
+          "p",
+          template.name +
+            " · Size " +
+            item.configuration.size +
+            " · Qty " +
+            item.quantity,
+        ),
+      );
+      for (const s of item.selectionSnapshot ||
+        item.configuration.selections.map(selectionLabel))
+        content.append(
+          el(
+            "p",
+            s.component +
+              ": " +
+              s.color +
+              " / " +
+              s.finish +
+              (s.pattern ? " / " + s.pattern : ""),
+          ),
+        );
+      content.append(el("p", "Custom pair · Business review required"));
+    } else
+      content.append(
+        el(
+          "p",
+          (item.color || item.category || "Ready pair") +
+            (item.size ? " · Size " + item.size : "") +
+            " · Qty " +
+            item.quantity,
+        ),
+      );
+    content.append(
+      button(
+        "Remove",
+        async () => {
+          await repo.removeCartItem(
+            item.cartItemId || item.variantId || item.id,
+          );
+          await badges();
+          await renderCart();
+        },
+        "text-button",
+      ),
+    );
+    card.append(
+      content,
+      el("strong", peso(Math.round(item.price * 100) * item.quantity)),
+    );
+    list.append(card);
+  }
+  root.append(list);
+  if (rows.length)
+    root.append(
+      el(
+        "p",
+        "Subtotal " +
+          peso(
+            rows.reduce(
+              (n, i) => n + Math.round(i.price * 100) * i.quantity,
+              0,
+            ),
+          ),
+        "studio-cart-total",
+      ),
+    );
+  root.append(
+    el(
+      "p",
+      "This is a prototype cart. Custom orders require business review; no order is placed or payment collected.",
+      "review-note",
+    ),
+  );
+}
+if (!php) {
+  document.querySelector(".account-chip")?.addEventListener("click", () => {
+    location.href = new URL("views/customer/profile.php", siteRoot).href;
+  });
+  document
+    .querySelector('[aria-label="Notifications"]')
+    ?.addEventListener("click", () => {
+      let n = document.getElementById("studio-notification");
+      if (!n) {
+        n = el("p", "No new notifications.");
+        n.id = "studio-notification";
+        n.setAttribute("role", "status");
+        n.className = "studio-header-notification";
+        document.querySelector(".site-header__actions").append(n);
+      }
+      setTimeout(() => n.remove(), 2800);
+    });
+}
+if (host) {
+  run(async () => {
+    let cartError;
+    try {
+      await badges();
+    } catch (e) {
+      cartError = e.message;
+    }
+    const screen = host.dataset.studioPage;
+    if (screen === "templates") await renderTemplates();
+    else if (screen === "customize")
+      await mountWorkspace(root, { url, guide, confirmChange, badges });
+    else if (screen === "saved") await renderSaved();
+    else if (screen === "cart") await renderCart();
+    if (cartError) error(cartError);
+  });
+  window.addEventListener("storage", () => run(badges));
+}

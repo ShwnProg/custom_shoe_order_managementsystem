@@ -1,0 +1,150 @@
+{
+  "templateId": 101,
+  "configurationVersion": 2,
+  "model": "assets/models/white-court-v2.glb",
+  "components": [
+    {
+      "id": 1201,
+      "name": "Outer side panel",
+      "mesh": "outer_panel",
+      "sourceMesh": "right_shoe",
+      "islandKeys": [
+        95
+      ],
+      "sourceComponentId": 1101,
+      "view": "outer",
+      "triangles": 3887
+    },
+    {
+      "id": 1202,
+      "name": "Inner side panel",
+      "mesh": "inner_panel",
+      "sourceMesh": "right_shoe",
+      "islandKeys": [
+        111
+      ],
+      "sourceComponentId": 1101,
+      "view": "inner",
+      "triangles": 3955
+    },
+    {
+      "id": 1203,
+      "name": "Vamp & tongue",
+      "mesh": "vamp_tongue",
+      "sourceMesh": "right_shoe",
+      "islandKeys": [
+        131
+      ],
+      "sourceComponentId": 1101,
+      "view": "front",
+      "triangles": 964
+    },
+    {
+      "id": 1204,
+      "name": "Heel panel",
+      "mesh": "heel_panel",
+      "sourceMesh": "right_shoe",
+      "islandKeys": [
+        6854
+      ],
+      "sourceComponentId": 1101,
+      "view": "rear",
+      "triangles": 1764
+    },
+    {
+      "id": 1205,
+      "name": "Footbed",
+      "mesh": "footbed",
+      "sourceMesh": "right_shoe",
+      "islandKeys": [
+        145
+      ],
+      "sourceComponentId": 1101,
+      "view": "top",
+      "triangles": 503
+    },
+    {
+      "id": 1206,
+      "name": "Collar lining",
+      "mesh": "collar_lining",
+      "sourceMesh": "right_shoe",
+      "islandKeys": [
+        7762
+      ],
+      "sourceComponentId": 1101,
+      "view": "top",
+      "triangles": 86
+    },
+    {
+      "id": 1207,
+      "name": "Laces",
+      "mesh": "laces",
+      "sourceMesh": "upper_details_laces_right",
+      "islandKeys": [
+        967
+      ],
+      "sourceComponentId": 1103,
+      "view": "top",
+      "triangles": 4032
+    },
+    {
+      "id": 1208,
+      "name": "Top eyelets",
+      "mesh": "top_eyelets",
+      "sourceMesh": "upper_details_laces_right",
+      "islandKeys": [
+        2380,
+        2588,
+        2808,
+        2188
+      ],
+      "sourceComponentId": 1103,
+      "view": "top",
+      "triangles": 1600
+    },
+    {
+      "id": 1209,
+      "name": "Midsole",
+      "mesh": "midsole",
+      "sourceMesh": "right_shoe",
+      "islandKeys": [
+        3,
+        7235
+      ],
+      "sourceComponentId": 1101,
+      "view": "side",
+      "triangles": 3618
+    },
+    {
+      "id": 1210,
+      "name": "Outsole",
+      "mesh": "outsole",
+      "sourceMesh": "right_shoe_insole",
+      "islandKeys": null,
+      "sourceComponentId": 1102,
+      "view": "bottom",
+      "triangles": 62436
+    },
+    {
+      "id": 1211,
+      "name": "Sole trim",
+      "mesh": "sole_trim",
+      "sourceMesh": "upper_details_laces_right",
+      "islandKeys": [
+        3214,
+        3674
+      ],
+      "sourceComponentId": 1103,
+      "view": "side",
+      "triangles": 1492
+    }
+  ],
+  "totalTriangles": 84337,
+  "limitations": [
+    "Vamp and tongue form one continuous source surface and remain linked.",
+    "The stripe, stitching, lower eyelet holes, and external collar edges are baked into the side-panel textures; they have no separate controls.",
+    "The top two raised eyelets are independently mapped; other holes retain their panel appearance.",
+    "Upper/lower sole piping change together under Sole trim.",
+    "No geometry or construction variants, separate heel tab, or animation clips are supplied."
+  ]
+}

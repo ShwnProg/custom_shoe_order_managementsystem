@@ -38,7 +38,7 @@ ob_start();
             </div>
             <ul class="shop-options__grid">
                 <li>
-                    <a class="option-card option-card--primary" href="<?= htmlspecialchars(app_url('studio'), ENT_QUOTES, 'UTF-8') ?>">
+                    <a class="option-card option-card--primary" href="<?= htmlspecialchars(app_url('views/customer/templates.php'), ENT_QUOTES, 'UTF-8') ?>">
                         <span class="option-card__icon"><i class="fa-solid fa-pen-ruler" aria-hidden="true"></i></span>
                         <span class="option-card__content">
                             <span class="option-card__title">Design it yourself</span>

@@ -1,0 +1,69 @@
+{
+  "templateId": 101,
+  "slug": "white-court",
+  "configurationVersion": 1,
+  "model": "assets/models/white-court-v1.glb",
+  "source": "backup_one_white_shoe_v1.blend",
+  "sourceActions": [],
+  "normalization": {
+    "length": 3,
+    "blenderUp": "Z",
+    "gltfUp": "Y",
+    "realWorldSizeVerified": false
+  },
+  "components": [
+    {
+      "id": 1101,
+      "label": "Main body",
+      "sourceObject": "right_shoe",
+      "mesh": "right_shoe"
+    },
+    {
+      "id": 1102,
+      "label": "Footbed & base",
+      "sourceObject": "right_shoe_insole",
+      "mesh": "right_shoe_insole"
+    },
+    {
+      "id": 1103,
+      "label": "Overlays & laces (linked)",
+      "sourceObject": "upper/details/laces combined",
+      "preparation": "Kept vertices with world X <= 0; source contains disconnected left/right detail geometry.",
+      "mesh": "upper_details_laces_right"
+    }
+  ],
+  "exportedMeshes": [
+    {
+      "name": "right_shoe",
+      "vertices": 7850,
+      "polygons": 14777,
+      "material": "right_shoe_surface",
+      "uvLayers": [
+        "UVMap"
+      ]
+    },
+    {
+      "name": "right_shoe_insole",
+      "vertices": 41001,
+      "polygons": 62436,
+      "material": "right_shoe_insole_surface",
+      "uvLayers": [
+        "UVMap"
+      ]
+    },
+    {
+      "name": "upper_details_laces_right",
+      "vertices": 3833,
+      "polygons": 7124,
+      "material": "upper_details_laces_right_surface",
+      "uvLayers": [
+        "UVMap"
+      ]
+    }
+  ],
+  "limitations": [
+    "Toe, heel, side panels and laces are not independently assigned surfaces in this export.",
+    "No animation clips exist in the supplied source.",
+    "Original base-color, normal and packed material textures are retained; finish controls adjust roughness rather than claiming a different textile."
+  ]
+}
