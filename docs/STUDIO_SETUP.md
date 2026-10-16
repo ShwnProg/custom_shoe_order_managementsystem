@@ -1,5 +1,7 @@
 # VELTRA detailed customization workspace
 
+See [tongue branding and lace charms](ACCESSORIES.md) for prepared attachment regions, official artwork, sample pair surcharges, persistence, SQL migration 010 and close-up verification.
+
 Paths and commands in this guide are relative to the project root unless stated otherwise.
 
 ## Run

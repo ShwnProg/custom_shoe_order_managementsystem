@@ -63,8 +63,7 @@ test("VELTRA branding, supplied transparent logos and original persistence acros
     });
     await page.goto(server.url + "/index.php?page=customize&template=white-court&design=" + savedId);
     await page.waitForFunction(() => document.querySelector(".workspace-actions .studio-primary")?.disabled === false);
-    assert.equal(await page.locator(".workspace-brand img").getAttribute("alt"), "VELTRA");
-    assert.equal((await page.locator(".workspace-brand").innerText()).trim(), "");
+    assert.equal(await page.locator(".workspace-bar img").count(), 0, "the focused editor has no navbar logo");
     assert.match(await page.locator(".workspace-live-price").innerText(), /2,400/);
     assert(await page.evaluate(() => !!localStorage.getItem("soleform_custom_designs_v1") && !!localStorage.getItem("soleform_cart")));
     await page.screenshot({ path: "artifacts/rebrand-review/workspace-320.png", fullPage: true });

@@ -192,7 +192,10 @@ test("pair preview refresh changes only derived imagery, preserves prices/config
   );
   const after = await R.getSavedDesign(saved.id);
   assert.equal(after.preview, "new-pair-preview");
-  assert.equal(after.previewPresentationVersion, "pair-v2-surface-v2");
+  assert.equal(
+    after.previewPresentationVersion,
+    "pair-v2-surface-v2-attachments-v2",
+  );
   assert.equal(after.updatedAt, before.updatedAt);
   assert.equal(after.createdAt, before.createdAt);
   assert.deepEqual(after.config, before.config);
@@ -208,10 +211,11 @@ test("pair preview refresh changes only derived imagery, preserves prices/config
 test("editable carts reprice base and upgrades once per pair, flag invalid rows and preserve saved/history snapshots", async () => {
   const storage = new Map();
   global.localStorage = {
-    getItem: k => storage.get(k) || null,
+    getItem: (k) => storage.get(k) || null,
     setItem: (k, v) => storage.set(k, v),
   };
-  const R = await load("repository"), S = await load("state");
+  const R = await load("repository"),
+    S = await load("state");
   let config = S.defaultDesign();
   config.size = 38;
   config.quantity = 2;
@@ -237,5 +241,9 @@ test("editable carts reprice base and upgrades once per pair, flag invalid rows 
   assert.equal(storage.get("soleform_orders"), "historical order snapshot");
   assert.equal(storage.get("soleform_custom_designs_v1"), before);
   assert.equal((await R.getSavedDesign(saved.id)).config.quantity, 2);
-  assert.deepEqual(await R.getCart(), cart, "repeat reads do not add surcharges");
+  assert.deepEqual(
+    await R.getCart(),
+    cart,
+    "repeat reads do not add surcharges",
+  );
 });

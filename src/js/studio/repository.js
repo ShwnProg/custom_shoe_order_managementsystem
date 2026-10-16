@@ -11,8 +11,13 @@ import {
   finishes,
   patterns,
 } from "./data.js";
-import { validateDesign, validateAppearance } from "./state.js";
+import { migrateDesign, validateDesign, validateAppearance } from "./state.js";
 import { priceDesign } from "./pricing.js";
+import {
+  accessoryConfig,
+  accessorySnapshot,
+  accessoryOptions,
+} from "./accessory-data.js";
 const key = "soleform_custom_designs_v1",
   draftKey = "soleform_custom_workspace_v1",
   cartKey = "soleform_cart";
@@ -57,7 +62,7 @@ export async function getTemplateBySlug(slug) {
   return slug === template.slug ? clone(template) : null;
 }
 export async function getTemplateOptions(id) {
-  return id === template.id ? clone(options) : [];
+  return id === template.id ? clone([...options, ...accessoryOptions]) : [];
 }
 export async function listSavedDesigns() {
   return clone(all().filter((d) => d.customerId === MOCK_CUSTOMER_ID));
@@ -80,8 +85,9 @@ export async function saveDesign({ id = null, config, preview = null }) {
     row = {
       id: existing?.id || uuid(),
       customerId: MOCK_CUSTOMER_ID,
-      config: clone(config),
+      config: { ...clone(config), accessories: accessoryConfig(config) },
       pricingSnapshot: priceDesign(config),
+      accessorySnapshot: accessorySnapshot(config),
       preview,
       previewPresentationVersion: PRESENTATION_VERSION,
       createdAt: existing?.createdAt || stamp,
@@ -101,7 +107,8 @@ export async function refreshSavedDesignPreview(id, config, preview) {
   if (
     !saved ||
     saved.previewPresentationVersion === PRESENTATION_VERSION ||
-    JSON.stringify(saved.config) !== JSON.stringify(config)
+    JSON.stringify(migrateDesign(saved.config).config) !==
+      JSON.stringify(config)
   )
     return false;
   saved.preview = preview;
@@ -139,7 +146,7 @@ export async function addDesignToCart(config, preview) {
     stock: template.maxQuantity,
     image: preview || "",
     templateId: template.id,
-    configuration: clone(config),
+    configuration: { ...clone(config), accessories: accessoryConfig(config) },
     selectionSnapshot: config.selections.map((s) => ({
       patternToneMode: s.patternToneMode,
       resolvedPatternTone: resolvePatternTone(
@@ -175,6 +182,7 @@ export async function addDesignToCart(config, preview) {
       ).name,
     })),
     pricingSnapshot: clone(pricing),
+    accessorySnapshot: accessorySnapshot(config),
     createdAt: new Date().toISOString(),
     requiresBusinessReview: true,
   };
@@ -187,15 +195,19 @@ export async function getCart() {
   if (!Array.isArray(rows)) throw Error("Your cart could not be read.");
   let changed = false;
   for (const row of rows) {
-    if (row.type !== "custom_design" || row.customerId !== MOCK_CUSTOMER_ID) continue;
+    if (row.type !== "custom_design" || row.customerId !== MOCK_CUSTOMER_ID)
+      continue;
     try {
       const config = { ...clone(row.configuration), quantity: row.quantity };
       const errors = validateDesign(config, { forCart: true });
       if (errors.length) throw Error(errors.join(" "));
       const pricing = priceDesign(config);
-      if (JSON.stringify(row.pricingSnapshot) !== JSON.stringify(pricing) ||
-          row.price !== pricing.unitCentavos / 100 ||
-          row.unitPriceCentavos !== pricing.unitCentavos || row.pricingError) {
+      if (
+        JSON.stringify(row.pricingSnapshot) !== JSON.stringify(pricing) ||
+        row.price !== pricing.unitCentavos / 100 ||
+        row.unitPriceCentavos !== pricing.unitCentavos ||
+        row.pricingError
+      ) {
         row.configuration = config;
         row.price = pricing.unitCentavos / 100;
         row.unitPriceCentavos = pricing.unitCentavos;

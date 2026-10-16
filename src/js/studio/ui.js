@@ -359,6 +359,8 @@ async function renderCart() {
           ),
         );
       content.append(el("p", "Custom pair · Business review required"));
+      for (const choice of (item.accessorySnapshot?.selections || []).filter(o => o.applicable))
+        content.append(el("p", choice.label));
     } else
       content.append(
         el(

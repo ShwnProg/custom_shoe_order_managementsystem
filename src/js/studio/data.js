@@ -1,4 +1,4 @@
-export const PRESENTATION_VERSION = "pair-v2-surface-v2";
+export const PRESENTATION_VERSION = "pair-v2-surface-v2-attachments-v2";
 // Editable prototype catalog; confirm all new appearances and prices with the business before production.
 export const root = new URL("../../../", import.meta.url);
 export const asset = (path) => new URL(path, root).href;
@@ -222,6 +222,11 @@ export const template = {
   model: asset("assets/models/white-court-v2.glb"),
   preview: asset("assets/models/white-court-pair-preview.png"),
   mapping: asset("assets/models/component-mapping-v2.json"),
+  attachments: {
+    version: "court-attachments-v2",
+    mapping: asset("assets/models/court-attachments-v2.json"),
+    symbolGeometry: asset("assets/brand/veltra-symbol-contours.json"),
+  },
   maxQuantity: 5,
   sizes: Array.from({ length: 10 }, (_, i) => ({
     value: 36 + i,

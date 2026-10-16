@@ -5,6 +5,11 @@ import {
   validateAppearance as validateV1,
 } from "./legacy-state.js";
 import { options as oldOptions } from "./legacy-data.js";
+import {
+  accessoryConfig,
+  defaultAccessories,
+  validateAccessories,
+} from "./accessory-data.js";
 export function defaultDesign() {
   return {
     templateId: 101,
@@ -13,6 +18,7 @@ export function defaultDesign() {
     name: "My " + template.name,
     size: null,
     quantity: 1,
+    ...(template.attachments ? { accessories: defaultAccessories() } : {}),
     selections: template.components.map((c) => ({
       componentId: c.id,
       colorOptionId: c.id * 1000 + 101,
@@ -60,7 +66,7 @@ export function validateAppearance(config) {
       )
         errors.push(c.name + ": choose an available " + kind + ".");
   }
-  return errors;
+  return errors.concat(validateAccessories(config));
 }
 export function validateDesign(config, { forCart = false } = {}) {
   const errors = validateAppearance(config);
@@ -115,6 +121,7 @@ export function recoverLegacyOptions(config) {
 export function migrateDesign(config) {
   if (config?.configurationVersion === 2) {
     const next = clone(config);
+    if (template.attachments) next.accessories = accessoryConfig(next);
     if (
       config.appearanceVersion &&
       config.appearanceVersion !== SURFACE_VERSION
@@ -134,6 +141,8 @@ export function migrateDesign(config) {
     );
   const normalized = normalizeV1(config).config;
   const next = defaultDesign();
+  if (template.attachments)
+    next.accessories = defaultAccessories({ legacy: true });
   next.name = config.name;
   next.size = config.size;
   next.quantity = config.quantity;

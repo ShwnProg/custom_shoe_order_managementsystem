@@ -19,6 +19,15 @@ import {
 import { priceDesign, peso } from "./pricing.js";
 import * as repo from "./repository.js";
 import { createViewer } from "./viewer.js";
+import {
+  accessorySections,
+  accessoryFields,
+  accessoryOptions,
+  accessoryConfig,
+  accessoryChoice,
+  selectAccessory,
+  accessorySnapshot,
+} from "./accessory-data.js";
 const el = (tag, text, cls) => {
   const n = document.createElement(tag);
   if (text !== undefined) n.textContent = text;
@@ -30,6 +39,7 @@ export async function mountWorkspace(
   { url, guide, confirmChange, badges },
 ) {
   document.body.classList.add("studio-workspace");
+  const sections = [...template.components, ...accessorySections];
   let config = defaultDesign(),
     savedId = null,
     baseline = JSON.stringify(config),
@@ -63,6 +73,14 @@ export async function mountWorkspace(
   }
   try {
     const migration = migrateDesign(config);
+    if (!migration.needsConfirmation) {
+      try {
+        const previousBaseline = JSON.parse(baseline);
+        baseline = JSON.stringify(migrateDesign(previousBaseline).config);
+      } catch {
+        /* Keep an older draft baseline intact if it cannot be normalized. */
+      }
+    }
     config = migration.config;
     if (migration.needsConfirmation) pending = migration;
   } catch (e) {
@@ -70,16 +88,7 @@ export async function mountWorkspace(
   }
   const editor = el("section", undefined, "workspace-editor");
   editor.id = "studio-editor";
-  const header = el("header", undefined, "workspace-bar"),
-    brand = el("a", undefined, "workspace-brand");
-  const logo = el("img");
-  logo.src = asset("assets/brand/veltra-logo.png");
-  logo.alt = "VELTRA";
-  logo.width = 2026;
-  logo.height = 327;
-  brand.prepend(logo);
-  brand.href = url("shop");
-  brand.setAttribute("aria-label", "VELTRA home");
+  const header = el("header", undefined, "workspace-bar");
   const back = el("a", "Back", "workspace-back");
   back.href = url("templates");
   const meta = el("div", undefined, "workspace-meta"),
@@ -125,7 +134,7 @@ export async function mountWorkspace(
     el("span", "Save", "workspace-save-short"),
   );
   actions.append(save, finish);
-  header.append(brand, back, meta, actions);
+  header.append(back, meta, actions);
   const stage = el("div", undefined, "workspace-stage"),
     canvas = el("div", undefined, "workspace-canvas");
   canvas.id = "studio-viewer";
@@ -183,20 +192,16 @@ export async function mountWorkspace(
     title = el("h1");
   partTitle.append(title, count);
   const prev = button("\u2190", () =>
-      changePart(
-        (active + template.components.length - 1) % template.components.length,
-      ),
+      changePart((active + sections.length - 1) % sections.length),
     ),
-    next = button("\u2192", () =>
-      changePart((active + 1) % template.components.length),
-    );
+    next = button("\u2192", () => changePart((active + 1) % sections.length));
   prev.setAttribute("aria-label", "Previous part");
   next.setAttribute("aria-label", "Next part");
   const partPicker = el("details", undefined, "workspace-part-picker"),
     partSummary = el("summary", "All Parts");
   partPicker.append(partSummary);
   const partList = el("div", undefined, "workspace-part-list");
-  for (const [i, c] of template.components.entries()) {
+  for (const [i, c] of sections.entries()) {
     const b = button(c.name, () => {
       partPicker.open = false;
       changePart(i);
@@ -378,9 +383,9 @@ export async function mountWorkspace(
     );
   }
   function renderTray() {
-    const c = template.components[active],
+    const c = sections[active],
       row = config.selections?.find((s) => s.componentId === c.id);
-    count.textContent = active + 1 + " / " + template.components.length;
+    count.textContent = active + 1 + " / " + sections.length;
     title.textContent = c.name;
     name.textContent = template.name;
     name.title = config.name;
@@ -392,6 +397,11 @@ export async function mountWorkspace(
           String(Number(b.dataset.partId) === c.id),
         ),
       );
+    if (c.accessory) {
+      renderAccessorySection(c);
+      renderPriceAndStatus();
+      return;
+    }
     const categories = [
       ["color", "Color", "colorOptionId"],
       ["finish", "Material", "finishOptionId"],
@@ -595,6 +605,165 @@ export async function mountWorkspace(
       }
       group.append(toneGroup);
     }
+    renderPriceAndStatus();
+  }
+  function renderAccessorySection(section) {
+    const value = accessoryConfig(config);
+    const categories =
+      section.accessory === "tongue"
+        ? [
+            ["logo", "Logo"],
+            ...(value.tongueLogoId === 3100 ? [] : [["label", "Logo Color"]]),
+          ]
+        : [
+            ["charm", "Design"],
+            ...(value.charmDesignId === 3300 ? [] : [["metal", "Finish"]]),
+          ];
+    if (!categories.some(([kind]) => kind === category))
+      category = categories[0][0];
+    tabs.replaceChildren();
+    for (const [i, [kind, label]] of categories.entries()) {
+      const tab = button(
+        label,
+        () => {
+          category = kind;
+          renderTray();
+          tabs.querySelector('[data-category="' + kind + '"]').focus();
+        },
+        "workspace-tab",
+      );
+      tab.dataset.category = kind;
+      tab.id = "category-" + kind;
+      tab.setAttribute("role", "tab");
+      tab.setAttribute("aria-controls", "workspace-options");
+      tab.setAttribute("aria-selected", String(category === kind));
+      tab.tabIndex = category === kind ? 0 : -1;
+      tab.addEventListener("keydown", (e) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+        e.preventDefault();
+        const next =
+          e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? categories.length - 1
+              : (i + (e.key === "ArrowRight" ? 1 : categories.length - 1)) %
+                categories.length;
+        category = categories[next][0];
+        renderTray();
+        tabs.querySelector('[data-category="' + category + '"]').focus();
+      });
+      tabs.append(tab);
+    }
+    const kind = category,
+      field = accessoryFields[kind],
+      available = accessoryOptions.filter(
+        (o) =>
+          o.kind === kind &&
+          o.enabled &&
+          o.templateId === template.id &&
+          (o.id !== 3100 || value.tongueLogoId === 3100),
+      );
+    const group = el(
+        "fieldset",
+        undefined,
+        "workspace-option-group workspace-accessories" +
+          (kind === "label" ? " workspace-color" : ""),
+      ),
+      list = el("div", undefined, "workspace-option-list");
+    group.disabled = !!pending;
+    group.append(el("legend", categories.find(([k]) => k === kind)[1]), list);
+    choices.id = "workspace-options";
+    choices.setAttribute("role", "tabpanel");
+    choices.setAttribute("aria-labelledby", "category-" + kind);
+    choices.replaceChildren(group);
+    for (const o of available) {
+      const selected = value[field] === o.id;
+      const b = button(
+        "",
+        async () => {
+          config = selectAccessory(config, kind, o.id);
+          await changed();
+          choices.querySelector('[data-accessory-id="' + o.id + '"]').focus();
+        },
+        "workspace-option" +
+          (kind === "label" ? "" : " workspace-accessory-option"),
+      );
+      b.dataset.accessoryId = o.id;
+      b.setAttribute("aria-label", o.name);
+      b.title = o.name;
+      b.setAttribute("aria-pressed", String(selected));
+      if (kind === "label") {
+        b.style.setProperty("--swatch", o.key === "white" ? "#fff" : "#191919");
+        b.style.color = o.key === "white" ? "#191919" : "#fff";
+        const check = el(
+          "span",
+          selected ? "\u2713" : "",
+          "workspace-color-check",
+        );
+        check.setAttribute("aria-hidden", "true");
+        b.append(check);
+      } else {
+        const preview = el("span", undefined, "workspace-accessory-preview");
+        preview.setAttribute("aria-hidden", "true");
+        if (kind === "metal") {
+          const sample = el(
+            "span",
+            undefined,
+            "workspace-metal-sample workspace-metal-" + o.key,
+          );
+          preview.append(sample);
+        } else if (kind === "charm" && o.key === "none") {
+          preview.append(el("span", "\u2014", "workspace-no-charm"));
+        } else {
+          const img = el("img");
+          img.alt = "";
+          img.width = 52;
+          img.height = 52;
+          img.src =
+            kind === "logo" && o.asset
+              ? o.asset
+              : asset(
+                  "assets/accessories/" +
+                    (kind === "logo"
+                      ? "original"
+                      : "charm-" +
+                        o.key +
+                        "-" +
+                        accessoryChoice("metal", value.charmFinishId).key) +
+                    ".png",
+                );
+          if (kind === "logo") preview.classList.add("workspace-logo-preview");
+          preview.append(img);
+        }
+        const shortName =
+          {
+            3100: "Original",
+            3101: "Icon",
+            3102: "Full Logo",
+            3302: "Lace Bar",
+            3401: "Silver",
+            3402: "Black",
+          }[o.id] || o.name;
+        b.append(preview, el("span", shortName, "workspace-accessory-name"));
+      }
+      list.append(b);
+    }
+    const selected = accessoryChoice(kind, value[field]);
+    const summary = el(
+      "p",
+      selected.name +
+        (selected.surchargeCentavos
+          ? " \u00b7 +" + peso(selected.surchargeCentavos) + " / pair"
+          : " \u00b7 Included"),
+      "workspace-selected-name",
+    );
+    if (section.accessory === "charm")
+      summary.append(
+        el("span", "One matching charm per shoe.", "workspace-accessory-note"),
+      );
+    group.append(summary);
+  }
+  function renderPriceAndStatus() {
     try {
       const p = priceDesign(busy && lastGoodConfig ? lastGoodConfig : config);
       price.textContent = peso(p.unitCentavos);
@@ -610,7 +779,7 @@ export async function mountWorkspace(
       );
     }
     status.textContent = busy
-      ? "Applying surface..."
+      ? "Updating your pair..."
       : dirty()
         ? "Unsaved changes"
         : savedId
@@ -668,7 +837,7 @@ export async function mountWorkspace(
     active = i;
     category = "color";
     renderTray();
-    viewer?.focusPart(template.components[i].id);
+    viewer?.focusPart(sections[i].id);
   }
   async function loadViewer() {
     viewerUnavailable = false;
@@ -680,7 +849,7 @@ export async function mountWorkspace(
     try {
       viewer = await createViewer(canvas, template, {
         onPartSelect: (id) =>
-          changePart(template.components.findIndex((c) => c.id === id)),
+          changePart(sections.findIndex((c) => c.id === id)),
         onAutoChange: (value) => (auto.checked = value),
         onError: (message) => {
           viewerUnavailable = true;
@@ -873,6 +1042,23 @@ export async function mountWorkspace(
         ),
       );
     }
+    for (const choice of accessorySnapshot(config).selections.filter(
+      (o) => o.applicable,
+    ))
+      selected.append(
+        el(
+          "p",
+          (choice.kind === "logo"
+            ? "Tongue Branding"
+            : choice.kind === "label"
+              ? "Logo Color"
+              : choice.kind === "charm"
+                ? "Charms"
+                : "Charm finish") +
+            ": " +
+            choice.label,
+        ),
+      );
     const grid = el("div", undefined, "workspace-review-grid");
     grid.append(image, info);
     review.replaceChildren(reviewHeader, grid, selected);
@@ -881,7 +1067,7 @@ export async function mountWorkspace(
         .querySelector("#" + CSS.escape(focusedId))
         ?.focus({ preventScroll: true });
   }
-  for (const a of [brand, back])
+  for (const a of [back])
     a.addEventListener("click", (e) => {
       if (dirty()) {
         e.preventDefault();

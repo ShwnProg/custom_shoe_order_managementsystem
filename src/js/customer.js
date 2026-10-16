@@ -135,6 +135,11 @@ function renderCart() {
         const edition = document.createElement("p");
         edition.textContent = item.type === "custom_design" ? "Custom design / Size " + item.configuration.size + " / Business review required" : item.variantId ? item.color + " / " + item.size : "Standard collection edition";
         details.append(category, name, edition);
+        for (const selection of (item.accessorySnapshot?.selections || []).filter(o => o.applicable)) {
+            const line = document.createElement("p");
+            line.textContent = selection.label;
+            details.append(line);
+        }
 
         const controls = document.createElement("div");
         controls.className = "cart-item__controls";

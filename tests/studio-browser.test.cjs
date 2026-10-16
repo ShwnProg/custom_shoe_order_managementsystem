@@ -113,23 +113,7 @@ test(
         25,
       );
       assert.equal(await page.locator(".workspace-option-group").count(), 1);
-      const logoAlpha = await page
-        .locator(".workspace-brand img")
-        .evaluate(async (img) => {
-          await img.decode();
-          const c = document.createElement("canvas");
-          c.width = 100;
-          c.height = 55;
-          const ctx = c.getContext("2d");
-          ctx.drawImage(img, 0, 0, 100, 55);
-          const d = ctx.getImageData(0, 0, 100, 55).data;
-          return {
-            transparent: [...d].filter((v, i) => i % 4 === 3 && v === 0).length,
-            ink: [...d].filter((v, i) => i % 4 === 3 && v > 200).length,
-          };
-        });
-      assert(logoAlpha.transparent > 2000, "official artwork has no background box");
-      assert(logoAlpha.ink > 500);
+      assert.equal(await page.locator(".workspace-bar img").count(), 0);
       // A separately instantiated public viewer verifies material independence, texture loading and no camera reset on color changes.
       const actual = await page.evaluate(async () => {
         const { createViewer } = await import("/src/js/studio/viewer.js"),

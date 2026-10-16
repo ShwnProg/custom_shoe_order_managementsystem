@@ -1,0 +1,1457 @@
+[
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      }
+    ],
+    "previews": [],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 0,
+    "swatches": 25,
+    "summaryText": "Cloud White",
+    "optionScroll": "auto",
+    "name": "color",
+    "width": 1440,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 725,
+      "width": 1440,
+      "height": 285
+    },
+    "stage": {
+      "x": 0,
+      "y": 80,
+      "width": 1440,
+      "height": 645
+    },
+    "heading": {
+      "x": 32,
+      "y": 737,
+      "width": 1376,
+      "height": 48
+    },
+    "tabs": {
+      "x": 32,
+      "y": 797,
+      "width": 1376,
+      "height": 44
+    },
+    "options": {
+      "x": 95,
+      "y": 853,
+      "width": 1250,
+      "height": 72
+    },
+    "summary": {
+      "x": 95,
+      "y": 931,
+      "width": 1250,
+      "height": 32
+    },
+    "footer": {
+      "x": 32,
+      "y": 967,
+      "width": 1376,
+      "height": 29
+    }
+  },
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 80,
+        "height": 72
+      },
+      {
+        "width": 80,
+        "height": 72
+      }
+    ],
+    "previews": [
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      }
+    ],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 2,
+    "swatches": 0,
+    "summaryText": "VELTRA Icon · Included",
+    "optionScroll": "visible",
+    "name": "tongue",
+    "width": 1440,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 725,
+      "width": 1440,
+      "height": 285
+    },
+    "stage": {
+      "x": 0,
+      "y": 80,
+      "width": 1440,
+      "height": 645
+    },
+    "heading": {
+      "x": 32,
+      "y": 737,
+      "width": 1376,
+      "height": 48
+    },
+    "tabs": {
+      "x": 32,
+      "y": 797,
+      "width": 1376,
+      "height": 44
+    },
+    "options": {
+      "x": 95,
+      "y": 853,
+      "width": 1250,
+      "height": 72
+    },
+    "summary": {
+      "x": 95,
+      "y": 931,
+      "width": 1250,
+      "height": 32
+    },
+    "footer": {
+      "x": 32,
+      "y": 967,
+      "width": 1376,
+      "height": 29
+    }
+  },
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 80,
+        "height": 72
+      },
+      {
+        "width": 80,
+        "height": 72
+      },
+      {
+        "width": 80,
+        "height": 72
+      },
+      {
+        "width": 80,
+        "height": 72
+      }
+    ],
+    "previews": [
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      }
+    ],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 3,
+    "swatches": 0,
+    "summaryText": "VELTRA Icon · +₱250 / pairOne matching charm per shoe.",
+    "optionScroll": "visible",
+    "name": "charms",
+    "width": 1440,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 725,
+      "width": 1440,
+      "height": 285
+    },
+    "stage": {
+      "x": 0,
+      "y": 80,
+      "width": 1440,
+      "height": 645
+    },
+    "heading": {
+      "x": 32,
+      "y": 737,
+      "width": 1376,
+      "height": 48
+    },
+    "tabs": {
+      "x": 32,
+      "y": 797,
+      "width": 1376,
+      "height": 44
+    },
+    "options": {
+      "x": 95,
+      "y": 853,
+      "width": 1250,
+      "height": 72
+    },
+    "summary": {
+      "x": 95,
+      "y": 931,
+      "width": 1250,
+      "height": 32
+    },
+    "footer": {
+      "x": 32,
+      "y": 967,
+      "width": 1376,
+      "height": 29
+    }
+  },
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      }
+    ],
+    "previews": [],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 0,
+    "swatches": 2,
+    "summaryText": "Black · Included",
+    "optionScroll": "auto",
+    "name": "logo-color",
+    "width": 1440,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 725,
+      "width": 1440,
+      "height": 285
+    },
+    "stage": {
+      "x": 0,
+      "y": 80,
+      "width": 1440,
+      "height": 645
+    },
+    "heading": {
+      "x": 32,
+      "y": 737,
+      "width": 1376,
+      "height": 48
+    },
+    "tabs": {
+      "x": 32,
+      "y": 797,
+      "width": 1376,
+      "height": 44
+    },
+    "options": {
+      "x": 95,
+      "y": 853,
+      "width": 1250,
+      "height": 72
+    },
+    "summary": {
+      "x": 95,
+      "y": 931,
+      "width": 1250,
+      "height": 32
+    },
+    "footer": {
+      "x": 32,
+      "y": 967,
+      "width": 1376,
+      "height": 29
+    }
+  },
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 80,
+        "height": 72
+      },
+      {
+        "width": 80,
+        "height": 72
+      }
+    ],
+    "previews": [
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      }
+    ],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 0,
+    "swatches": 0,
+    "summaryText": "Brushed Silver · IncludedOne matching charm per shoe.",
+    "optionScroll": "visible",
+    "name": "charm-finish",
+    "width": 1440,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 725,
+      "width": 1440,
+      "height": 285
+    },
+    "stage": {
+      "x": 0,
+      "y": 80,
+      "width": 1440,
+      "height": 645
+    },
+    "heading": {
+      "x": 32,
+      "y": 737,
+      "width": 1376,
+      "height": 48
+    },
+    "tabs": {
+      "x": 32,
+      "y": 797,
+      "width": 1376,
+      "height": 44
+    },
+    "options": {
+      "x": 95,
+      "y": 853,
+      "width": 1250,
+      "height": 72
+    },
+    "summary": {
+      "x": 95,
+      "y": 931,
+      "width": 1250,
+      "height": 32
+    },
+    "footer": {
+      "x": 32,
+      "y": 967,
+      "width": 1376,
+      "height": 29
+    }
+  },
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      }
+    ],
+    "previews": [],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 0,
+    "swatches": 25,
+    "summaryText": "Cloud White",
+    "optionScroll": "auto",
+    "name": "color",
+    "width": 390,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 567.5,
+      "width": 390,
+      "height": 289
+    },
+    "stage": {
+      "x": 0,
+      "y": 137.5,
+      "width": 390,
+      "height": 430
+    },
+    "heading": {
+      "x": 14,
+      "y": 579.5,
+      "width": 362,
+      "height": 48
+    },
+    "tabs": {
+      "x": 14,
+      "y": 639.5,
+      "width": 362,
+      "height": 44
+    },
+    "options": {
+      "x": 14,
+      "y": 695.5,
+      "width": 362,
+      "height": 72
+    },
+    "summary": {
+      "x": 14,
+      "y": 773.5,
+      "width": 362,
+      "height": 32
+    },
+    "footer": {
+      "x": 14,
+      "y": 813.5,
+      "width": 362,
+      "height": 29
+    }
+  },
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 68,
+        "height": 72
+      },
+      {
+        "width": 68,
+        "height": 72
+      }
+    ],
+    "previews": [
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      }
+    ],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 2,
+    "swatches": 0,
+    "summaryText": "VELTRA Icon · Included",
+    "optionScroll": "visible",
+    "name": "tongue",
+    "width": 390,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 567.5,
+      "width": 390,
+      "height": 289
+    },
+    "stage": {
+      "x": 0,
+      "y": 137.5,
+      "width": 390,
+      "height": 430
+    },
+    "heading": {
+      "x": 14,
+      "y": 579.5,
+      "width": 362,
+      "height": 48
+    },
+    "tabs": {
+      "x": 14,
+      "y": 639.5,
+      "width": 362,
+      "height": 44
+    },
+    "options": {
+      "x": 14,
+      "y": 695.5,
+      "width": 362,
+      "height": 72
+    },
+    "summary": {
+      "x": 14,
+      "y": 773.5,
+      "width": 362,
+      "height": 32
+    },
+    "footer": {
+      "x": 14,
+      "y": 813.5,
+      "width": 362,
+      "height": 29
+    }
+  },
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 68,
+        "height": 72
+      },
+      {
+        "width": 68,
+        "height": 72
+      },
+      {
+        "width": 68,
+        "height": 72
+      },
+      {
+        "width": 68,
+        "height": 72
+      }
+    ],
+    "previews": [
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      }
+    ],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 3,
+    "swatches": 0,
+    "summaryText": "VELTRA Icon · +₱250 / pairOne matching charm per shoe.",
+    "optionScroll": "visible",
+    "name": "charms",
+    "width": 390,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 567.5,
+      "width": 390,
+      "height": 289
+    },
+    "stage": {
+      "x": 0,
+      "y": 137.5,
+      "width": 390,
+      "height": 430
+    },
+    "heading": {
+      "x": 14,
+      "y": 579.5,
+      "width": 362,
+      "height": 48
+    },
+    "tabs": {
+      "x": 14,
+      "y": 639.5,
+      "width": 362,
+      "height": 44
+    },
+    "options": {
+      "x": 14,
+      "y": 695.5,
+      "width": 362,
+      "height": 72
+    },
+    "summary": {
+      "x": 14,
+      "y": 773.5,
+      "width": 362,
+      "height": 32
+    },
+    "footer": {
+      "x": 14,
+      "y": 813.5,
+      "width": 362,
+      "height": 29
+    }
+  },
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      }
+    ],
+    "previews": [],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 0,
+    "swatches": 2,
+    "summaryText": "Black · Included",
+    "optionScroll": "auto",
+    "name": "logo-color",
+    "width": 390,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 567.5,
+      "width": 390,
+      "height": 289
+    },
+    "stage": {
+      "x": 0,
+      "y": 137.5,
+      "width": 390,
+      "height": 430
+    },
+    "heading": {
+      "x": 14,
+      "y": 579.5,
+      "width": 362,
+      "height": 48
+    },
+    "tabs": {
+      "x": 14,
+      "y": 639.5,
+      "width": 362,
+      "height": 44
+    },
+    "options": {
+      "x": 14,
+      "y": 695.5,
+      "width": 362,
+      "height": 72
+    },
+    "summary": {
+      "x": 14,
+      "y": 773.5,
+      "width": 362,
+      "height": 32
+    },
+    "footer": {
+      "x": 14,
+      "y": 813.5,
+      "width": 362,
+      "height": 29
+    }
+  },
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 68,
+        "height": 72
+      },
+      {
+        "width": 68,
+        "height": 72
+      }
+    ],
+    "previews": [
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      }
+    ],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 0,
+    "swatches": 0,
+    "summaryText": "Brushed Silver · IncludedOne matching charm per shoe.",
+    "optionScroll": "visible",
+    "name": "charm-finish",
+    "width": 390,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 567.5,
+      "width": 390,
+      "height": 289
+    },
+    "stage": {
+      "x": 0,
+      "y": 137.5,
+      "width": 390,
+      "height": 430
+    },
+    "heading": {
+      "x": 14,
+      "y": 579.5,
+      "width": 362,
+      "height": 48
+    },
+    "tabs": {
+      "x": 14,
+      "y": 639.5,
+      "width": 362,
+      "height": 44
+    },
+    "options": {
+      "x": 14,
+      "y": 695.5,
+      "width": 362,
+      "height": 72
+    },
+    "summary": {
+      "x": 14,
+      "y": 773.5,
+      "width": 362,
+      "height": 32
+    },
+    "footer": {
+      "x": 14,
+      "y": 813.5,
+      "width": 362,
+      "height": 29
+    }
+  },
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      }
+    ],
+    "previews": [],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 0,
+    "swatches": 25,
+    "summaryText": "Cloud White",
+    "optionScroll": "auto",
+    "name": "color",
+    "width": 320,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 561,
+      "width": 320,
+      "height": 289
+    },
+    "stage": {
+      "x": 0,
+      "y": 131,
+      "width": 320,
+      "height": 430
+    },
+    "heading": {
+      "x": 10,
+      "y": 573,
+      "width": 300,
+      "height": 48
+    },
+    "tabs": {
+      "x": 10,
+      "y": 633,
+      "width": 300,
+      "height": 44
+    },
+    "options": {
+      "x": 10,
+      "y": 689,
+      "width": 300,
+      "height": 72
+    },
+    "summary": {
+      "x": 10,
+      "y": 767,
+      "width": 300,
+      "height": 32
+    },
+    "footer": {
+      "x": 10,
+      "y": 807,
+      "width": 300,
+      "height": 29
+    }
+  },
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 68,
+        "height": 72
+      },
+      {
+        "width": 68,
+        "height": 72
+      }
+    ],
+    "previews": [
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      }
+    ],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 2,
+    "swatches": 0,
+    "summaryText": "VELTRA Icon · Included",
+    "optionScroll": "visible",
+    "name": "tongue",
+    "width": 320,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 561,
+      "width": 320,
+      "height": 289
+    },
+    "stage": {
+      "x": 0,
+      "y": 131,
+      "width": 320,
+      "height": 430
+    },
+    "heading": {
+      "x": 10,
+      "y": 573,
+      "width": 300,
+      "height": 48
+    },
+    "tabs": {
+      "x": 10,
+      "y": 633,
+      "width": 300,
+      "height": 44
+    },
+    "options": {
+      "x": 10,
+      "y": 689,
+      "width": 300,
+      "height": 72
+    },
+    "summary": {
+      "x": 10,
+      "y": 767,
+      "width": 300,
+      "height": 32
+    },
+    "footer": {
+      "x": 10,
+      "y": 807,
+      "width": 300,
+      "height": 29
+    }
+  },
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 68,
+        "height": 72
+      },
+      {
+        "width": 68,
+        "height": 72
+      },
+      {
+        "width": 68,
+        "height": 72
+      },
+      {
+        "width": 68,
+        "height": 72
+      }
+    ],
+    "previews": [
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      }
+    ],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 3,
+    "swatches": 0,
+    "summaryText": "VELTRA Icon · +₱250 / pairOne matching charm per shoe.",
+    "optionScroll": "visible",
+    "name": "charms",
+    "width": 320,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 561,
+      "width": 320,
+      "height": 289
+    },
+    "stage": {
+      "x": 0,
+      "y": 131,
+      "width": 320,
+      "height": 430
+    },
+    "heading": {
+      "x": 10,
+      "y": 573,
+      "width": 300,
+      "height": 48
+    },
+    "tabs": {
+      "x": 10,
+      "y": 633,
+      "width": 300,
+      "height": 44
+    },
+    "options": {
+      "x": 10,
+      "y": 689,
+      "width": 300,
+      "height": 72
+    },
+    "summary": {
+      "x": 10,
+      "y": 767,
+      "width": 300,
+      "height": 32
+    },
+    "footer": {
+      "x": 10,
+      "y": 807,
+      "width": 300,
+      "height": 29
+    }
+  },
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 44,
+        "height": 44
+      },
+      {
+        "width": 44,
+        "height": 44
+      }
+    ],
+    "previews": [],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 0,
+    "swatches": 2,
+    "summaryText": "Black · Included",
+    "optionScroll": "auto",
+    "name": "logo-color",
+    "width": 320,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 561,
+      "width": 320,
+      "height": 289
+    },
+    "stage": {
+      "x": 0,
+      "y": 131,
+      "width": 320,
+      "height": 430
+    },
+    "heading": {
+      "x": 10,
+      "y": 573,
+      "width": 300,
+      "height": 48
+    },
+    "tabs": {
+      "x": 10,
+      "y": 633,
+      "width": 300,
+      "height": 44
+    },
+    "options": {
+      "x": 10,
+      "y": 689,
+      "width": 300,
+      "height": 72
+    },
+    "summary": {
+      "x": 10,
+      "y": 767,
+      "width": 300,
+      "height": 32
+    },
+    "footer": {
+      "x": 10,
+      "y": 807,
+      "width": 300,
+      "height": 29
+    }
+  },
+  {
+    "focus": {
+      "visible": true,
+      "outline": 2,
+      "clipped": false
+    },
+    "targets": [
+      {
+        "width": 68,
+        "height": 72
+      },
+      {
+        "width": 68,
+        "height": 72
+      }
+    ],
+    "previews": [
+      {
+        "width": 52,
+        "height": 52
+      },
+      {
+        "width": 52,
+        "height": 52
+      }
+    ],
+    "textFits": true,
+    "perTilePrices": 0,
+    "images": 0,
+    "swatches": 0,
+    "summaryText": "Brushed Silver · IncludedOne matching charm per shoe.",
+    "optionScroll": "visible",
+    "name": "charm-finish",
+    "width": 320,
+    "scroll": 0,
+    "overflow": false,
+    "tray": {
+      "x": 0,
+      "y": 561,
+      "width": 320,
+      "height": 289
+    },
+    "stage": {
+      "x": 0,
+      "y": 131,
+      "width": 320,
+      "height": 430
+    },
+    "heading": {
+      "x": 10,
+      "y": 573,
+      "width": 300,
+      "height": 48
+    },
+    "tabs": {
+      "x": 10,
+      "y": 633,
+      "width": 300,
+      "height": 44
+    },
+    "options": {
+      "x": 10,
+      "y": 689,
+      "width": 300,
+      "height": 72
+    },
+    "summary": {
+      "x": 10,
+      "y": 767,
+      "width": 300,
+      "height": 32
+    },
+    "footer": {
+      "x": 10,
+      "y": 807,
+      "width": 300,
+      "height": 29
+    }
+  }
+]

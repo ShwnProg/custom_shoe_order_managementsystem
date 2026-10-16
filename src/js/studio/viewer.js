@@ -7,6 +7,7 @@ import {
   surfaceAssets,
 } from "./surfaces.js";
 import { createShoePair, PAIR_DEFAULT_VIEW } from "./pair.js";
+import { createAttachmentLayer } from "./accessories.js";
 import * as THREE from "../../vendor/three/build/three.module.js";
 import { OrbitControls } from "../../vendor/three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "../../vendor/three/addons/loaders/GLTFLoader.js";
@@ -86,7 +87,9 @@ export async function createViewer(
     applyEpoch = 0,
     ready = Promise.resolve(),
     down = null;
-  let pair;
+  let pair,
+    attachments,
+    detailFocus = false;
   const meshes = new Map(),
     original = new Map(),
     textures = new Map(),
@@ -171,7 +174,7 @@ export async function createViewer(
     renderer.setSize(r.width, r.height, false);
     camera.aspect = r.width / r.height;
     camera.updateProjectionMatrix();
-    if (framePoints.length) {
+    if (framePoints.length && !detailFocus) {
       const nextFit = fitDistance(dir);
       camera.position
         .copy(controls.target)
@@ -186,6 +189,30 @@ export async function createViewer(
       controls.maxDistance = Math.max(modelRadius * 6, nextFit * 3);
       controls.update();
     }
+    if (detailFocus && pair) {
+      const width = new THREE.Box3()
+        .setFromObject(pair.group)
+        .getSize(new THREE.Vector3()).x;
+      const fit = Math.max(
+        3.2,
+        fitDistance(dir),
+        (width /
+          (2 *
+            Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
+            camera.aspect)) *
+          1.25,
+      );
+      camera.position
+        .copy(controls.target)
+        .add(dir.normalize().multiplyScalar(fit));
+      if (transition)
+        transition
+          .sub(targetTransition || controls.target)
+          .normalize()
+          .multiplyScalar(fit)
+          .add(targetTransition || controls.target);
+      controls.update();
+    }
   };
   const observer = new ResizeObserver(resize);
   observer.observe(container);
@@ -193,6 +220,7 @@ export async function createViewer(
   try {
     const gltf = await new GLTFLoader().loadAsync(template.model);
     pair = createShoePair(gltf.scene, template.components);
+    attachments = await createAttachmentLayer(pair, template);
     const model = pair.group;
     for (const c of template.components) {
       const part = pair.components.get(c.id),
@@ -262,6 +290,7 @@ export async function createViewer(
   };
   function preset(name) {
     pause();
+    detailFocus = false;
     const direction = new THREE.Vector3(
         ...(presets[name] || presets.default),
       ).normalize(),
@@ -293,6 +322,48 @@ export async function createViewer(
     controls.update();
   }
   function focusPart(id) {
+    if (id === 1301 || id === 1302) {
+      pause();
+      detailFocus = true;
+      const local =
+        id === 1301
+          ? new THREE.Vector3(0.08, 1.03, -0.35)
+          : new THREE.Vector3(...attachments.mapping.eyelet.point);
+      const target = new THREE.Vector3();
+      for (const [foot, parent] of Object.entries(pair.feet)) {
+        const p = local.clone();
+        if (foot === "left") p.x = -p.x;
+        target.add(parent.localToWorld(p));
+      }
+      target.multiplyScalar(0.5);
+      if (id === 1302) target.lerp(modelCenter, 0.65);
+      const direction = (
+        id === 1301
+          ? new THREE.Vector3(0, 1.5, 1.25)
+          : new THREE.Vector3(-1.6, 0.9, 1.5)
+      ).normalize();
+      const pairWidth = new THREE.Box3()
+        .setFromObject(pair.group)
+        .getSize(new THREE.Vector3()).x;
+      const d = Math.max(
+        3.2,
+        id === 1301 ? 0 : fitDistance(direction, camera.aspect, target),
+        (pairWidth /
+          (2 *
+            Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) *
+            camera.aspect)) *
+          1.25,
+      );
+      targetTransition = target;
+      transition = target.clone().addScaledVector(direction, d);
+      if (reduced.matches) {
+        camera.position.copy(transition);
+        controls.target.copy(target);
+        transition = targetTransition = null;
+        controls.update();
+      }
+      return;
+    }
     preset(template.components.find((c) => c.id === id)?.view);
     for (const m of meshes.values()) m.material.emissive.setHex(0);
     const m = meshes.get(id);
@@ -322,7 +393,10 @@ export async function createViewer(
       ),
       camera,
     );
-    const hit = raycaster.intersectObjects(pair.pickMeshes, false)[0];
+    const hit = raycaster.intersectObjects(
+      [...pair.pickMeshes, ...(attachments?.pickMeshes() || [])],
+      false,
+    )[0];
     if (hit) onPartSelect(hit.object.userData.componentId);
   });
   canvas.addEventListener("keydown", (e) => {
@@ -382,6 +456,12 @@ export async function createViewer(
       return ready;
     }
     const epoch = ++applyEpoch;
+    let accessoryPlan;
+    try {
+      accessoryPlan = attachments?.prepare(config);
+    } catch (error) {
+      return (ready = Promise.reject(error));
+    }
     ready = Promise.all(
       template.components.map(async (c) => {
         const row = config.selections?.find((s) => s.componentId === c.id),
@@ -409,13 +489,22 @@ export async function createViewer(
           }),
         };
       }),
-    ).then((prepared) => {
-      if (disposed || epoch !== applyEpoch) return { applied: false };
-      for (const { id, surface } of prepared)
-        applySurface(meshes.get(id).material, surface);
-      renderer.render(scene, camera);
-      return { applied: true };
-    });
+    )
+      .then((prepared) => {
+        if (disposed || epoch !== applyEpoch) {
+          attachments?.discard(accessoryPlan);
+          return { applied: false };
+        }
+        for (const { id, surface } of prepared)
+          applySurface(meshes.get(id).material, surface);
+        attachments?.commit(accessoryPlan);
+        renderer.render(scene, camera);
+        return { applied: true };
+      })
+      .catch((error) => {
+        attachments?.discard(accessoryPlan);
+        throw error;
+      });
     return ready;
   }
   function tick(time) {
@@ -436,7 +525,7 @@ export async function createViewer(
         .applyQuaternion(new THREE.Quaternion().slerp(turn, amount))
         .normalize();
       if (targetTransition) controls.target.lerp(targetTransition, amount);
-      const fitted = fitDistance(direction),
+      const fitted = detailFocus ? 0 : fitDistance(direction),
         nextDistance = Math.max(
           THREE.MathUtils.lerp(offset.length(), endOffset.length(), amount),
           fitted,
@@ -468,6 +557,48 @@ export async function createViewer(
     ),
   );
   return {
+    inspectAccessories: () => attachments?.inspect() || [],
+    // Deterministic asset-review camera; does not affect saved configuration.
+    focusTongue(foot = "right") {
+      pause();
+      detailFocus = true;
+      transition = targetTransition = null;
+      const target = new THREE.Vector3(
+        0.08 * (foot === "left" ? -1 : 1),
+        1.01,
+        -0.35,
+      );
+      pair.feet[foot].localToWorld(target);
+      controls.target.copy(target);
+      camera.position
+        .copy(target)
+        .addScaledVector(new THREE.Vector3(0, 1.5, 1.1).normalize(), 1.05);
+      controls.update();
+      renderer.render(scene, camera);
+    },
+    focusAttachment(foot = "right", view = "three-quarter") {
+      pause();
+      detailFocus = true;
+      transition = targetTransition = null;
+      const anchor = attachments.mapping.eyelet.point;
+      const target = new THREE.Vector3(
+        anchor[0] * (foot === "left" ? -1 : 1),
+        anchor[1] - 0.11,
+        anchor[2],
+      );
+      pair.feet[foot].localToWorld(target);
+      const direction = new THREE.Vector3(
+        foot === "left" ? 1 : -1,
+        0.22,
+        view === "side" ? 0.05 : 0.8,
+      ).normalize();
+      controls.target.copy(target);
+      camera.position
+        .copy(target)
+        .addScaledVector(direction, view === "side" ? 1.05 : 1.35);
+      controls.update();
+      renderer.render(scene, camera);
+    },
     apply,
     readyMaterials: () =>
       contextLost
@@ -579,6 +710,7 @@ export async function createViewer(
         roughness: m.material.roughness,
       })),
     dispose() {
+      attachments?.dispose();
       disposed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();

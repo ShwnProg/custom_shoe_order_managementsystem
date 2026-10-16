@@ -1,5 +1,6 @@
 import { validateAppearance } from "./state.js";
 import { template, options, colors, finishes, patterns } from "./data.js";
+import { accessorySnapshot } from "./accessory-data.js";
 export const peso = (centavos) =>
   new Intl.NumberFormat("en-PH", {
     style: "currency",
@@ -47,6 +48,19 @@ export function priceDesign(config) {
           centavos: o.surchargeCentavos,
         });
     }
+  }
+  for (const o of accessorySnapshot(config).selections) {
+    if (!o.surchargeCentavos) continue;
+    unitCentavos += o.surchargeCentavos;
+    upgrades.push({
+      optionId: o.optionId,
+      componentId: o.kind === "charm" || o.kind === "metal" ? 1302 : 1301,
+      label:
+        (o.kind === "charm" || o.kind === "metal"
+          ? "Matching lace charms / "
+          : "Tongue branding / ") + o.label,
+      centavos: o.surchargeCentavos,
+    });
   }
   return {
     baseCentavos: template.basePriceCentavos,

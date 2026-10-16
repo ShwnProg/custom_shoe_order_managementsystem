@@ -229,9 +229,85 @@ test(
         ),
         true,
       );
-      query(await fs.readFile("database/migrations/008_template_pair_price.sql", "utf8"), true);
-      query(await fs.readFile("database/migrations/009_veltra_template_name.sql", "utf8"), true);
-      assert.equal(query("SELECT name FROM shoe_templates WHERE id=101;", true).trim(), "VELTRA Court");
+      query(
+        await fs.readFile(
+          "database/migrations/008_template_pair_price.sql",
+          "utf8",
+        ),
+        true,
+      );
+      query(
+        await fs.readFile(
+          "database/migrations/009_veltra_template_name.sql",
+          "utf8",
+        ),
+        true,
+      );
+      query(
+        await fs.readFile(
+          "database/migrations/010_tongue_branding_lace_charms.sql",
+          "utf8",
+        ),
+        true,
+      );
+      assert.equal(
+        query(
+          "SELECT surcharge FROM template_component_options WHERE id=3301;",
+          true,
+        ).trim(),
+        "250.00",
+      );
+      assert.equal(
+        query(
+          "SELECT JSON_UNQUOTE(JSON_EXTRACT(attachment_mapping_json,'$.assetVersion')) FROM shoe_templates WHERE id=101;",
+          true,
+        ).trim(),
+        "court-attachments-v1",
+      );
+      query(
+        await fs.readFile(
+          "database/migrations/011_transparent_branding_outer_eyelet_charms.sql",
+          "utf8",
+        ),
+        true,
+      );
+      assert.equal(
+        query(
+          "SELECT JSON_UNQUOTE(JSON_EXTRACT(attachment_mapping_json,'$.assetVersion')) FROM shoe_templates WHERE id=101;",
+          true,
+        ).trim(),
+        "court-attachments-v2",
+      );
+      assert.equal(
+        query(
+          "SELECT name FROM customization_options WHERE id=3201;",
+          true,
+        ).trim(),
+        "Black",
+      );
+      assert.equal(
+        query(
+          "SELECT JSON_UNQUOTE(JSON_EXTRACT(properties,'$.attachmentType')) FROM customization_options WHERE id=3302;",
+          true,
+        ).trim(),
+        "lace",
+      );
+      query(
+        "INSERT INTO saved_design_selections(saved_design_id,template_id,component_id,kind,component_option_id) VALUES('new-design',101,1302,'charm_design',3301);",
+        true,
+      );
+      assert.throws(
+        () =>
+          query(
+            "UPDATE saved_design_selections SET component_option_id=3101 WHERE saved_design_id='new-design' AND component_id=1302;",
+            true,
+          ),
+        /foreign key constraint/i,
+      );
+      assert.equal(
+        query("SELECT name FROM shoe_templates WHERE id=101;", true).trim(),
+        "VELTRA Court",
+      );
       assert.equal(
         query("SELECT preview_path FROM shoe_templates;", true).trim(),
         "assets/models/white-court-pair-preview.png",

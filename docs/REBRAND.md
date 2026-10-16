@@ -1,6 +1,6 @@
 # VELTRA: Custom Shoe Order Management System
 
-The active PHP storefront, authentication pages, customer layouts, customizer, emails, metadata and generated interface copy use VELTRA. No separate admin, receipt or export implementation exists in this checkout. Existing layouts, routes, template IDs, product data, pricing rules and authentication behavior are preserved.
+The active PHP storefront, authentication pages, customer layouts, customizer, emails, metadata and generated interface copy use VELTRA. The focused design workspace omits the navbar logo and keeps Back, template/price and editing actions. No separate admin, receipt or export implementation exists in this checkout. Existing routes, template IDs, product data and authentication behavior are preserved.
 
 ## Official artwork
 
