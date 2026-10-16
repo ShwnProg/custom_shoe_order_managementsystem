@@ -188,17 +188,26 @@ function confirmChange(title, message, label, action) {
 }
 async function renderTemplates() {
   root.replaceChildren(crumb("Choose a Template"));
+  const templates = (await repo.listTemplates()).filter((t) => t.enabled);
   const intro = el("header", undefined, "studio-intro");
   intro.append(
-    el("h1", "Your Pair. Your Style."),
-    el("p", "Choose a template and make it yours."),
+    el("h1", "Choose Your VELTRA"),
+    el("p", templates.length === 3
+      ? "Three silhouettes. Your colors. Your details."
+      : "Choose a silhouette. Make it yours."),
   );
   root.append(intro);
-  const templates = (await repo.listTemplates()).filter((t) => t.enabled);
   const grid = el("div", undefined, "studio-grid template-selection");
-  grid.classList.toggle("template-selection--single", templates.length === 1);
   grid.id = "template-list";
-  for (const t of templates) {
+  for (const t of templates) grid.append(templateCard(t));
+  if (!templates.length) grid.append(el("p", "Templates are currently unavailable. Please check back soon."));
+  root.append(grid);
+  if (templates.length) root.append(
+    el("p", "Final price depends on your selected options", "template-price-note"),
+  );
+}
+// One component for each available catalog record; all links use its stable slug.
+function templateCard(t) {
     const card = el("article", undefined, "studio-card");
     card.dataset.templateId = t.id;
     const a = link("", "customize", { template: t.slug }),
@@ -217,15 +226,12 @@ async function renderTemplates() {
     body.append(
       el("p", t.category, "studio-eyebrow"),
       h,
-      el("p", t.description),
+      el("p", t.description, "template-description"),
       el("p", "From " + peso(t.basePriceCentavos) + " / pair", "studio-price"),
-      link("Customize Your Pair", "customize", { template: t.slug }, "studio-primary"),
-      el("p", "Final price depends on your selected options.", "template-price-note"),
+      link("Customize", "customize", { template: t.slug }, "studio-primary"),
     );
     card.append(a, body);
-    grid.append(card);
-  }
-  root.append(grid);
+    return card;
 }
 function selectionLabel(s) {
   const c = template.components.find((c) => c.id === s.componentId),

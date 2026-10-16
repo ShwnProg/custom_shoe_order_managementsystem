@@ -10,7 +10,7 @@ export function defaultDesign() {
     templateId: 101,
     configurationVersion: 2,
     appearanceVersion: SURFACE_VERSION,
-    name: "My White Court",
+    name: "My " + template.name,
     size: null,
     quantity: 1,
     selections: template.components.map((c) => ({

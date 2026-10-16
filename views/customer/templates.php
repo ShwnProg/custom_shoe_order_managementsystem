@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../autoload.php';
 require_once __DIR__ . '/../../config/auth_guard.php';
 $currentUser = require_authenticated_user($conn);
 $activePage = 'templates';
-$title = 'Choose a Template';
+$title = 'Choose Your VELTRA';
 $additionalStyles = ['src/css/shop.css?v=8','src/css/studio.css'];
 ob_start();
 ?><main id="main-content" class="studio-page" data-studio-page="templates"><div id="studio-root" class="container"><p role="status">Loading...</p></div></main>

@@ -73,7 +73,7 @@ test("VELTRA branding, supplied transparent logos and original persistence acros
       require 'config/paths.php'; require 'config/security.php';
       csrf_token();
       $currentUser=['firstname'=>'Alex','lastname'=>'Member','email'=>'alex@example.test'];
-      $activePage='templates'; $title='Choose a Template';
+        $activePage='templates'; $title='Choose Your VELTRA';
       $content='<main><h1>Choose a Template</h1></main>';
       require 'views/layouts/customer.php';
     `], { encoding: "utf8" });

@@ -230,6 +230,8 @@ test(
         true,
       );
       query(await fs.readFile("database/migrations/008_template_pair_price.sql", "utf8"), true);
+      query(await fs.readFile("database/migrations/009_veltra_template_name.sql", "utf8"), true);
+      assert.equal(query("SELECT name FROM shoe_templates WHERE id=101;", true).trim(), "VELTRA Court");
       assert.equal(
         query("SELECT preview_path FROM shoe_templates;", true).trim(),
         "assets/models/white-court-pair-preview.png",

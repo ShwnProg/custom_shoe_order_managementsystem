@@ -90,7 +90,7 @@ CALL soleform_bind_parent('order_customizations','order_id','orders',@order_pk,'
 DROP PROCEDURE soleform_bind_parent;
 
 START TRANSACTION;
-INSERT INTO shoe_templates(id,slug,name,base_price,model_path,preview_path,configuration_version) VALUES(101,'white-court','White Court',2400.00,'assets/models/white-court-v1.glb','assets/models/white-court-preview.png',1);
+INSERT INTO shoe_templates(id,slug,name,base_price,model_path,preview_path,configuration_version) VALUES(101,'white-court','VELTRA Court',2400.00,'assets/models/white-court-v1.glb','assets/models/white-court-preview.png',1);
 INSERT INTO template_components VALUES(1101,101,'Main body','right_shoe',0,'right_shoe','{"id":1101,"label":"Main body","sourceObject":"right_shoe","mesh":"right_shoe"}');
 INSERT INTO template_components VALUES(1102,101,'Footbed & base','right_shoe_insole',0,'right_shoe_insole','{"id":1102,"label":"Footbed & base","sourceObject":"right_shoe_insole","mesh":"right_shoe_insole"}');
 INSERT INTO template_components VALUES(1103,101,'Overlays & laces','upper_details_laces_right',0,'upper/details/laces combined','{"id":1103,"label":"Overlays & laces (linked)","sourceObject":"upper/details/laces combined","preparation":"Kept vertices with world X <= 0; source contains disconnected left/right detail geometry.","mesh":"upper_details_laces_right"}');

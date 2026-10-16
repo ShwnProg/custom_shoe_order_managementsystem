@@ -212,12 +212,12 @@ export const patterns = [
 export const template = {
   id: 101,
   slug: "white-court",
-  name: "White Court",
+  name: "VELTRA Court",
   configurationVersion: 2,
   enabled: true,
   category: "Customizable Low Top",
   description:
-    "Start with a clean low-top. Choose your colors, materials, and finishing details.",
+    "A low-top court silhouette with stitched panels and a clean cupsole.",
   basePriceCentavos: 240000,
   model: asset("assets/models/white-court-v2.glb"),
   preview: asset("assets/models/white-court-pair-preview.png"),

@@ -21,10 +21,12 @@ const { chromium } = require(path.join(process.env.TEMP, "soleform-dom-check/nod
       const { defaultDesign } = await import("./src/js/studio/state.js");
       window.previewViewer = await createViewer(holder, template);
       await previewViewer.apply(defaultDesign());
+      // Catalog tiles need breathing room beyond the interactive viewer's fit.
+      previewViewer.zoom(1.24);
     });
     await page.locator("canvas").screenshot({ path: "assets/models/white-court-pair-preview.png" });
     await page.evaluate(() => previewViewer.dispose());
-    console.log("Rendered White Court pair preview from white-court-v2.glb");
+    console.log("Rendered VELTRA Court pair preview from white-court-v2.glb");
   } finally {
     await browser?.close();
     await server.close();

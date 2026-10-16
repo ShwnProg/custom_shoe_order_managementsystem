@@ -3,7 +3,7 @@ export function defaultDesign() {
     return {
         templateId: template.id,
         configurationVersion: template.configurationVersion,
-        name: "My White Court",
+        name: "My " + template.name,
         size: null,
         quantity: 1,
         selections: template.components.map((c) => ({

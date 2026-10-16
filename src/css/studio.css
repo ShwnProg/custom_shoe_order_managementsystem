@@ -782,28 +782,89 @@
     min-height: 44px;
 }
 
-/* Template selection: one editorial feature, or a consistent catalog grid. */
-.studio-page[data-studio-page="templates"] { background: #fafafa; min-height: 0; }
+/* Template collection: shared tiles at every catalog size. */
+.studio-page[data-studio-page="templates"] {
+    background: #fafafa;
+    min-height: 0;
+    padding-top: clamp(32px, 4vw, 48px);
+}
 [data-studio-page="templates"] .container { max-width: 1180px; }
 [data-studio-page="templates"] .studio-breadcrumb { margin-bottom: 24px; }
-[data-studio-page="templates"] .studio-intro { padding-bottom: 22px; margin-bottom: 28px; }
-[data-studio-page="templates"] .studio-intro h1 { font-size: clamp(30px, 3.2vw, 44px); margin: 0 0 10px; }
-.template-selection .studio-card { border: 0; background: transparent; max-width: none; }
-.template-selection .studio-card > a { background: #f6f6f5; }
+[data-studio-page="templates"] .studio-intro {
+    padding-bottom: 24px;
+    margin-bottom: 32px;
+}
+[data-studio-page="templates"] .studio-intro h1 {
+    font-size: clamp(28px, 3vw, 38px);
+    margin: 0 0 10px;
+}
+.template-selection {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+    align-items: stretch;
+}
+.template-selection .studio-card {
+    display: flex;
+    flex-direction: column;
+    border: 0;
+    background: transparent;
+    max-width: none;
+    border-radius: 0;
+}
+.template-selection .studio-card:only-child { grid-column: 2; }
+.template-selection:has(> .studio-card:only-child) + .template-price-note { text-align: center; }
+.template-selection .studio-card > a {
+    flex: 0 0 auto;
+    background: #f6f6f5;
+    aspect-ratio: 4 / 3;
+}
 .template-selection .studio-card img { object-fit: contain; }
-.template-selection .studio-card-body { padding: 24px 0 0; }
-.template-selection .studio-card-body > p { font-size: 14px; }
-.template-selection .studio-card-body > .studio-eyebrow { font-size: 11px; }
-.template-selection .studio-card-body > .studio-price { font-size: 20px; margin: 26px 0 20px; }
-.template-selection .studio-primary { text-transform: none; font-size: 13px !important; letter-spacing: 0; }
-.template-selection .studio-card-body > .template-price-note { font-size: 12px; margin-top: 12px; }
-.template-selection--single { display: block; }
-.template-selection--single .studio-card { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: clamp(28px, 4vw, 56px); }
-.template-selection--single .studio-card-body { padding: 16px 0; max-width: 360px; }
-.template-selection--single .studio-card h2 { font-size: clamp(30px, 3vw, 40px); margin: 8px 0 16px; }
-@media (max-width: 700px) {
- [data-studio-page="templates"] .container { width: calc(100% - 40px); }
- [data-studio-page="templates"] .studio-intro { margin-bottom: 20px; }
- .template-selection--single .studio-card { grid-template-columns: minmax(0, 1fr); gap: 22px; }
- .template-selection--single .studio-card-body { max-width: none; padding: 0; }
+.template-selection .studio-card-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 20px 0 0;
+}
+.template-selection .studio-card-body > .studio-eyebrow {
+    font-size: 10px;
+    margin: 0 0 8px;
+}
+.template-selection .studio-card h2 {
+    font-size: 24px;
+    line-height: 1.2;
+    margin: 0 0 12px;
+}
+.template-selection .studio-card-body > .template-description {
+    color: #62625e;
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 0 0 20px;
+}
+.template-selection .studio-card-body > .studio-price {
+    font-size: 17px;
+    margin: auto 0 16px;
+}
+.template-selection .studio-primary {
+    min-height: 46px;
+    text-transform: none;
+    font-size: 13px !important;
+    letter-spacing: 0;
+}
+[data-studio-page="templates"] .template-price-note {
+    color: #62625e;
+    font-size: 12px;
+    margin: 24px 0 0;
+}
+@media (max-width: 1024px) {
+    .template-selection { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; }
+    .template-selection .studio-card:only-child {
+        grid-column: 1 / -1;
+        width: calc((100% - 24px) / 2);
+        justify-self: center;
+    }
+}
+@media (max-width: 600px) {
+    [data-studio-page="templates"] .container { width: calc(100% - 40px); }
+    .template-selection { grid-template-columns: minmax(0, 1fr); }
+    .template-selection .studio-card:only-child { width: 100%; }
 }
