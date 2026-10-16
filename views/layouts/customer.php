@@ -12,10 +12,10 @@ if (!isset($content, $currentUser, $activePage)) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Design, order, and track custom footwear with Soleform.">
-    <title><?= htmlspecialchars($title ?? 'Soleform', ENT_QUOTES, 'UTF-8') ?> | SOLEFORM</title>
-    <link rel="icon" type="image/png" href="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>">
-    <link rel="apple-touch-icon" href="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>">
+    <meta name="description" content="Design, order, and track custom footwear with VELTRA.">
+    <title><?= htmlspecialchars($title ?? 'VELTRA', ENT_QUOTES, 'UTF-8') ?> | VELTRA</title>
+    <link rel="icon" type="image/png" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="apple-touch-icon" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/customer.css'), ENT_QUOTES, 'UTF-8') ?>">
     <?php foreach (($additionalExternalStyles ?? []) as $stylesheet): ?>
         <!-- Font Awesome can be self-hosted with the application assets later. -->

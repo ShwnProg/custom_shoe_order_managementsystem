@@ -22,7 +22,7 @@ $title = "Register";
                 <div class="auth-heading">
                     <p class="auth-kicker">GET STARTED</p>
                     <h1 id="register-title">Create your account</h1>
-                    <p id="register-intro">Enter your details below to create your Soleform workspace.</p>
+                    <p id="register-intro">Enter your details below to create your VELTRA workspace.</p>
                 </div>
 
                 <div class="form-grid">

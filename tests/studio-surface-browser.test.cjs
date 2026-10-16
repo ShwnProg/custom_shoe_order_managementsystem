@@ -35,8 +35,8 @@ test(
       const ready = (p) =>
         p.waitForFunction(
           () =>
-            !document.querySelector(".workspace-actions .studio-primary")
-              .disabled,
+            document.querySelector(".workspace-actions .studio-primary")
+              ?.disabled === false,
         );
       await ready(page);
       const metrics = await page.evaluate(async () => {
@@ -191,7 +191,7 @@ test(
       await ready(page);
       assert.equal(
         await page.locator(".workspace-live-price").innerText(),
-        "₱1,900",
+        "₱3,100",
       );
       await page
         .getByRole("button", { name: "Save Design", exact: true })
@@ -253,7 +253,7 @@ test(
         .waitFor();
       assert.equal(
         await failure.locator(".workspace-live-price").innerText(),
-        "₱1,200",
+        "₱2,400",
       );
       assert.equal(
         await failure
@@ -280,7 +280,7 @@ test(
       );
       assert.equal(
         await failure.locator(".workspace-live-price").innerText(),
-        "₱1,700",
+        "₱2,900",
       );
       await failure.close();
       const racing = await browser.newPage();
@@ -303,7 +303,7 @@ test(
       );
       assert.equal(
         await racing.locator(".workspace-live-price").innerText(),
-        "₱1,200",
+        "₱2,400",
       );
       const stored = await racing.evaluate(
         () => JSON.parse(localStorage.soleform_custom_workspace_v1).config,

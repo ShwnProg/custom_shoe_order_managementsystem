@@ -23,7 +23,7 @@ $title = 'Reset Password';
             <div class="auth-brand__message">
                 <p class="auth-brand__eyebrow">ACCOUNT RECOVERY</p>
                 <h2>Choose a new<br>password.</h2>
-                <p>Create a secure password to protect your Soleform workspace and custom order details.</p>
+                <p>Create a secure password to protect your VELTRA workspace and custom order details.</p>
             </div>
         </aside>
 

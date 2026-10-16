@@ -12,7 +12,7 @@
             ><span id="crumb-name" aria-current="page">Form One Low</span>
         </nav>
         <div id="product-error" class="empty-product" hidden>
-            <p class="eyebrow">SOLEFORM / SHOP</p>
+            <p class="eyebrow">VELTRA / SHOP</p>
             <h1>Pair not found.</h1>
             <p>This style may no longer be available. Find your next everyday pair in the shop.</p>
             <a data-shop-link="" href="<?= htmlspecialchars($productShopUrl, ENT_QUOTES, 'UTF-8') ?>" class="btn-primary">Back to shop</a>
@@ -127,7 +127,7 @@
             <ul class="product-grid" id="related-products"></ul>
         </section>
         <footer class="product-footer">
-            <span>SOLEFORM</span>
+            <span>VELTRA</span>
             <p>Made for your everyday.</p>
             <a data-shop-link="" href="<?= htmlspecialchars($productShopUrl, ENT_QUOTES, 'UTF-8') ?>">Back to shop ↑</a>
         </footer>
@@ -155,7 +155,7 @@
         </thead>
         <tbody id="guide-rows"></tbody>
     </table>
-    <p>Between sizes? Confirm the fit with SOLEFORM before ordering.</p>
+    <p>Between sizes? Confirm the fit with VELTRA before ordering.</p>
 </dialog>
 <dialog id="image-viewer" class="image-viewer" aria-labelledby="viewer-title">
     <div class="dialog-heading">

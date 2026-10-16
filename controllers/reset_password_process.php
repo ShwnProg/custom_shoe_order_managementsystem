@@ -58,7 +58,7 @@ try {
         'redirect' => app_url('views/auth/login.php'),
     ]);
 } catch (Throwable $error) {
-    error_log('[Soleform password reset] ' . $error->getMessage());
+    error_log('[VELTRA password reset] ' . $error->getMessage());
     json_response(false, 'We could not update your password right now. Please try again.', [], 500);
 }
 

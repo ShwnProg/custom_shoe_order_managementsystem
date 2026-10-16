@@ -124,11 +124,11 @@ test(
           ctx.drawImage(img, 0, 0, 100, 55);
           const d = ctx.getImageData(0, 0, 100, 55).data;
           return {
-            corner: d[3],
+            transparent: [...d].filter((v, i) => i % 4 === 3 && v === 0).length,
             ink: [...d].filter((v, i) => i % 4 === 3 && v > 200).length,
           };
         });
-      assert.equal(logoAlpha.corner, 0);
+      assert(logoAlpha.transparent > 2000, "official artwork has no background box");
       assert(logoAlpha.ink > 500);
       // A separately instantiated public viewer verifies material independence, texture loading and no camera reset on color changes.
       const actual = await page.evaluate(async () => {

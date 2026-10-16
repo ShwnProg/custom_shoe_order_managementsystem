@@ -15,9 +15,9 @@ $shopCategory = is_string($_GET['category'] ?? null) ? $_GET['category'] : 'all'
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Choose how to create or order a pair from Soleform.">
-    <title>Shop | SOLEFORM</title>
-    <link rel="icon" type="image/png" href="src/images/soleform-mark.png">
+    <meta name="description" content="Choose how to create or order a pair from VELTRA.">
+    <title>Shop | VELTRA</title>
+    <link rel="icon" type="image/png" href="assets/brand/veltra-symbol.png">
     <!-- Font Awesome can be self-hosted with the application assets later. -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="src/css/storefront.css?v=8">
@@ -28,9 +28,8 @@ $shopCategory = is_string($_GET['category'] ?? null) ? $_GET['category'] : 'all'
 
     <header class="site-header">
         <div class="container site-header__inner">
-            <a class="site-logo" href="index.php" aria-label="Soleform customer home">
-                <span class="site-logo__mark"><img src="src/images/soleform-mark.png" alt="" width="36" height="36"></span>
-                <span>SOLEFORM</span>
+            <a class="site-logo" href="index.php" aria-label="VELTRA customer home">
+                <span class="site-logo__mark"><img src="assets/brand/veltra-logo.png" alt="VELTRA" width="2026" height="327"></span>
             </a>
 
             <nav class="desktop-nav" aria-label="Customer navigation">
@@ -58,7 +57,7 @@ $shopCategory = is_string($_GET['category'] ?? null) ? $_GET['category'] : 'all'
     <main id="main-content" class="shop-page">
         <header class="shop-header">
             <div class="container">
-                <p class="shop-caption">SOLEFORM / SHOP</p>
+                <p class="shop-caption">VELTRA / SHOP</p>
                 <h1>Shop</h1>
                 <p class="shop-header__subtitle">Create your own pair, customize shoes you already own, or shop ready&#8209;made styles.</p>
             </div>
@@ -67,9 +66,9 @@ $shopCategory = is_string($_GET['category'] ?? null) ? $_GET['category'] : 'all'
         <div class="shop-layout container">
             <aside class="shop-options" aria-labelledby="shop-options-title">
                 <div class="shop-options__header">
-                    <p>Create with Soleform</p>
+                    <p>Create with VELTRA</p>
                     <h2 id="shop-options-title">Make it yours.</h2>
-                    <p class="shop-options__description">Start from a SOLEFORM template or send us your own pair to customize.</p>
+                    <p class="shop-options__description">Start from a VELTRA template or send us your own pair to customize.</p>
                 </div>
                 <ul class="shop-options__grid">
                     <li>

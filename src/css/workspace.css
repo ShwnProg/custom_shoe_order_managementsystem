@@ -1,4 +1,4 @@
-/* SOLEFORM studio: one centered preview, one active choice category. */
+/* VELTRA studio: one centered preview, one active choice category. */
 body.studio-workspace {
   margin: 0;
   padding: 0;
@@ -49,9 +49,9 @@ body.studio-workspace {
   white-space: nowrap;
 }
 .workspace-brand img {
-  width: 42px;
+  width: 150px;
   height: auto;
-  aspect-ratio: 990/540;
+  aspect-ratio: 2026/327;
   object-fit: contain;
   background: none;
 }
@@ -719,7 +719,7 @@ body.studio-workspace {
     gap: 8px;
   }
   .workspace-brand img {
-    width: 36px;
+    width: 140px;
   }
   .workspace-back {
     justify-self: end;

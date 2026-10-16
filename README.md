@@ -1,4 +1,6 @@
-# SOLEFORM
+# VELTRA
+
+VELTRA: Custom Shoe Order Management System. See [rebranding and compatibility notes](docs/REBRAND.md) for the official logo assets and retained technical identifiers.
 
 Custom Shoe Order Management System with a PHP storefront and interactive Three.js shoe customizer.
 

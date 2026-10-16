@@ -26,7 +26,7 @@ if (registerForm) {
         registerBusy = true;
         const button = registerForm.querySelector('button[type="submit"]');
         button.disabled = true;
-        showAuthLoading("Creating your account...", "Preparing your Soleform workspace.");
+        showAuthLoading("Creating your account...", "Preparing your VELTRA workspace.");
 
         const result = await sendRegisterRequest(new FormData(registerForm));
         button.disabled = false;

@@ -16,9 +16,8 @@ $initials = strtoupper(substr($currentUser['firstname'] ?? 'S', 0, 1) . substr($
 ?>
 <header class="customer-header">
     <div class="customer-container container customer-header__inner">
-        <a class="customer-logo" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>" aria-label="Soleform shop home">
-            <span class="customer-logo__mark"><img src="<?= htmlspecialchars(app_url('src/images/soleform-mark-transparent.svg'), ENT_QUOTES, 'UTF-8') ?>" alt=""></span>
-            <span>SOLEFORM</span>
+        <a class="customer-logo" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>" aria-label="VELTRA shop home">
+            <span class="customer-logo__mark"><img src="<?= htmlspecialchars(app_url('assets/brand/veltra-logo.png'), ENT_QUOTES, 'UTF-8') ?>" alt="VELTRA" width="2026" height="327"></span>
         </a>
         <nav class="desktop-nav" aria-label="Customer navigation">
             <?php foreach ($navigationItems as $item): ?>

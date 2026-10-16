@@ -15,10 +15,10 @@ require_once __DIR__ . '/../../config/paths.php';
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta
             name="description"
-            content="Explore SOLEFORM ready pairs. Choose your color and size."
+            content="Explore VELTRA ready pairs. Choose your color and size."
         />
-        <title>Product | SOLEFORM</title>
-        <link rel="icon" href="src/images/soleform-mark.png" />
+        <title>Product | VELTRA</title>
+        <link rel="icon" href="assets/brand/veltra-symbol.png" />
         <link rel="stylesheet" href="src/css/storefront.css" />
         <link rel="stylesheet" href="src/css/product.css" />
         <script src="src/js/product-data.js" defer></script>
@@ -28,11 +28,10 @@ require_once __DIR__ . '/../../config/paths.php';
         <a class="skip-link" href="#main-content">Skip to content</a>
         <header class="site-header">
             <div class="container site-header__inner">
-                <a class="site-logo" href="index.php" aria-label="Soleform customer home">
+                <a class="site-logo" href="index.php" aria-label="VELTRA customer home">
                     <span class="site-logo__mark"
-                        ><img src="src/images/soleform-mark.png" alt="" width="36" height="36"
+                        ><img src="assets/brand/veltra-logo.png" alt="VELTRA" width="2026" height="327"
                     /></span>
-                    <span>SOLEFORM</span>
                 </a>
 
                 <nav class="desktop-nav" aria-label="Customer navigation">

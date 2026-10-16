@@ -3,7 +3,7 @@ $preferenceRows = [
     ['name' => 'orderUpdates', 'label' => 'Order updates', 'description' => 'Production milestones, approvals, and delivery notices.', 'enabled' => $profileData['preferences']['orderUpdates']],
     ['name' => 'designReminders', 'label' => 'Design reminders', 'description' => 'Helpful reminders about unfinished and saved designs.', 'enabled' => $profileData['preferences']['designReminders']],
     ['name' => 'newReleases', 'label' => 'New releases', 'description' => 'New silhouettes, materials, and limited studio drops.', 'enabled' => $profileData['preferences']['newReleases']],
-    ['name' => 'marketingEmails', 'label' => 'Studio notes', 'description' => 'Occasional inspiration and stories from the Soleform studio.', 'enabled' => $profileData['preferences']['marketingEmails']],
+    ['name' => 'marketingEmails', 'label' => 'Studio notes', 'description' => 'Occasional inspiration and stories from the VELTRA studio.', 'enabled' => $profileData['preferences']['marketingEmails']],
 ];
 ?>
 <section class="profile-card" id="preferences" data-profile-section>

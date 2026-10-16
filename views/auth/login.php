@@ -72,7 +72,7 @@ $googleCsrfToken = csrf_token();
                     <span data-google-button-label>Continue with Google</span>
                 </button>
 
-                <p class="auth-switch">New to Soleform? <a href="register.php">Create an account</a></p>
+                <p class="auth-switch">New to VELTRA? <a href="register.php">Create an account</a></p>
             </form>
         </section>
     </div>

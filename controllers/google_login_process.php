@@ -99,7 +99,7 @@ try {
     };
     $displayName = trim((string) ($claims['name'] ?? ''));
     if ($displayName === '') {
-        $displayName = strstr($email, '@', true) ?: 'Soleform member';
+        $displayName = strstr($email, '@', true) ?: 'VELTRA member';
     }
     $displayName = $limit($displayName, 150);
     $firstName = $limit(trim((string) ($claims['given_name'] ?? '')), 50);
@@ -130,7 +130,7 @@ try {
     $_SESSION['email'] = $result['user']['email'];
     unset($_SESSION['csrf_token']);
 
-    json_response(true, $result['created'] ? 'Your Soleform account is ready.' : 'Welcome back to Soleform.');
+    json_response(true, $result['created'] ? 'Your VELTRA account is ready.' : 'Welcome back to VELTRA.');
 } catch (DomainException $exception) {
     json_response(false, 'Unable to sign in with Google. Please try again.', [], 409);
 } catch (Throwable $exception) {

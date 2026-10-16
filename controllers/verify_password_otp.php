@@ -36,7 +36,7 @@ try {
         'redirect' => app_url('views/auth/reset-password.php'),
     ]);
 } catch (Throwable $error) {
-    error_log('[Soleform OTP verification] ' . $error->getMessage());
+    error_log('[VELTRA OTP verification] ' . $error->getMessage());
     json_response(false, 'We could not verify the code right now. Please try again.', [], 500);
 }
 

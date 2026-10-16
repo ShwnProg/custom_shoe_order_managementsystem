@@ -1,7 +1,7 @@
 <section class="template-hero">
     <div class="customer-container template-hero__grid">
         <div class="template-hero__copy">
-            <p class="overline">THE SOLEFORM COLLECTION</p>
+            <p class="overline">THE VELTRA COLLECTION</p>
             <h1>Find your<br>next pair.</h1>
             <p>Choose a style to order as shown, or personalize the materials, colors, and finishing details.</p>
             <div class="button-row">

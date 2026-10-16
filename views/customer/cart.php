@@ -10,7 +10,7 @@ ob_start();
 ?>
 <main id="main-content" class="inner-page cart-page">
     <?php render_customer_page_header(
-        'SOLEFORM / CART',
+        'VELTRA / CART',
         'Your cart',
         'Review the shoes you selected before continuing to checkout.'
     ); ?>

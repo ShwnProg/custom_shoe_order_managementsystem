@@ -1,4 +1,4 @@
-# SOLEFORM product detail prototype
+# VELTRA product detail prototype
 
 Paths and commands in this guide are relative to the project root unless stated otherwise.
 

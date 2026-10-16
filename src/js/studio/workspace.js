@@ -71,13 +71,15 @@ export async function mountWorkspace(
   const editor = el("section", undefined, "workspace-editor");
   editor.id = "studio-editor";
   const header = el("header", undefined, "workspace-bar"),
-    brand = el("a", "SOLEFORM", "workspace-brand");
+    brand = el("a", undefined, "workspace-brand");
   const logo = el("img");
-  logo.src = asset("src/images/soleform-mark-transparent.svg");
-  logo.alt = "";
+  logo.src = asset("assets/brand/veltra-logo.png");
+  logo.alt = "VELTRA";
+  logo.width = 2026;
+  logo.height = 327;
   brand.prepend(logo);
   brand.href = url("shop");
-  brand.setAttribute("aria-label", "SOLEFORM home");
+  brand.setAttribute("aria-label", "VELTRA home");
   const back = el("a", "Back", "workspace-back");
   back.href = url("templates");
   const meta = el("div", undefined, "workspace-meta"),

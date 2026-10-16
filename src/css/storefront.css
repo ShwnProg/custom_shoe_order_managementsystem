@@ -133,8 +133,9 @@ input:focus-visible {
 
 .site-logo__mark,
 .site-logo__mark img {
-    width: 36px;
-    height: 36px;
+    width: 164px;
+    height: auto;
+    aspect-ratio: 2026 / 327;
 }
 
 .site-logo__mark {
@@ -282,7 +283,7 @@ input:focus-visible {
     align-self: center;
     justify-self: end;
     color: rgba(25, 25, 25, .045);
-    content: "SOLEFORM";
+    content: "VELTRA";
     font-size: clamp(68px, 7vw, 96px);
     font-weight: 800;
     line-height: .8;
@@ -1101,4 +1102,8 @@ input:focus-visible {
     .option-card__arrow {
         transform: none !important;
     }
+}
+
+@media (max-width: 600px) {
+    .site-logo__mark, .site-logo__mark img { width: 140px; }
 }

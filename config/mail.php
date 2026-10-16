@@ -7,6 +7,6 @@ return [
     'password' => getenv('SMTP_PASSWORD') ?: '',
     'encryption' => strtolower(getenv('SMTP_ENCRYPTION') ?: 'tls'),
     'from_address' => getenv('SMTP_FROM_ADDRESS') ?: '',
-    'from_name' => getenv('SMTP_FROM_NAME') ?: 'Soleform',
+    'from_name' => getenv('SMTP_FROM_NAME') ?: 'VELTRA',
 ];
 

@@ -91,7 +91,7 @@ document.querySelectorAll("[data-add-to-cart]").forEach(function (button) {
     button.addEventListener("click", function () {
         const product = {
             id: Number(button.dataset.productId),
-            name: button.dataset.productName || "Soleform shoe",
+            name: button.dataset.productName || "VELTRA shoe",
             category: button.dataset.productCategory || "Shoe",
             image: button.dataset.productImage || "",
             price: Number(button.dataset.productPrice),

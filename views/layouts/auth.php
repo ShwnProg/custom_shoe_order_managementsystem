@@ -11,9 +11,9 @@ if (!isset($content)) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($title ?? "Soleform", ENT_QUOTES, "UTF-8") ?></title>
-    <link rel="icon" type="image/png" href="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>">
-    <link rel="apple-touch-icon" href="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>">
+    <title><?= htmlspecialchars($title ?? "VELTRA", ENT_QUOTES, "UTF-8") ?> | VELTRA</title>
+    <link rel="icon" type="image/png" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="apple-touch-icon" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/auth.css'), ENT_QUOTES, 'UTF-8') ?>">
     <script src="https://kit.fontawesome.com/9ce5eb746c.js" crossorigin="anonymous"></script>
 </head>
@@ -23,9 +23,8 @@ if (!isset($content)) {
     <div class="auth-loader" data-auth-loader hidden aria-hidden="true">
         <div class="auth-loader__card" role="status" aria-live="polite" aria-atomic="true">
             <span class="auth-loader__mark" aria-hidden="true">
-                <img src="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>" alt="">
+                <img src="<?= htmlspecialchars(app_url('assets/brand/veltra-logo.png'), ENT_QUOTES, 'UTF-8') ?>" alt="VELTRA" width="2026" height="327">
             </span>
-            <p class="auth-loader__eyebrow">SOLEFORM</p>
             <div class="auth-loader__track" aria-hidden="true"><span></span><span></span><span></span></div>
             <p class="auth-loader__title" data-auth-loader-title>Working on it...</p>
             <p class="auth-loader__detail" data-auth-loader-detail>Please keep this window open.</p>

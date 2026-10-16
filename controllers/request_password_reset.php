@@ -31,7 +31,7 @@ try {
             $_SESSION['password_reset_expires_at'],
             $_SESSION['password_reset_token']
         );
-        json_response(false, 'No Soleform account was found with that email address.', [
+        json_response(false, 'No VELTRA account was found with that email address.', [
             'account_exists' => false,
         ], 404);
     }
@@ -52,7 +52,7 @@ try {
         'expires_at' => $result['expires_at'],
     ]);
 } catch (Throwable $error) {
-    error_log('[Soleform password reset request] ' . $error->getMessage());
+    error_log('[VELTRA password reset request] ' . $error->getMessage());
     json_response(false, 'We could not send the verification code. Check the mail configuration and try again.', [], 500);
 }
 

@@ -12,7 +12,7 @@ ob_start();
 ?>
 <main id="main-content" class="inner-page saved-page">
     <?php render_customer_page_header(
-        'SOLEFORM / SAVED DESIGNS',
+        'VELTRA / SAVED DESIGNS',
         'Saved Designs',
         'Return to your saved shoes and continue the designs you started.'
     ); ?>

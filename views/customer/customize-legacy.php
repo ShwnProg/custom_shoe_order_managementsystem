@@ -25,7 +25,7 @@ if ($draft === null) {
     ?>
     <main id="main-content" class="design-editor-page">
         <section class="design-editor-state customer-container">
-            <p class="overline">SOLEFORM / DESIGN STUDIO</p>
+            <p class="overline">VELTRA / DESIGN STUDIO</p>
             <h1>Design not found.</h1>
             <p>This saved customization is unavailable or has already been removed.</p>
             <a class="button button--dark" href="<?= htmlspecialchars(app_url('views/customer/saved.php'), ENT_QUOTES, 'UTF-8') ?>">Back to saved designs <?= customer_icon('arrow') ?></a>

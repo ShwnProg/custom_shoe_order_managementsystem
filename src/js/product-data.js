@@ -43,7 +43,7 @@
             "High Top",
             8900,
             null,
-            "A sample style from the upcoming SOLEFORM collection. Product photography and final specifications are pending.",
+            "A sample style from the upcoming VELTRA collection. Product photography and final specifications are pending.",
         ],
         [
             5,

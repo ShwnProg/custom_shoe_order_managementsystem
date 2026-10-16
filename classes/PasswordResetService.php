@@ -221,19 +221,19 @@ class PasswordResetService
         $mailer->setFrom($config['from_address'], $config['from_name']);
         $mailer->addAddress($email, $firstName);
         $mailer->isHTML(true);
-        $mailer->Subject = 'Your Soleform password reset code';
+        $mailer->Subject = 'Your VELTRA password reset code';
 
         $safeName = htmlspecialchars($firstName ?: 'there', ENT_QUOTES, 'UTF-8');
         $mailer->Body = '<!doctype html><html><body style="margin:0;background:#f2f2ef;font-family:Arial,sans-serif;color:#1d1d1d">'
             . '<div style="max-width:520px;margin:32px auto;background:#fff;border:1px solid #dedede">'
-            . '<div style="padding:22px 28px;background:#1a1a1a;color:#fff;font-size:13px;font-weight:700;letter-spacing:2px">SOLEFORM</div>'
+            . '<div style="padding:22px 28px;background:#1a1a1a;color:#fff;font-size:13px;font-weight:700;letter-spacing:2px">VELTRA</div>'
             . '<div style="padding:32px 28px"><p style="margin:0 0 16px">Hello ' . $safeName . ',</p>'
             . '<h1 style="margin:0 0 12px;font-size:24px">Reset your password</h1>'
-            . '<p style="margin:0;color:#6b7280;line-height:1.6">Enter this code in Soleform to continue:</p>'
+            . '<p style="margin:0;color:#6b7280;line-height:1.6">Enter this code in VELTRA to continue:</p>'
             . '<div style="margin:24px 0;padding:18px;background:#f5f5f3;border:1px solid #dedede;text-align:center;font-size:30px;font-weight:700;letter-spacing:10px">' . $otp . '</div>'
             . '<p style="margin:0;color:#6b7280;font-size:14px;line-height:1.6">This code expires in 10 minutes and can be used once. If you did not request it, you can ignore this email.</p>'
             . '</div></div></body></html>';
-        $mailer->AltBody = "Your Soleform password reset code is {$otp}. It expires in 10 minutes.";
+        $mailer->AltBody = "Your VELTRA password reset code is {$otp}. It expires in 10 minutes.";
         $mailer->send();
     }
 }

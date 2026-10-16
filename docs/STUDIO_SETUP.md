@@ -1,4 +1,4 @@
-# SOLEFORM detailed customization workspace
+# VELTRA detailed customization workspace
 
 Paths and commands in this guide are relative to the project root unless stated otherwise.
 
@@ -10,7 +10,7 @@ Authenticated PHP wrappers reuse the existing session guard. The customization w
 
 ## Current composition
 
-The workspace uses a compact toolbar, a large light-neutral viewer and a centered bottom tray. Color, Material and Pattern are keyboard-accessible tabs; only one supported category is displayed. The color palette has 25 prototype colors: the 24 requested color families plus the historical Warm Stone choice, retained with its existing ID. All six original color records and configuration version 2 remain compatible. The logo is the existing artwork with its white paper converted to transparency in a self-contained SVG; its shape is not redrawn. Camera framing uses projected source vertices and recenters each preset. Square previews use a separately fitted camera without changing the live orbit. Price details are beside the price, reset is in More, and save status is beside the actions.
+The workspace uses a compact toolbar, a large light-neutral viewer and a centered bottom tray. Color, Material and Pattern are keyboard-accessible tabs; only one supported category is displayed. The color palette has 25 prototype colors: the 24 requested color families plus the historical Warm Stone choice, retained with its existing ID. All six original color records and configuration version 2 remain compatible. The full horizontal VELTRA logo uses the supplied transparent artwork, with excess padding trimmed. Black and white variants preserve the original proportions; the symbol-only favicon is extracted from the same image. Camera framing uses projected source vertices and recenters each preset. Square previews use a separately fitted camera without changing the live orbit. Price details are beside the price, reset is in More, and save status is beside the actions.
 
 ## Surface rendering and pattern contrast
 

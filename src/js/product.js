@@ -228,11 +228,11 @@
         $("product-error").hidden = false;
         $("crumb-category").textContent = "Product";
         $("crumb-name").textContent = "Not found";
-        document.title = "Pair not found | SOLEFORM";
+        document.title = "Pair not found | VELTRA";
         return;
     }
     colorId = product.colors[0]?.id;
-    document.title = product.name + " | SOLEFORM";
+    document.title = product.name + " | VELTRA";
     $("crumb-category").textContent = product.category;
     $("crumb-name").textContent = product.name;
     $("product-category").textContent = product.category;

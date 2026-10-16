@@ -31,7 +31,7 @@ ob_start();
 ?>
 <main id="main-content" class="inner-page profile-page">
     <?php render_customer_page_header(
-        'SOLEFORM / PROFILE',
+        'VELTRA / PROFILE',
         'Profile',
         'Manage your personal details, account security, and delivery information.'
     ); ?>

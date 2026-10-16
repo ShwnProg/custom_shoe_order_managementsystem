@@ -13,8 +13,8 @@ require_once __DIR__ . '/../../config/paths.php';
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
-        <title>Customize | SOLEFORM</title>
-        <link rel="icon" href="src/images/soleform-mark.png" />
+        <title>Customize | VELTRA</title>
+        <link rel="icon" href="assets/brand/veltra-symbol.png" />
         <link rel="stylesheet" href="src/css/storefront.css" />
         <link rel="stylesheet" href="src/css/studio.css" /><link rel="stylesheet" href="src/css/workspace.css" />
         <script type="module" src="src/js/studio/ui.js"></script>
@@ -23,11 +23,10 @@ require_once __DIR__ . '/../../config/paths.php';
         <a class="skip-link" href="#main-content">Skip to content</a>
         <header class="site-header">
             <div class="container site-header__inner">
-                <a class="site-logo" href="index.php" aria-label="Soleform customer home">
+                <a class="site-logo" href="index.php" aria-label="VELTRA customer home">
                     <span class="site-logo__mark"
-                        ><img src="src/images/soleform-mark.png" alt="" width="36" height="36"
+                        ><img src="assets/brand/veltra-logo.png" alt="VELTRA" width="2026" height="327"
                     /></span>
-                    <span>SOLEFORM</span>
                 </a>
 
                 <nav class="desktop-nav" aria-label="Customer navigation">
@@ -102,7 +101,7 @@ require_once __DIR__ . '/../../config/paths.php';
             >
         </nav>
         <noscript
-            ><p class="container">Enable JavaScript to use the SOLEFORM design studio.</p></noscript
+            ><p class="container">Enable JavaScript to use the VELTRA design studio.</p></noscript
         >
     </body>
 </html>

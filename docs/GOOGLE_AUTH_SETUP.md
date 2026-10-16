@@ -16,7 +16,7 @@ Paths and commands in this guide are relative to the project root unless stated 
 4. Apply `database/migrations/002_google_auth.sql` once to the application database.
 5. Serve production traffic over HTTPS. Google permits plain HTTP only for localhost development.
 
-The implementation uses the Google Identity Services popup code flow. The browser sends only the short-lived authorization code to Soleform. The backend exchanges it using the client secret, validates the signed ID token and verified email, links by Google subject or email, and then creates the Soleform session.
+The implementation uses the Google Identity Services popup code flow. The browser sends only the short-lived authorization code to VELTRA. The backend exchanges it using the client secret, validates the signed ID token and verified email, links by Google subject or email, and then creates the VELTRA session.
 
 Official references:
 

@@ -12,7 +12,7 @@ ob_start();
 ?>
 <main id="main-content" class="inner-page orders-page">
     <?php render_customer_page_header(
-        'SOLEFORM / ORDERS',
+        'VELTRA / ORDERS',
         'My Orders',
         'View and follow the progress of your current and previous orders.',
         [

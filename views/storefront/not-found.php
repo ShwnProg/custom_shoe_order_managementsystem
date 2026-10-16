@@ -9,16 +9,15 @@ if (!defined('SOLEFORM_PUBLIC_ENTRY')) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Page not found | SOLEFORM</title>
-    <link rel="icon" href="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>">
+    <title>Page not found | VELTRA</title>
+    <link rel="icon" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/storefront.css'), ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <header class="site-header"><div class="container site-header__inner">
         <a class="site-logo" href="<?= htmlspecialchars(storefront_url(), ENT_QUOTES, 'UTF-8') ?>">
-            <span class="site-logo__mark"><img src="<?= htmlspecialchars(app_url('src/images/soleform-mark.png'), ENT_QUOTES, 'UTF-8') ?>" alt="" width="36" height="36"></span>
-            <span>SOLEFORM</span>
+            <span class="site-logo__mark"><img src="<?= htmlspecialchars(app_url('assets/brand/veltra-logo.png'), ENT_QUOTES, 'UTF-8') ?>" alt="VELTRA" width="2026" height="327"></span>
         </a>
     </div></header>
     <main id="main-content" class="shop-page">

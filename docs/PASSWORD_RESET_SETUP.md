@@ -15,13 +15,13 @@ SMTP_USERNAME=your-smtp-username
 SMTP_PASSWORD=your-smtp-password
 SMTP_ENCRYPTION=tls
 SMTP_FROM_ADDRESS=no-reply@example.com
-SMTP_FROM_NAME=Soleform
+SMTP_FROM_NAME=VELTRA
 ```
 
 Use `ssl` with the provider's implicit TLS port when required. Any other value uses STARTTLS.
 
 ## Database migration
 
-Run `database/migrations/001_password_resets.sql` once against the Soleform database. It creates the reset table and adds `users.session_version`, which invalidates older authenticated sessions after a successful password reset.
+Run `database/migrations/001_password_resets.sql` once against the VELTRA database. It creates the reset table and adds `users.session_version`, which invalidates older authenticated sessions after a successful password reset.
 
 The migration has already been applied to the local `soleformdb` database in this workspace.

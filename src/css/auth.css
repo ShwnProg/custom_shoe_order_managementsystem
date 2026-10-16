@@ -89,9 +89,10 @@ body {
 
 .auth-logo__mark {
     display: grid;
-    width: 44px;
-    height: 44px;
-    flex: 0 0 44px;
+    width: 220px;
+    height: auto;
+    aspect-ratio: 2026 / 327;
+    flex: 0 0 auto;
     place-items: center;
     overflow: hidden;
 }
@@ -869,8 +870,6 @@ body {
     display: block;
     width: 100%;
     height: auto;
-    filter: grayscale(1) invert(1);
-    mix-blend-mode: screen;
     object-fit: contain;
 }
 
@@ -952,7 +951,7 @@ body {
     }
 }
 
-/* Soleform loading state and compact result toasts. */
+/* VELTRA loading state and compact result toasts. */
 .auth-is-loading {
     overflow: hidden;
 }
@@ -1001,12 +1000,13 @@ body {
 
 .auth-loader__mark {
     display: grid;
-    width: 42px;
-    height: 42px;
+    width: 164px;
+    height: auto;
+    aspect-ratio: 2026 / 327;
     margin-bottom: 12px;
     place-items: center;
-    border: 1px solid #deded9;
-    background: #ffffff;
+    border: 0;
+    background: transparent;
     isolation: isolate;
     overflow: hidden;
 }
@@ -1015,7 +1015,7 @@ body {
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
 }
 
 .auth-loader__eyebrow {

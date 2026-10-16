@@ -24,7 +24,7 @@ ob_start();
 ?>
 <main id="main-content" class="shop-page">
     <?php render_customer_page_header(
-        'SOLEFORM / SHOP',
+        'VELTRA / SHOP',
         'Shop',
         'Create your own pair, customize shoes you already own, or shop ready-made styles.'
     ); ?>
@@ -32,9 +32,9 @@ ob_start();
     <div class="shop-layout container">
         <aside class="shop-options" aria-labelledby="shop-options-title">
             <div class="shop-options__header">
-                <p>Create with Soleform</p>
+                <p>Create with VELTRA</p>
                 <h2 id="shop-options-title">Make it yours.</h2>
-                <p class="shop-options__description">Start from a SOLEFORM template or send us your own pair to customize.</p>
+                <p class="shop-options__description">Start from a VELTRA template or send us your own pair to customize.</p>
             </div>
             <ul class="shop-options__grid">
                 <li>
