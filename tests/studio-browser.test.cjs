@@ -105,7 +105,7 @@ test(
       await ready();
       assert.match(
         await page.locator(".workspace-live-price").innerText(),
-        /1,750/,
+        /2,950/,
       );
       await page.getByRole("tab", { name: "Color", exact: true }).click();
       assert.equal(
@@ -422,7 +422,7 @@ test(
       );
       assert.equal(snapshot.quantity, 2);
       assert.equal(snapshot.configuration.size, 38);
-      assert.equal(snapshot.pricingSnapshot.lineCentavos, 350000);
+      assert.equal(snapshot.pricingSnapshot.lineCentavos, 590000);
       assert.equal(snapshot.selectionSnapshot[0].pattern, "Pinstripe");
       await page
         .getByRole("button", { name: "Continue editing", exact: true })
@@ -524,7 +524,7 @@ test(
       await ready();
       assert.match(
         await page.locator(".workspace-live-price").innerText(),
-        /1,700/,
+        /2,900/,
       );
       assert.equal(
         await page.evaluate(

@@ -137,6 +137,14 @@ input:focus-visible {
     height: 36px;
 }
 
+.site-logo__mark {
+    flex: 0 0 auto;
+}
+
+.site-logo__mark img {
+    object-fit: contain;
+}
+
 .desktop-nav {
     display: flex;
     align-self: stretch;

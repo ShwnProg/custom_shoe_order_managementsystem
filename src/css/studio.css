@@ -781,3 +781,29 @@
 .viewer-notice button {
     min-height: 44px;
 }
+
+/* Template selection: one editorial feature, or a consistent catalog grid. */
+.studio-page[data-studio-page="templates"] { background: #fafafa; min-height: 0; }
+[data-studio-page="templates"] .container { max-width: 1180px; }
+[data-studio-page="templates"] .studio-breadcrumb { margin-bottom: 24px; }
+[data-studio-page="templates"] .studio-intro { padding-bottom: 22px; margin-bottom: 28px; }
+[data-studio-page="templates"] .studio-intro h1 { font-size: clamp(30px, 3.2vw, 44px); margin: 0 0 10px; }
+.template-selection .studio-card { border: 0; background: transparent; max-width: none; }
+.template-selection .studio-card > a { background: #f6f6f5; }
+.template-selection .studio-card img { object-fit: contain; }
+.template-selection .studio-card-body { padding: 24px 0 0; }
+.template-selection .studio-card-body > p { font-size: 14px; }
+.template-selection .studio-card-body > .studio-eyebrow { font-size: 11px; }
+.template-selection .studio-card-body > .studio-price { font-size: 20px; margin: 26px 0 20px; }
+.template-selection .studio-primary { text-transform: none; font-size: 13px !important; letter-spacing: 0; }
+.template-selection .studio-card-body > .template-price-note { font-size: 12px; margin-top: 12px; }
+.template-selection--single { display: block; }
+.template-selection--single .studio-card { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: clamp(28px, 4vw, 56px); }
+.template-selection--single .studio-card-body { padding: 16px 0; max-width: 360px; }
+.template-selection--single .studio-card h2 { font-size: clamp(30px, 3vw, 40px); margin: 8px 0 16px; }
+@media (max-width: 700px) {
+ [data-studio-page="templates"] .container { width: calc(100% - 40px); }
+ [data-studio-page="templates"] .studio-intro { margin-bottom: 20px; }
+ .template-selection--single .studio-card { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+ .template-selection--single .studio-card-body { max-width: none; padding: 0; }
+}

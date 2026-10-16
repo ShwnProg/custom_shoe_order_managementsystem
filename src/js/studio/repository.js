@@ -51,7 +51,7 @@ function all() {
   return value;
 }
 export async function listTemplates() {
-  return [clone(template)];
+  return template.enabled ? [clone(template)] : [];
 }
 export async function getTemplateBySlug(slug) {
   return slug === template.slug ? clone(template) : null;
@@ -185,6 +185,32 @@ export async function addDesignToCart(config, preview) {
 export async function getCart() {
   const rows = read(cartKey, []);
   if (!Array.isArray(rows)) throw Error("Your cart could not be read.");
+  let changed = false;
+  for (const row of rows) {
+    if (row.type !== "custom_design" || row.customerId !== MOCK_CUSTOMER_ID) continue;
+    try {
+      const config = { ...clone(row.configuration), quantity: row.quantity };
+      const errors = validateDesign(config, { forCart: true });
+      if (errors.length) throw Error(errors.join(" "));
+      const pricing = priceDesign(config);
+      if (JSON.stringify(row.pricingSnapshot) !== JSON.stringify(pricing) ||
+          row.price !== pricing.unitCentavos / 100 ||
+          row.unitPriceCentavos !== pricing.unitCentavos || row.pricingError) {
+        row.configuration = config;
+        row.price = pricing.unitCentavos / 100;
+        row.unitPriceCentavos = pricing.unitCentavos;
+        row.pricingSnapshot = pricing;
+        delete row.pricingError;
+        changed = true;
+      }
+    } catch (e) {
+      if (row.pricingError !== e.message) {
+        row.pricingError = e.message;
+        changed = true;
+      }
+    }
+  }
+  if (changed) write(cartKey, rows);
   return clone(rows);
 }
 export async function removeCartItem(id) {

@@ -14,7 +14,7 @@ require_once __DIR__ . '/../../config/paths.php';
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <title>Choose a Template | SOLEFORM</title>
-        <link rel="icon" href="src/images/soleform-mark.png" />
+        <link rel="icon" href="src/images/soleform-mark-transparent.svg" />
         <link rel="stylesheet" href="src/css/storefront.css" />
         <link rel="stylesheet" href="src/css/studio.css" />
         <script type="module" src="src/js/studio/ui.js"></script>
@@ -25,7 +25,7 @@ require_once __DIR__ . '/../../config/paths.php';
             <div class="container site-header__inner">
                 <a class="site-logo" href="index.php" aria-label="Soleform customer home">
                     <span class="site-logo__mark"
-                        ><img src="src/images/soleform-mark.png" alt="" width="36" height="36"
+                        ><img src="src/images/soleform-mark-transparent.svg" alt="" width="36" height="36"
                     /></span>
                     <span>SOLEFORM</span>
                 </a>

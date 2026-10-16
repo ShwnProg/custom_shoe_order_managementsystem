@@ -44,14 +44,14 @@ test("valid compatibility, pattern prices, integer centavos and repeat clicks", 
     P = await load("pricing");
   let c = S.defaultDesign();
   assert.deepEqual(S.validateAppearance(c), []);
-  assert.equal(P.priceDesign(c).unitCentavos, 120000);
+  assert.equal(P.priceDesign(c).unitCentavos, 240000);
   for (let i = 0; i < 12; i++) {
     c = S.selectOption(c, 1201, "finish", 1201203);
     c = S.selectOption(c, 1201, "pattern", 1201302);
   }
-  assert.equal(P.priceDesign(c).unitCentavos, 175000);
+  assert.equal(P.priceDesign(c).unitCentavos, 295000);
   c.quantity = 3;
-  assert.equal(P.priceDesign(c).lineCentavos, 525000);
+  assert.equal(P.priceDesign(c).lineCentavos, 885000);
   assert.throws(
     () => S.selectOption(c, 1207, "finish", 1207203),
     /unavailable/,
@@ -84,8 +84,8 @@ test("explicit migration maps legacy parts, preserves old IDs/source and paid up
   assert.equal(m.config.selections[0].colorOptionId, 1201104);
   assert.equal(m.config.selections[1].colorOptionId, 1202104);
   assert.equal(m.config.selections[6].colorOptionId, 1207101);
-  assert.equal(P.priceDesign(m.config).unitCentavos, 170000);
-  assert.equal(P.priceDesign(m.config).lineCentavos, 340000);
+  assert.equal(P.priceDesign(m.config).unitCentavos, 290000);
+  assert.equal(P.priceDesign(m.config).lineCentavos, 580000);
   assert.equal(
     m.config.selections.filter((s) => s.finishOptionId === 1201902).length,
     1,
@@ -111,7 +111,7 @@ test("save without size, restore pricing, owned update, immutable cart and stora
   c = S.selectOption(c, 1201, "finish", 1201204);
   const d = await R.saveDesign({ config: c });
   assert.equal(d.config.size, null);
-  assert.equal(d.pricingSnapshot.unitCentavos, 170000);
+  assert.equal(d.pricingSnapshot.unitCentavos, 290000);
   await assert.rejects(R.addDesignToCart(c, null), /Select a size/);
   c.size = 38;
   const item = await R.addDesignToCart(c, "preview"),
@@ -203,4 +203,39 @@ test("pair preview refresh changes only derived imagery, preserves prices/config
     await R.refreshSavedDesignPreview(saved.id, config, "redundant"),
     false,
   );
+});
+
+test("editable carts reprice base and upgrades once per pair, flag invalid rows and preserve saved/history snapshots", async () => {
+  const storage = new Map();
+  global.localStorage = {
+    getItem: k => storage.get(k) || null,
+    setItem: (k, v) => storage.set(k, v),
+  };
+  const R = await load("repository"), S = await load("state");
+  let config = S.defaultDesign();
+  config.size = 38;
+  config.quantity = 2;
+  config = S.selectOption(config, 1201, "finish", 1201203);
+  await R.addDesignToCart(config, "pair");
+  const rows = JSON.parse(storage.get("soleform_cart"));
+  rows[0].price = 1550;
+  rows[0].unitPriceCentavos = 155000;
+  rows[0].pricingSnapshot.baseCentavos = 120000;
+  const invalid = structuredClone(rows[0]);
+  invalid.cartItemId = "unavailable";
+  invalid.configuration.selections[0].colorOptionId = 999;
+  rows.push(invalid, { type: "ready_pair", price: 100, quantity: 1 });
+  storage.set("soleform_cart", JSON.stringify(rows));
+  storage.set("soleform_orders", "historical order snapshot");
+  const saved = await R.saveDesign({ config });
+  const before = storage.get("soleform_custom_designs_v1");
+  const cart = await R.getCart();
+  assert.equal(cart[0].price, 2750);
+  assert.equal(cart[0].pricingSnapshot.lineCentavos, 550000);
+  assert.match(cart[1].pricingError, /available color/i);
+  assert.equal(cart[2].price, 100);
+  assert.equal(storage.get("soleform_orders"), "historical order snapshot");
+  assert.equal(storage.get("soleform_custom_designs_v1"), before);
+  assert.equal((await R.getSavedDesign(saved.id)).config.quantity, 2);
+  assert.deepEqual(await R.getCart(), cart, "repeat reads do not add surcharges");
 });

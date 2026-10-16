@@ -83,7 +83,7 @@ export function createShoePair(source, components) {
     left.add(l);
     mapped.set(component.id, { right: r, left: l, material });
   }
-  // Keep matching toes and heels aligned, with parallel longitudinal axes.
+  // Parallel feet with a small natural fore/aft stagger; both soles stay grounded.
   right.rotation.y = 0;
   left.rotation.y = 0;
   group.updateMatrixWorld(true);
@@ -91,8 +91,8 @@ export function createShoePair(source, components) {
     lb = new THREE.Box3().setFromObject(left),
     gap = size.x * 0.2;
   // Source right lateral panel is -X. Keep it outside the pair; mirrored left is +X.
-  right.position.set(-gap / 2 - rb.max.x, -rb.min.y, 0);
-  left.position.set(gap / 2 - lb.min.x, -lb.min.y, 0);
+  right.position.set(-gap / 2 - rb.max.x, -rb.min.y, size.z * 0.07);
+  left.position.set(gap / 2 - lb.min.x, -lb.min.y, -size.z * 0.07);
   group.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(group),
     pairCenter = bounds.getCenter(new THREE.Vector3());

@@ -22,7 +22,7 @@ Asset preparation: `tools/prepare_surfaces_v2.py`, run with Blender 5.2 from the
 
 Applying a selection prepares all required textures before committing any component. Only the latest request may commit. The UI displays the last working price during loading; failure restores the previous configuration/appearance and offers Retry surface. Failed options are not persisted or charged. Reusable assets preload without changing the working surface. WebGL/context failures remain separately blocked until the viewer is retried.
 
-Existing configs without appearance/tone metadata require an explicit surface update in the editor; the saved original is retained until Save. Unsupported versions and unknown choices are not silently discarded. New saves/cart snapshots include the appearance version, tone mode and resolved ink. Historical cart/order snapshots remain immutable.
+Existing configs without appearance/tone metadata require an explicit surface update in the editor; the saved original is retained until Save. Unsupported versions and unknown choices are not silently discarded. New saves/cart snapshots include the appearance version, tone mode and resolved ink. Historical order snapshots remain immutable. Editable carts are validated and repriced through the current catalog rules.
 
 Apply `007_surface_layers_and_tones.sql` after 006 for appearance metadata, pattern-tone enums, and versioned surface-asset records. It retains old asset rows and all existing option IDs and surcharges. The frontend retains browser mock persistence; no production database is modified by these changes.
 
@@ -32,11 +32,11 @@ The source atlas has baked shading and UV seams, so some construction shading an
 
 The approved interface is unchanged. The prepared V2 right shoe is converted at runtime into a corresponding left/right pair by `pair.js`. The opposite foot mirrors the baked geometry across X, reverses triangle winding and tangent handedness, and retains UVs and transformed normals. All rendered object transforms have positive determinants. The prepared asset explicitly uses two-sided materials; that source setting is retained, and front-face-culling geometry tests separately verify the corrected winding. Mirroring does not rely on changing material sidedness. The inspected original atlas has no lettering to reverse. Both feet use the original geometry and texture detail.
 
-Right lateral surfaces remain on the negative-X exterior of the pair; mirrored left lateral surfaces face positive X. Both feet are grounded, parallel and aligned at the toes and heels, with separated X bounds and no front/back stagger. Each component has one shared material across two meshes; the 11 component materials remain independent. Picking either mesh returns the same stable component ID. There are no separate foot controls or duplicate design records.
+Right lateral surfaces remain on the negative-X exterior of the pair; mirrored left lateral surfaces face positive X. Both feet are grounded and parallel, with separated X bounds and a small fore/aft stagger of 14% of the shoe length. Each component has one shared material across two meshes; the 11 component materials remain independent. Picking either mesh returns the same stable component ID. There are no separate foot controls or duplicate design records.
 
 Camera fitting and preview capture use both feet's transformed geometry. Presets and reset retain the pair, and spherical camera transitions refit along their path instead of passing through the shoes. Pricing remains per pair: no extra base price or surcharge, and quantity one is one pair. Configuration version 2, variant IDs and SQL compatibility rows are unchanged.
 
-New saves and review/cart captures show the pair. Existing valid saved designs refresh their derived thumbnail when opened, with a `previewPresentationVersion` of `pair-v2-surface-v2`. The repository only refreshes a matching owned configuration; it leaves its timestamps, price snapshot and configuration intact. A stale tab cannot replace a newer configuration's image. Historical cart/order snapshots stay unchanged. No database migration is needed for this viewer presentation; future PHP can use the existing preview path and equivalent cache-version metadata.
+New saves and review/cart captures show the pair. Existing valid saved designs refresh their derived thumbnail when opened, with a `previewPresentationVersion` of `pair-v2-surface-v2`. The repository only refreshes a matching owned configuration; it leaves its timestamps, price snapshot and configuration intact. A stale tab cannot replace a newer configuration's image. Historical orders stay unchanged; editable carts use current validated pricing. No database migration is needed for this viewer presentation; future PHP can use the existing preview path and equivalent cache-version metadata.
 
 Tests additionally cover the actual indexed GLB geometry, mirrored normals/winding/UVs, tangent handedness, positive transforms, grounding, separation, picking both exterior panels, synchronized component edits, all pair presets at desktop/tablet/mobile aspect ratios, animation framing, and preview-cache isolation.
 
@@ -97,3 +97,11 @@ The tests additionally check genuine logo transparency, one-category disclosure,
 
 
 PHP preview/test server selection: `tools/php-server.cjs` uses `PHP_BINARY` when set, the installed Windows PHP executable when available, or `php` on PATH. Browser tests and `tools/capture_surfaces.cjs` use this helper; they execute PHP pages rather than serving PHP source as static text.
+
+## Template selection and pair pricing
+
+The selection page uses a centered 60/40 preview-and-information composition for one available template, and a responsive grid for additional available records. It shares the existing PHP routes, catalog and styles. The catalog loads a static pair render; Three.js is deferred until customization. Rebuild the preview with `node tools/capture-template.cjs`, using the same V2 model, default appearance, mirrored pair, lighting and camera as the workspace.
+
+White Court starts at PHP 2,400 per pair (240000 centavos). The shared pricing function adds each selected surcharge once per pair, then multiplies by quantity. Workspace drafts and saved designs are priced from their validated configuration when opened. Existing owned editable cart rows are repriced on access; unavailable configurations show a review error and are excluded from totals. Saved design snapshots and historical orders are preserved. Apply `008_template_pair_price.sql` after 007 to update the existing catalog price and preview path; no live database is changed by the code update.
+
+Visual evidence is in `artifacts/template-review/`; `tests/template-selection.test.cjs` checks desktop, tablet, 390px and 320px layouts, the stable template link, starting price and deferred 3D dependencies.

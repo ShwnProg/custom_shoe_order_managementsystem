@@ -100,13 +100,13 @@ test(
         .waitFor();
       assert.match(
         await page.locator(".studio-cart-total").innerText(),
-        /1,200/,
+        /2,400/,
       );
       const snapshot = await page.evaluate(
         () => JSON.parse(localStorage.soleform_cart)[0],
       );
       assert.equal(snapshot.quantity, 1);
-      assert.equal(snapshot.pricingSnapshot.unitCentavos, 120000);
+      assert.equal(snapshot.pricingSnapshot.unitCentavos, 240000);
 
       const review = await page.goto(
         server.url + "/artifacts/surface-review/index.php",

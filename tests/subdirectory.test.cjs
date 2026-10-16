@@ -137,7 +137,7 @@ test(
             (row) => row.type === "custom_design",
           ),
         );
-        assert.equal(snapshot.pricingSnapshot.unitCentavos, 175000);
+        assert.equal(snapshot.pricingSnapshot.unitCentavos, 295000);
         assert.equal(snapshot.quantity, 1);
         assert(snapshot.image.startsWith("data:image/"));
         assert(

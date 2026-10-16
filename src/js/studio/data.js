@@ -215,11 +215,12 @@ export const template = {
   name: "White Court",
   configurationVersion: 2,
   enabled: true,
+  category: "Customizable Low Top",
   description:
-    "A textured low-top with stitched panels, a curved side stripe and a clean cupsole.",
-  basePriceCentavos: 120000,
+    "Start with a clean low-top. Choose your colors, materials, and finishing details.",
+  basePriceCentavos: 240000,
   model: asset("assets/models/white-court-v2.glb"),
-  preview: asset("assets/models/white-court-preview.png"),
+  preview: asset("assets/models/white-court-pair-preview.png"),
   mapping: asset("assets/models/component-mapping-v2.json"),
   maxQuantity: 5,
   sizes: Array.from({ length: 10 }, (_, i) => ({

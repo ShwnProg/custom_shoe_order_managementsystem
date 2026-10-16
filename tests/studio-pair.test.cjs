@@ -134,8 +134,9 @@ test("pair mirrors the real mapped geometry with corrected winding, normals, UVs
     Math.abs(rightBounds.min.y) < 1e-6 && Math.abs(leftBounds.min.y) < 1e-6,
     "both feet are grounded",
   );
-  assert(Math.abs(rightBounds.min.z - leftBounds.min.z) < 1e-6, "heels align");
-  assert(Math.abs(rightBounds.max.z - leftBounds.max.z) < 1e-6, "toes align");
+  const stagger = rightBounds.min.z - leftBounds.min.z;
+  assert(stagger > 0, "one foot sits slightly forward");
+  assert(stagger < (rightBounds.max.z - rightBounds.min.z) * 0.2, "natural stagger");
   assert.equal(
     pair.feet.right.rotation.y,
     pair.feet.left.rotation.y,

@@ -1,4 +1,3 @@
-import { mountWorkspace } from "./workspace.js";
 import {
   template,
   options,
@@ -191,14 +190,15 @@ async function renderTemplates() {
   root.replaceChildren(crumb("Choose a Template"));
   const intro = el("header", undefined, "studio-intro");
   intro.append(
-    el("p", "SOLEFORM / DESIGN STUDIO", "studio-eyebrow"),
-    el("h1", "Choose Your Template."),
-    el("p", "Select a shoe to start designing."),
+    el("h1", "Your Pair. Your Style."),
+    el("p", "Choose a template and make it yours."),
   );
   root.append(intro);
-  const grid = el("div", undefined, "studio-grid");
+  const templates = (await repo.listTemplates()).filter((t) => t.enabled);
+  const grid = el("div", undefined, "studio-grid template-selection");
+  grid.classList.toggle("template-selection--single", templates.length === 1);
   grid.id = "template-list";
-  for (const t of await repo.listTemplates()) {
+  for (const t of templates) {
     const card = el("article", undefined, "studio-card");
     card.dataset.templateId = t.id;
     const a = link("", "customize", { template: t.slug }),
@@ -206,7 +206,7 @@ async function renderTemplates() {
     safeImage(
       img,
       t.preview,
-      t.name + " — rendered from the supplied shoe model",
+      t.name + " matching left and right pair, rendered from the customization model",
     );
     img.width = 1000;
     img.height = 750;
@@ -215,16 +215,17 @@ async function renderTemplates() {
       h = el("h2");
     h.append(link(t.name, "customize", { template: t.slug }));
     body.append(
-      el("p", "CUSTOMIZABLE LOW TOP", "studio-eyebrow"),
+      el("p", t.category, "studio-eyebrow"),
       h,
       el("p", t.description),
-      el("p", "From " + peso(t.basePriceCentavos), "studio-price"),
-      link("Customize ↗", "customize", { template: t.slug }, "studio-primary"),
+      el("p", "From " + peso(t.basePriceCentavos) + " / pair", "studio-price"),
+      link("Customize Your Pair", "customize", { template: t.slug }, "studio-primary"),
+      el("p", "Final price depends on your selected options.", "template-price-note"),
     );
     card.append(a, body);
     grid.append(card);
   }
-  root.append(grid, prototypeNote());
+  root.append(grid);
 }
 function selectionLabel(s) {
   const c = template.components.find((c) => c.id === s.componentId),
@@ -333,13 +334,13 @@ async function renderCart() {
           "p",
           template.name +
             " · Size " +
-            item.configuration.size +
+            (item.configuration?.size ?? "not selected") +
             " · Qty " +
             item.quantity,
         ),
       );
       for (const s of item.selectionSnapshot ||
-        item.configuration.selections.map(selectionLabel))
+        (item.configuration?.selections || []).map(selectionLabel))
         content.append(
           el(
             "p",
@@ -377,7 +378,7 @@ async function renderCart() {
     );
     card.append(
       content,
-      el("strong", peso(Math.round(item.price * 100) * item.quantity)),
+      el("strong", item.pricingError ? "Review required: " + item.pricingError : peso(Math.round(item.price * 100) * item.quantity)),
     );
     list.append(card);
   }
@@ -386,10 +387,10 @@ async function renderCart() {
     root.append(
       el(
         "p",
-        "Subtotal " +
+        (rows.some((i) => i.pricingError) ? "Valid items subtotal (remove or update unavailable designs) " : "Subtotal ") +
           peso(
             rows.reduce(
-              (n, i) => n + Math.round(i.price * 100) * i.quantity,
+              (n, i) => n + (i.pricingError ? 0 : Math.round(i.price * 100) * i.quantity),
               0,
             ),
           ),
@@ -432,8 +433,10 @@ if (host) {
     }
     const screen = host.dataset.studioPage;
     if (screen === "templates") await renderTemplates();
-    else if (screen === "customize")
+    else if (screen === "customize") {
+      const { mountWorkspace } = await import("./workspace.js");
       await mountWorkspace(root, { url, guide, confirmChange, badges });
+    }
     else if (screen === "saved") await renderSaved();
     else if (screen === "cart") await renderCart();
     if (cartError) error(cartError);

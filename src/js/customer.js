@@ -161,7 +161,7 @@ function renderCart() {
 
         const price = document.createElement("strong");
         price.className = "cart-item__price";
-        price.textContent = pesoFormatter.format(item.price * item.quantity);
+        price.textContent = item.pricingError ? "Review required: " + item.pricingError : pesoFormatter.format(item.price * item.quantity);
 
         decrease.addEventListener("click", function () { updateCartQuantity(item.cartItemId || item.variantId || item.id, item.quantity - 1); });
         increase.addEventListener("click", function () { updateCartQuantity(item.cartItemId || item.variantId || item.id, item.quantity + 1); });
@@ -172,7 +172,7 @@ function renderCart() {
     });
 
     const itemCount = cart.reduce(function (total, item) { return total + item.quantity; }, 0);
-    const subtotal = cart.reduce(function (total, item) { return total + (item.price * item.quantity); }, 0);
+    const subtotal = cart.reduce(function (total, item) { return total + (item.pricingError ? 0 : item.price * item.quantity); }, 0);
     const headingCount = document.querySelector("[data-cart-heading-count]");
     if (headingCount) headingCount.textContent = `${itemCount} item${itemCount === 1 ? "" : "s"}`;
     document.querySelectorAll("[data-cart-subtotal], [data-cart-total]").forEach(function (element) {
@@ -181,11 +181,11 @@ function renderCart() {
     if (cartEmpty) cartEmpty.hidden = cart.length !== 0;
     if (cartSummary) cartSummary.classList.toggle("is-empty", cart.length === 0);
     const checkout = document.querySelector("[data-cart-checkout]");
-    if (checkout) checkout.disabled = cart.length === 0;
+    if (checkout) checkout.disabled = cart.length === 0 || cart.some(item => item.pricingError);
     updateCartBadges(cart);
 }
 
-function updateCartQuantity(productId, quantity) {
+async function updateCartQuantity(productId, quantity) {
     const cart = readCart();
     const item = cart.find(function (cartItem) { return (cartItem.cartItemId || cartItem.variantId || cartItem.id) === productId; });
     if (!item) return;
@@ -195,15 +195,24 @@ function updateCartQuantity(productId, quantity) {
         item.quantity = Math.min(item.stock ?? 99, quantity);
         writeCart(cart);
     }
-    renderCart();
+    try {
+        const repo = await customerCartRepository;
+        await repo.getCart();
+        renderCart();
+    } catch (error) { showCustomerToast(error.message); }
 }
 
 document.querySelector("[data-cart-checkout]")?.addEventListener("click", function () {
     showCustomerToast("Your cart is ready for checkout integration in the next phase.");
 });
 
-updateCartBadges();
-renderCart();
+// Reprice editable custom cart rows through the same catalog rules as the studio.
+const customerScriptUrl = document.currentScript.src;
+const customerCartRepository = import(new URL("studio/repository.js", customerScriptUrl).href);
+customerCartRepository
+    .then(repo => repo.getCart())
+    .then(() => { updateCartBadges(); renderCart(); })
+    .catch(error => showCustomerToast(error.message));
 
 if (notificationButton && notificationPanel) {
     notificationButton.addEventListener("click", function () {

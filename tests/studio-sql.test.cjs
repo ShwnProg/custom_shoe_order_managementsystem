@@ -229,9 +229,14 @@ test(
         ),
         true,
       );
+      query(await fs.readFile("database/migrations/008_template_pair_price.sql", "utf8"), true);
+      assert.equal(
+        query("SELECT preview_path FROM shoe_templates;", true).trim(),
+        "assets/models/white-court-pair-preview.png",
+      );
       assert.equal(
         query("SELECT base_price FROM shoe_templates;", true).trim(),
-        "1200.00",
+        "2400.00",
       );
       assert.equal(
         query("SELECT appearance_version FROM shoe_templates;", true).trim(),
