@@ -1,0 +1,134 @@
+[
+  {
+    "width": 1366,
+    "toolbar": {
+      "x": 0,
+      "y": -10,
+      "width": 1366,
+      "height": 80
+    },
+    "stage": {
+      "x": 0,
+      "y": 70,
+      "width": 1366,
+      "height": 413
+    },
+    "tray": {
+      "x": 0,
+      "y": 483,
+      "width": 1366,
+      "height": 285
+    },
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "toolbar": {
+      "x": 0,
+      "y": -10,
+      "width": 1440,
+      "height": 80
+    },
+    "stage": {
+      "x": 0,
+      "y": 70,
+      "width": 1440,
+      "height": 645
+    },
+    "tray": {
+      "x": 0,
+      "y": 715,
+      "width": 1440,
+      "height": 285
+    },
+    "overflow": false
+  },
+  {
+    "width": 1024,
+    "toolbar": {
+      "x": 0,
+      "y": 0,
+      "width": 1024,
+      "height": 92
+    },
+    "stage": {
+      "x": 0,
+      "y": 92,
+      "width": 1024,
+      "height": 368
+    },
+    "tray": {
+      "x": 0,
+      "y": 460,
+      "width": 1024,
+      "height": 285
+    },
+    "overflow": false
+  },
+  {
+    "width": 768,
+    "toolbar": {
+      "x": 0,
+      "y": 0,
+      "width": 768,
+      "height": 92
+    },
+    "stage": {
+      "x": 0,
+      "y": 92,
+      "width": 768,
+      "height": 500
+    },
+    "tray": {
+      "x": 0,
+      "y": 592,
+      "width": 768,
+      "height": 285
+    },
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "toolbar": {
+      "x": 0,
+      "y": 0,
+      "width": 390,
+      "height": 137.5
+    },
+    "stage": {
+      "x": 0,
+      "y": 137.5,
+      "width": 390,
+      "height": 430
+    },
+    "tray": {
+      "x": 0,
+      "y": 567.5,
+      "width": 390,
+      "height": 289
+    },
+    "overflow": false
+  },
+  {
+    "width": 320,
+    "toolbar": {
+      "x": 0,
+      "y": 0,
+      "width": 320,
+      "height": 131
+    },
+    "stage": {
+      "x": 0,
+      "y": 131,
+      "width": 320,
+      "height": 430
+    },
+    "tray": {
+      "x": 0,
+      "y": 561,
+      "width": 320,
+      "height": 289
+    },
+    "overflow": false
+  }
+]

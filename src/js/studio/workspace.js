@@ -18,6 +18,7 @@ import {
 } from "./state.js";
 import { priceDesign, peso } from "./pricing.js";
 import * as repo from "./repository.js";
+import { enterWorkspace } from "./session.js";
 import { createViewer } from "./viewer.js";
 import {
   accessorySections,
@@ -53,24 +54,11 @@ export async function mountWorkspace(
     viewerUnavailable = false,
     lastGoodConfig = null,
     lastFailedConfig = null;
-  const params = new URLSearchParams(location.search),
-    id = params.get("design");
-  if (params.get("template") && params.get("template") !== template.slug)
-    throw Error("This template is unavailable.");
-  if (id) {
-    const saved = await repo.getSavedDesign(id);
-    if (!saved) throw Error("This saved design is unavailable.");
-    savedId = id;
-    config = saved.config;
-    baseline = JSON.stringify(config);
-  } else {
-    const draft = await repo.loadWorkspace();
-    if (draft) {
-      config = draft.config;
-      savedId = draft.savedId;
-      baseline = draft.baseline || JSON.stringify(config);
-    }
-  }
+  const session = await enterWorkspace(location.href);
+  history.replaceState(null, "", session.href);
+  config = clone(session.config);
+  savedId = session.savedId;
+  baseline = session.baseline;
   try {
     const migration = migrateDesign(config);
     if (!migration.needsConfirmation) {
@@ -89,11 +77,35 @@ export async function mountWorkspace(
   const editor = el("section", undefined, "workspace-editor");
   editor.id = "studio-editor";
   const header = el("header", undefined, "workspace-bar");
+  header.setAttribute("aria-label", "Design workspace");
+  const toolbarRegion = el("div", undefined, "workspace-toolbar-region");
+  toolbarRegion.append(header);
+  const navigation = el("nav", undefined, "workspace-toolbar-nav");
+  navigation.setAttribute("aria-label", "Workspace navigation");
+  const logo = el("a", undefined, "workspace-toolbar-logo");
+  logo.href = url("shop");
+  logo.setAttribute("aria-label", "VELTRA shop home");
+  const logoImage = el("img");
+  logoImage.src = asset("assets/brand/veltra-logo.png");
+  logoImage.alt = "VELTRA";
+  logoImage.width = 2026;
+  logoImage.height = 327;
+  logo.append(logoImage);
   const back = el("a", "Back", "workspace-back");
   back.href = url("templates");
+  // Reuse the customer icon library's arrow path and stroke treatment.
+  const backIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  backIcon.setAttribute("viewBox", "0 0 24 24");
+  backIcon.setAttribute("aria-hidden", "true");
+  const arrow = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  arrow.setAttribute("d", "M5 12h14M13 6l6 6-6 6");
+  backIcon.append(arrow);
+  back.prepend(backIcon);
+  navigation.append(logo, back);
   const meta = el("div", undefined, "workspace-meta"),
     name = el("span"),
     price = el("strong", undefined, "workspace-live-price");
+  const entryIndicator = el("small", undefined, "workspace-entry-indicator");
   meta.append(name, price);
   const actions = el("div", undefined, "workspace-actions");
   const notice = el("div", undefined, "workspace-notice");
@@ -134,7 +146,7 @@ export async function mountWorkspace(
     el("span", "Save", "workspace-save-short"),
   );
   actions.append(save, finish);
-  header.append(back, meta, actions);
+  header.append(navigation, meta, actions);
   const stage = el("div", undefined, "workspace-stage"),
     canvas = el("div", undefined, "workspace-canvas");
   canvas.id = "studio-viewer";
@@ -225,9 +237,23 @@ export async function mountWorkspace(
   breakdown.append(el("summary", "Price details"));
   const priceDetails = el("div");
   breakdown.append(priceDetails);
-  const moreMenu = el("details", undefined, "workspace-more-menu");
-  moreMenu.append(el("summary", "More"));
-  moreMenu.append(
+  const moreMenu = el("div", undefined, "workspace-more-menu"),
+    moreTrigger = button("More", () => setMore(menuPanel.hidden), "workspace-more-trigger"),
+    menuPanel = el("div", undefined, "workspace-toolbar-menu");
+  menuPanel.id = "workspace-toolbar-menu";
+  menuPanel.hidden = true;
+  menuPanel.setAttribute("role", "menu");
+  menuPanel.setAttribute("aria-label", "More design actions");
+  moreTrigger.setAttribute("aria-haspopup", "menu");
+  moreTrigger.setAttribute("aria-expanded", "false");
+  moreTrigger.setAttribute("aria-controls", menuPanel.id);
+  const menuSave = button("Save Design", () => openSave(), "workspace-menu-save");
+  const menuPrice = button("Price details", () => {
+    priceDialogContent.replaceChildren(...Array.from(priceDetails.childNodes, n => n.cloneNode(true)));
+    priceDialog.showModal();
+  }, "workspace-menu-price");
+  const saveAsNew = button("Save as New", () => openSave({ asNew: true }), "workspace-save-as-new");
+  menuPanel.append(menuSave, menuPrice, saveAsNew,
     button(
       "Reset design",
       () =>
@@ -247,15 +273,48 @@ export async function mountWorkspace(
       "text-button",
     ),
   );
-  moreMenu.addEventListener("click", (e) => {
-    if (e.target.closest("button")) moreMenu.open = false;
+  function menuItems() {
+    return [...menuPanel.querySelectorAll("button")].filter(b => !b.disabled && b.getClientRects().length);
+  }
+  function setMore(open, restoreFocus = false) {
+    menuPanel.hidden = !open;
+    moreTrigger.setAttribute("aria-expanded", String(open));
+    if (open) {
+      breakdown.open = false;
+      menuItems()[0]?.focus();
+    } else if (restoreFocus) moreTrigger.focus();
+  }
+  for (const item of menuPanel.querySelectorAll("button")) {
+    item.setAttribute("role", "menuitem");
+    item.tabIndex = -1;
+    // Close before the action runs, so dialog focus is preserved.
+    item.addEventListener("click", () => setMore(false, true), { capture: true });
+  }
+  moreTrigger.addEventListener("keydown", e => {
+    if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
+    e.preventDefault();
+    setMore(true);
+    if (e.key === "ArrowUp") menuItems().at(-1)?.focus();
   });
+  menuPanel.addEventListener("keydown", e => {
+    if (e.key === "Tab") { setMore(false, true); return; }
+    const items = menuItems(), index = items.indexOf(document.activeElement);
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1
+      : (index + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
+    items[next]?.focus();
+  });
+  moreMenu.addEventListener("focusout", e => {
+    if (!moreMenu.contains(e.relatedTarget)) setMore(false);
+  });
+  moreMenu.append(moreTrigger, menuPanel);
   footer.append(partPicker);
   meta.append(breakdown);
   actions.prepend(status);
   actions.append(moreMenu);
   tray.append(nav, tabs, choices, footer);
-  editor.append(header, notice, error, stage, tray);
+  editor.append(toolbarRegion, notice, error, stage, tray);
   const review = el("section", undefined, "workspace-review");
   review.id = "studio-review";
   review.hidden = true;
@@ -269,6 +328,9 @@ export async function mountWorkspace(
     document.body.append(d);
     return d;
   }
+  const priceDialog = dialog("Price details"),
+    priceDialogContent = el("div");
+  priceDialog.append(priceDialogContent, button("Close", () => priceDialog.close()));
   const saveDialog = dialog("Save your design"),
     nameLabel = el("label", "Design name"),
     nameInput = el("input");
@@ -278,28 +340,34 @@ export async function mountWorkspace(
   const saveError = el("p", undefined, "workspace-error");
   saveError.setAttribute("role", "alert");
   const saveActions = el("div", undefined, "studio-dialog-actions");
+  let saveAsCopy = false;
+  async function saveCurrent(candidate, asNew = false) {
+    const errors = validateDesign(candidate);
+    if (errors.length) throw Error(errors.join(" "));
+    if (!viewer || pending || materialError || busy) throw Error("Wait for the shoe preview to finish updating before saving.");
+    await viewer.readyMaterials();
+    const row = await repo.saveDesign({ id: asNew ? null : savedId, config: candidate, preview: viewer.capture() });
+    saveAsCopy = false;
+    config = row.config;
+    savedId = row.id;
+    baseline = JSON.stringify(config);
+    const address = new URL(location.href);
+    address.searchParams.set("mode", "edit");
+    address.searchParams.set("design", savedId);
+    history.replaceState(null, "", address);
+    await persist();
+    renderTray();
+    if (!review.hidden) renderReview();
+    status.textContent = "Saved";
+  }
   const confirmSave = button(
     "Save design",
     async () => {
       confirmSave.disabled = true;
       try {
         const candidate = { ...clone(config), name: nameInput.value.trim() };
-        const errors = validateDesign(candidate);
-        if (errors.length) throw Error(errors.join(" "));
-        await viewer.readyMaterials();
-        const row = await repo.saveDesign({
-          id: savedId,
-          config: candidate,
-          preview: viewer.capture(),
-        });
-        config = row.config;
-        savedId = row.id;
-        baseline = JSON.stringify(config);
-        await persist();
+        await saveCurrent(candidate, saveAsCopy);
         saveDialog.close();
-        renderTray();
-        if (!review.hidden) renderReview();
-        status.textContent = "Saved in this browser";
       } catch (e) {
         saveError.textContent = e.message;
       } finally {
@@ -327,14 +395,17 @@ export async function mountWorkspace(
   async function persist() {
     if (pending) return;
     await repo.persistWorkspace({
+      sessionId: session.sessionId,
       savedId,
       config,
       baseline,
       updatedAt: new Date().toISOString(),
     });
   }
-  function openSave() {
+  function openSave({ asNew = false } = {}) {
     if (!viewer || pending || materialError || busy) return;
+    saveAsCopy = asNew;
+    saveDialog.querySelector("h2").textContent = asNew ? "Save as New" : "Save your design";
     nameInput.value = config.name;
     saveError.textContent = "";
     saveDialog.showModal();
@@ -387,7 +458,9 @@ export async function mountWorkspace(
       row = config.selections?.find((s) => s.componentId === c.id);
     count.textContent = active + 1 + " / " + sections.length;
     title.textContent = c.name;
-    name.textContent = template.name;
+    name.replaceChildren(document.createTextNode(template.name), entryIndicator);
+    entryIndicator.textContent = savedId ? "Editing saved design" : "New design";
+    saveAsNew.hidden = !savedId;
     name.title = config.name;
     partList
       .querySelectorAll("button")
@@ -785,7 +858,7 @@ export async function mountWorkspace(
         : savedId
           ? "Saved"
           : "Not saved";
-    save.disabled = finish.disabled =
+    saveAsNew.disabled = menuSave.disabled = save.disabled = finish.disabled =
       !viewer ||
       !!pending ||
       busy ||
@@ -903,6 +976,7 @@ export async function mountWorkspace(
       button("Back to Editing", () => {
         review.hidden = true;
         editor.hidden = false;
+        renderPriceAndStatus();
         window.scrollTo(0, 0);
       }),
       el("h1", "Your design, considered."),
@@ -994,6 +1068,7 @@ export async function mountWorkspace(
             button("Continue editing", () => {
               review.hidden = true;
               editor.hidden = false;
+              renderPriceAndStatus();
             }),
           );
           add.replaceWith(confirmation);
@@ -1067,21 +1142,51 @@ export async function mountWorkspace(
         .querySelector("#" + CSS.escape(focusedId))
         ?.focus({ preventScroll: true });
   }
-  for (const a of [back])
-    a.addEventListener("click", (e) => {
-      if (dirty()) {
-        e.preventDefault();
-        confirmChange(
-          "Leave the editor?",
-          "Your current work will remain in this browser. Save it to keep a named copy in Saved Designs.",
-          "Leave editor",
-          () => {
-            leaving = true;
-            location.href = a.href;
-          },
-        );
-      }
-    });
+  const leaveDialog = dialog("Leave this design?"),
+    leaveError = el("p", undefined, "workspace-error"),
+    leaveActions = el("div", undefined, "studio-dialog-actions");
+  leaveError.setAttribute("role", "alert");
+  let leaveDestination = null;
+  function navigateAway(destination) {
+    leaving = true;
+    location.assign(destination);
+  }
+  const saveAndLeave = button("Save and Leave", async () => {
+    saveAndLeave.disabled = true;
+    discardAndLeave.disabled = true;
+    try {
+      // Use the current review name, even if its change event has not fired.
+      const candidate = clone(config);
+      if (!review.hidden) candidate.name = review.querySelector("#review-name")?.value.trim() || "";
+      await saveCurrent(candidate);
+      if (!leaveDialog.open) return;
+      await repo.discardWorkspace(session.sessionId);
+      navigateAway(leaveDestination);
+    } catch (e) {
+      leaveError.textContent = "Could not save your design. " + e.message;
+    } finally {
+      saveAndLeave.disabled = false;
+      discardAndLeave.disabled = false;
+    }
+  }, "studio-primary");
+  const discardAndLeave = button("Discard Changes", async () => {
+    try {
+      await repo.discardWorkspace(session.sessionId);
+      navigateAway(leaveDestination);
+    } catch (e) { leaveError.textContent = e.message; }
+  });
+  leaveActions.append(saveAndLeave, discardAndLeave, button("Keep Editing", () => leaveDialog.close()));
+  leaveDialog.append(el("p", "You have unsaved changes. Save your design before leaving."), leaveError, leaveActions);
+  root.addEventListener("click", e => {
+    const a = e.target.closest("a[href]");
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey ||
+        a.target === "_blank" || a.hasAttribute("download")) return;
+    if (!dirty()) return;
+    e.preventDefault();
+    leaveDestination = a.href;
+    leaveError.textContent = "";
+    leaveDialog.showModal();
+  });
   window.addEventListener("beforeunload", (e) => {
     if (dirty() && !leaving) {
       e.preventDefault();
@@ -1091,8 +1196,13 @@ export async function mountWorkspace(
   document.addEventListener("click", (e) => {
     if (!partPicker.contains(e.target)) partPicker.open = false;
     if (!viewMenu.contains(e.target)) viewMenu.open = false;
-    if (!moreMenu.contains(e.target)) moreMenu.open = false;
+    if (!moreMenu.contains(e.target)) setMore(false);
     if (!breakdown.contains(e.target)) breakdown.open = false;
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    if (!menuPanel.hidden) { e.preventDefault(); setMore(false, true); }
+    if (breakdown.open) { breakdown.open = false; breakdown.querySelector("summary").focus(); }
   });
   renderTray();
   await loadViewer();

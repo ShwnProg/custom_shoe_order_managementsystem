@@ -12,7 +12,7 @@ import {
 } from "./accessory-data.js";
 export function defaultDesign() {
   return {
-    templateId: 101,
+    templateId: template.id,
     configurationVersion: 2,
     appearanceVersion: SURFACE_VERSION,
     name: "My " + template.name,

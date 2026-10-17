@@ -25,7 +25,7 @@ if (!isset($content, $currentUser, $activePage)) {
         <link rel="stylesheet" href="<?= htmlspecialchars(app_url($stylesheet), ENT_QUOTES, 'UTF-8') ?>">
     <?php endforeach; ?>
 </head>
-<body class="customer-page" data-base-url="<?= htmlspecialchars(app_base_url(), ENT_QUOTES, 'UTF-8') ?>">
+<body class="customer-page" data-base-url="<?= htmlspecialchars(app_base_url(), ENT_QUOTES, 'UTF-8') ?>" data-studio-customer-id="<?= htmlspecialchars('customer-' . $currentUser['user_id'], ENT_QUOTES, 'UTF-8') ?>">
     <a class="skip-link" href="#main-content">Skip to content</a>
     <?php require __DIR__ . '/../customer/components/navigation.php'; ?>
     <?= $content ?>

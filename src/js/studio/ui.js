@@ -197,6 +197,7 @@ async function renderTemplates() {
       : "Choose a silhouette. Make it yours."),
   );
   root.append(intro);
+  await renderDraftRecovery();
   const grid = el("div", undefined, "studio-grid template-selection");
   grid.id = "template-list";
   for (const t of templates) grid.append(templateCard(t));
@@ -206,11 +207,26 @@ async function renderTemplates() {
     el("p", "Final price depends on your selected options", "template-price-note"),
   );
 }
+async function renderDraftRecovery() {
+  const drafts = (await repo.listWorkspaceDrafts()).filter(d => d.config.templateId === template.id);
+  if (!drafts.length) return;
+  const section = el("section", undefined, "studio-draft-recovery");
+  section.setAttribute("aria-label", "Unfinished designs");
+  section.append(el("h2", "Unfinished designs"));
+  for (const draft of drafts) {
+    const row = el("p");
+    row.append(el("span", draft.config.name + " "), link("Resume draft", "customize", {
+      mode: "resume", template: template.slug, session: draft.sessionId,
+    }, "text-button"));
+    section.append(row);
+  }
+  root.append(section);
+}
 // One component for each available catalog record; all links use its stable slug.
 function templateCard(t) {
     const card = el("article", undefined, "studio-card");
     card.dataset.templateId = t.id;
-    const a = link("", "customize", { template: t.slug }),
+    const a = link("", "customize", { mode: "new", template: t.slug }),
       img = el("img");
     safeImage(
       img,
@@ -222,13 +238,13 @@ function templateCard(t) {
     a.append(img);
     const body = el("div", undefined, "studio-card-body"),
       h = el("h2");
-    h.append(link(t.name, "customize", { template: t.slug }));
+    h.append(link(t.name, "customize", { mode: "new", template: t.slug }));
     body.append(
       el("p", t.category, "studio-eyebrow"),
       h,
       el("p", t.description, "template-description"),
       el("p", "From " + peso(t.basePriceCentavos) + " / pair", "studio-price"),
-      link("Customize", "customize", { template: t.slug }, "studio-primary"),
+      link("Customize", "customize", { mode: "new", template: t.slug }, "studio-primary"),
     );
     card.append(a, body);
     return card;
@@ -256,6 +272,7 @@ async function renderSaved() {
     link("Create a design ↗", "templates", {}, "studio-primary"),
   );
   root.append(heading);
+  await renderDraftRecovery();
   const designs = await repo.listSavedDesigns();
   if (!designs.length)
     root.append(
@@ -268,7 +285,7 @@ async function renderSaved() {
   const grid = el("div", undefined, "studio-grid");
   for (const d of designs) {
     const card = el("article", undefined, "studio-card");
-    const a = link("", "customize", { template: template.slug, design: d.id });
+    const a = link("", "customize", { mode: "edit", template: template.slug, design: d.id });
     if (d.preview) {
       const image = el("img");
       safeImage(image, d.preview, d.config.name + " saved design preview");
@@ -307,7 +324,7 @@ async function renderSaved() {
       link(
         "Continue Design ↗",
         "customize",
-        { template: template.slug, design: d.id },
+        { mode: "edit", template: template.slug, design: d.id },
         "studio-primary",
       ),
     );

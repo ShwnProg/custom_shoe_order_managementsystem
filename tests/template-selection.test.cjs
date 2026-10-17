@@ -56,7 +56,9 @@ test("template collection fits desktop/tablet/mobile and preserves the renamed m
     assert.equal(new URL(page.url()).searchParams.get("template"), "white-court");
     await page.waitForFunction(() => document.querySelector(".workspace-actions .studio-primary")?.disabled === false);
     assert.match(await page.locator(".workspace-live-price").innerText(), /2,400/);
-    assert.equal(await page.locator(".workspace-meta > span").innerText(), "VELTRA Court");
+    assert.match(await page.locator(".workspace-meta > span").innerText(), /^VELTRA Court/);
+    assert.equal(await page.locator(".workspace-entry-indicator").innerText(), "New design");
+    assert.equal(new URL(page.url()).searchParams.get("mode"), "new");
     assert.deepEqual(errors, []);
   } finally { await browser?.close(); await server.close(); }
 });

@@ -306,7 +306,7 @@ test(
         "₱2,400",
       );
       const stored = await racing.evaluate(
-        () => JSON.parse(localStorage.soleform_custom_workspace_v1).config,
+        async () => (await (await import('/src/js/studio/repository.js')).loadWorkspace(new URL(location.href).searchParams.get('session'))).config,
       );
       assert.equal(stored.selections[0].finishOptionId, 1201202);
       await racing.close();

@@ -1,0 +1,23 @@
+const test = require('node:test'), assert = require('node:assert/strict');
+const path = require('node:path'), { pathToFileURL } = require('node:url');
+test('authenticated prototype scopes cannot load, resume or update another customer records', async () => {
+  const data = new Map();
+  global.localStorage = { getItem: k => data.get(k) ?? null, setItem: (k,v) => data.set(k,v), removeItem: k => data.delete(k), key: i => [...data.keys()][i], get length() { return data.size; } };
+  const moduleURL = name => pathToFileURL(path.resolve(`src/js/studio/${name}.js`)).href;
+  const { defaultDesign } = await import(moduleURL('state'));
+  const config = defaultDesign();
+  global.document = { body: { dataset: { studioCustomerId: 'customer-A' } } };
+  const a = await import(moduleURL('repository') + '?scope=A');
+  const saved = await a.saveDesign({ config });
+  await a.persistWorkspace({ sessionId: 'draft-a', config, baseline: '{}', savedId: saved.id });
+  global.document.body.dataset.studioCustomerId = 'customer-B';
+  const b = await import(moduleURL('repository') + '?scope=B');
+  assert.equal(await b.getSavedDesign(saved.id), null);
+  assert.equal(await b.loadWorkspace('draft-a'), null);
+  assert.deepEqual(await b.listWorkspaceDrafts(), []);
+  assert.deepEqual(await b.listSavedDesigns(), []);
+  await assert.rejects(b.saveDesign({ id: saved.id, config }), /no longer available/);
+  assert.deepEqual(await a.getSavedDesign(saved.id), saved);
+  assert((await a.listWorkspaceDrafts()).some(d => d.sessionId === 'draft-a'));
+  delete global.document; delete global.localStorage;
+});

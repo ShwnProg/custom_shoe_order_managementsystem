@@ -1,7 +1,8 @@
 import { resolvePatternTone } from "./appearance.js";
 import { PRESENTATION_VERSION } from "./data.js";
 // Future PHP API boundaries: replace async method bodies with authenticated fetch calls.
-// MOCK_CUSTOMER_ID is prototype ownership only; the server must use its session user ID.
+// Browser ownership only: authenticated PHP views provide a customer scope.
+// Future APIs must still authorize every operation using the server session.
 import {
   template,
   options,
@@ -22,6 +23,12 @@ const key = "soleform_custom_designs_v1",
   draftKey = "soleform_custom_workspace_v1",
   cartKey = "soleform_cart";
 const uuid = () => crypto.randomUUID();
+const customerId = globalThis.document?.body?.dataset.studioCustomerId || MOCK_CUSTOMER_ID;
+const sessionPrefix = `veltra_workspace_v2:${encodeURIComponent(customerId)}:`;
+const sessionKey = id => {
+  if (!/^[a-zA-Z0-9-]{1,80}$/.test(id)) throw Error("This design session is invalid.");
+  return sessionPrefix + id;
+};
 function read(key, fallback) {
   let text;
   try {
@@ -65,11 +72,11 @@ export async function getTemplateOptions(id) {
   return id === template.id ? clone([...options, ...accessoryOptions]) : [];
 }
 export async function listSavedDesigns() {
-  return clone(all().filter((d) => d.customerId === MOCK_CUSTOMER_ID));
+  return clone(all().filter((d) => d.customerId === customerId));
 }
 export async function getSavedDesign(id) {
   return clone(
-    all().find((d) => d.id === id && d.customerId === MOCK_CUSTOMER_ID) || null,
+    all().find((d) => d.id === id && d.customerId === customerId) || null,
   );
 }
 export async function saveDesign({ id = null, config, preview = null }) {
@@ -77,14 +84,14 @@ export async function saveDesign({ id = null, config, preview = null }) {
   if (errors.length) throw Error(errors.join(" "));
   const rows = all();
   const existing = id
-    ? rows.find((d) => d.id === id && d.customerId === MOCK_CUSTOMER_ID)
+    ? rows.find((d) => d.id === id && d.customerId === customerId)
     : null;
   if (id && !existing)
     throw Error("This saved design is no longer available to update.");
   const stamp = new Date().toISOString(),
     row = {
       id: existing?.id || uuid(),
-      customerId: MOCK_CUSTOMER_ID,
+      customerId,
       config: { ...clone(config), accessories: accessoryConfig(config) },
       pricingSnapshot: priceDesign(config),
       accessorySnapshot: accessorySnapshot(config),
@@ -103,7 +110,7 @@ export async function saveDesign({ id = null, config, preview = null }) {
 export async function refreshSavedDesignPreview(id, config, preview) {
   if (validateAppearance(config).length || !preview) return false;
   const rows = all(),
-    saved = rows.find((d) => d.id === id && d.customerId === MOCK_CUSTOMER_ID);
+    saved = rows.find((d) => d.id === id && d.customerId === customerId);
   if (
     !saved ||
     saved.previewPresentationVersion === PRESENTATION_VERSION ||
@@ -116,12 +123,38 @@ export async function refreshSavedDesignPreview(id, config, preview) {
   write(key, rows);
   return true;
 }
-export async function loadWorkspace() {
-  const value = read(draftKey, null);
-  return value?.customerId === MOCK_CUSTOMER_ID ? clone(value) : null;
+export async function loadWorkspace(sessionId = null) {
+  const value = read(sessionId ? sessionKey(sessionId) : draftKey, null);
+  return value?.customerId === customerId ? clone(value) : null;
 }
 export async function persistWorkspace(state) {
-  write(draftKey, { ...clone(state), customerId: MOCK_CUSTOMER_ID });
+  write(state.sessionId ? sessionKey(state.sessionId) : draftKey, {
+    ...clone(state), customerId,
+  });
+}
+export async function discardWorkspace(sessionId) {
+  try { localStorage.removeItem(sessionKey(sessionId)); }
+  catch { throw Error("Your working draft could not be discarded. Please try again."); }
+}
+export async function listWorkspaceDrafts() {
+  // Copy the old draft once. Keep the original data for compatibility; never
+  // migrate it into a saved design or silently resume it on a new entry.
+  const marker = sessionPrefix + "migration-complete";
+  if (!read(marker, false)) {
+    const legacy = await loadWorkspace();
+    if (legacy?.config && !(await loadWorkspace("legacy-workspace")))
+      await persistWorkspace({ ...legacy, sessionId: "legacy-workspace" });
+    write(marker, true);
+  }
+  const drafts = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const storageKey = localStorage.key(i);
+    if (!storageKey?.startsWith(sessionPrefix) || storageKey === marker) continue;
+    const draft = read(storageKey, null);
+    if (draft?.customerId === customerId && draft.config && draft.sessionId &&
+        JSON.stringify(draft.config) !== draft.baseline) drafts.push(clone(draft));
+  }
+  return drafts.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
 }
 export async function addDesignToCart(config, preview) {
   const errors = validateDesign(config, { forCart: true });
@@ -137,7 +170,7 @@ export async function addDesignToCart(config, preview) {
     id: -(Date.now() + Math.floor(Math.random() * 10000)),
     cartItemId,
     type: "custom_design",
-    customerId: MOCK_CUSTOMER_ID,
+    customerId,
     name: config.name,
     category: "Custom pair",
     price: pricing.unitCentavos / 100,
@@ -195,7 +228,7 @@ export async function getCart() {
   if (!Array.isArray(rows)) throw Error("Your cart could not be read.");
   let changed = false;
   for (const row of rows) {
-    if (row.type !== "custom_design" || row.customerId !== MOCK_CUSTOMER_ID)
+    if (row.type !== "custom_design" || row.customerId !== customerId)
       continue;
     try {
       const config = { ...clone(row.configuration), quantity: row.quantity };

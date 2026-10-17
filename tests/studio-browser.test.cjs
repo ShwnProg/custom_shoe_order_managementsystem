@@ -113,7 +113,7 @@ test(
         25,
       );
       assert.equal(await page.locator(".workspace-option-group").count(), 1);
-      assert.equal(await page.locator(".workspace-bar img").count(), 0);
+      assert.equal(await page.locator(".workspace-toolbar-logo img").count(), 1);
       // A separately instantiated public viewer verifies material independence, texture loading and no camera reset on color changes.
       const actual = await page.evaluate(async () => {
         const { createViewer } = await import("/src/js/studio/viewer.js"),
@@ -547,7 +547,9 @@ test(
         rows[0].config.selections[0].colorOptionId = 99999;
         localStorage.soleform_custom_designs_v1 = JSON.stringify(rows);
       });
-      await page.reload();
+      // Reload restores the current working session. Re-enter from a saved ID
+      // to inspect a record changed independently of that session.
+      await page.goto(base + "/index.php?page=customize&mode=edit&template=white-court&design=old-design");
       await page
         .locator(".workspace-loading[hidden]")
         .waitFor({ state: "attached" });
