@@ -1,0 +1,984 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": 101,
+      "slug": "white-court",
+      "name": "VELTRA Court",
+      "configurationVersion": 2,
+      "enabled": true,
+      "category": "Customizable Low Top",
+      "description": "A low-top court silhouette with stitched panels and a clean cupsole.",
+      "basePriceCentavos": 240000,
+      "model": "assets/models/white-court-v2.glb",
+      "preview": "assets/models/white-court-pair-preview.png",
+      "mapping": "assets/models/component-mapping-v2.json",
+      "attachments": {
+        "version": "court-attachments-v2",
+        "mapping": "assets/models/court-attachments-v2.json",
+        "symbolGeometry": "assets/brand/veltra-symbol-contours.json"
+      },
+      "maxQuantity": 5,
+      "sizes": [
+        {
+          "value": 36,
+          "enabled": true,
+          "footCm": "23.0"
+        },
+        {
+          "value": 37,
+          "enabled": true,
+          "footCm": "23.6"
+        },
+        {
+          "value": 38,
+          "enabled": true,
+          "footCm": "24.3"
+        },
+        {
+          "value": 39,
+          "enabled": true,
+          "footCm": "24.9"
+        },
+        {
+          "value": 40,
+          "enabled": true,
+          "footCm": "25.6"
+        },
+        {
+          "value": 41,
+          "enabled": true,
+          "footCm": "26.3"
+        },
+        {
+          "value": 42,
+          "enabled": true,
+          "footCm": "26.9"
+        },
+        {
+          "value": 43,
+          "enabled": true,
+          "footCm": "27.6"
+        },
+        {
+          "value": 44,
+          "enabled": true,
+          "footCm": "28.2"
+        },
+        {
+          "value": 45,
+          "enabled": false,
+          "footCm": "28.9"
+        }
+      ],
+      "components": [
+        {
+          "id": 1201,
+          "name": "Outer side panel",
+          "mesh": "outer_panel",
+          "sourceMesh": "right_shoe",
+          "islandKeys": [
+            95
+          ],
+          "sourceComponentId": 1101,
+          "view": "outer",
+          "triangles": 3887,
+          "fabric": true,
+          "description": "Outer panel, eyelet facing and baked side stripe change together."
+        },
+        {
+          "id": 1202,
+          "name": "Inner side panel",
+          "mesh": "inner_panel",
+          "sourceMesh": "right_shoe",
+          "islandKeys": [
+            111
+          ],
+          "sourceComponentId": 1101,
+          "view": "inner",
+          "triangles": 3955,
+          "fabric": true,
+          "description": "Inner panel, eyelet facing and baked side stripe change together."
+        },
+        {
+          "id": 1203,
+          "name": "Vamp & tongue",
+          "mesh": "vamp_tongue",
+          "sourceMesh": "right_shoe",
+          "islandKeys": [
+            131
+          ],
+          "sourceComponentId": 1101,
+          "view": "front",
+          "triangles": 964,
+          "fabric": true,
+          "description": "The toe and tongue form one continuous panel and change together."
+        },
+        {
+          "id": 1204,
+          "name": "Heel panel",
+          "mesh": "heel_panel",
+          "sourceMesh": "right_shoe",
+          "islandKeys": [
+            6854
+          ],
+          "sourceComponentId": 1101,
+          "view": "rear",
+          "triangles": 1764,
+          "fabric": true,
+          "description": "The independent rear counter panel."
+        },
+        {
+          "id": 1205,
+          "name": "Footbed",
+          "mesh": "footbed",
+          "sourceMesh": "right_shoe",
+          "islandKeys": [
+            145
+          ],
+          "sourceComponentId": 1101,
+          "view": "top",
+          "triangles": 503,
+          "fabric": false,
+          "description": "The interior footbed surface."
+        },
+        {
+          "id": 1206,
+          "name": "Collar lining",
+          "mesh": "collar_lining",
+          "sourceMesh": "right_shoe",
+          "islandKeys": [
+            7762
+          ],
+          "sourceComponentId": 1101,
+          "view": "top",
+          "triangles": 86,
+          "fabric": false,
+          "description": "The independent inside collar wall."
+        },
+        {
+          "id": 1207,
+          "name": "Laces",
+          "mesh": "laces",
+          "sourceMesh": "upper_details_laces_right",
+          "islandKeys": [
+            967
+          ],
+          "sourceComponentId": 1103,
+          "view": "top",
+          "triangles": 4032,
+          "fabric": false,
+          "description": "The lace geometry changes independently of the panels and eyelets."
+        },
+        {
+          "id": 1208,
+          "name": "Top eyelets",
+          "mesh": "top_eyelets",
+          "sourceMesh": "upper_details_laces_right",
+          "islandKeys": [
+            2380,
+            2588,
+            2808,
+            2188
+          ],
+          "sourceComponentId": 1103,
+          "view": "top",
+          "triangles": 1600,
+          "fabric": false,
+          "description": "The two raised top eyelets. The other holes keep their panel appearance."
+        },
+        {
+          "id": 1209,
+          "name": "Midsole",
+          "mesh": "midsole",
+          "sourceMesh": "right_shoe",
+          "islandKeys": [
+            3,
+            7235
+          ],
+          "sourceComponentId": 1101,
+          "view": "side",
+          "triangles": 3618,
+          "fabric": false,
+          "description": "The rubber sidewall, separate from the outsole and trim."
+        },
+        {
+          "id": 1210,
+          "name": "Outsole",
+          "mesh": "outsole",
+          "sourceMesh": "right_shoe_insole",
+          "islandKeys": null,
+          "sourceComponentId": 1102,
+          "view": "bottom",
+          "triangles": 62436,
+          "fabric": false,
+          "description": "The tread and sole core. Select this part to see the underside."
+        },
+        {
+          "id": 1211,
+          "name": "Sole trim",
+          "mesh": "sole_trim",
+          "sourceMesh": "upper_details_laces_right",
+          "islandKeys": [
+            3214,
+            3674
+          ],
+          "sourceComponentId": 1103,
+          "view": "side",
+          "triangles": 1492,
+          "fabric": false,
+          "description": "The upper and lower piping change together."
+        }
+      ]
+    },
+    {
+      "id": 102,
+      "slug": "veltra-street",
+      "name": "VELTRA Street",
+      "configurationVersion": 2,
+      "enabled": true,
+      "category": "Customizable High Top",
+      "description": "A sculpted high top with layered panels, an ankle strap and a bold sole.",
+      "model": "assets/models/veltra-street-v4.glb",
+      "preview": "assets/models/veltra-street-pair-preview.png?v=street-foot-orientation-v4",
+      "mapping": "assets/models/veltra-street-mapping.json",
+      "maxQuantity": 5,
+      "replaceBaseColor": true,
+      "components": [
+        {
+          "id": 2201,
+          "name": "Upper body",
+          "mesh": "upper",
+          "sourceMeshes": [
+            "corps008"
+          ],
+          "fabric": true,
+          "view": "side",
+          "description": "Side body, toe surface and lower inner rim change together.",
+          "triangles": 1620,
+          "defaultColorOffset": 107,
+          "originalHex": "#c8c8c8",
+          "materialProfile": {
+            "roughness": 0.72,
+            "metalness": 0
+          }
+        },
+        {
+          "id": 2202,
+          "name": "Toe overlay",
+          "mesh": "toe_overlay",
+          "sourceMeshes": [
+            "corps010"
+          ],
+          "fabric": true,
+          "view": "front",
+          "description": "The independent wraparound toe panel.",
+          "triangles": 1832,
+          "defaultColorOffset": 111,
+          "originalHex": "#8b8b8b",
+          "materialProfile": {
+            "roughness": 0.72,
+            "metalness": 0
+          }
+        },
+        {
+          "id": 2203,
+          "name": "Collar panel",
+          "mesh": "collar",
+          "sourceMeshes": [
+            "corps011"
+          ],
+          "fabric": true,
+          "view": "rear",
+          "description": "The high collar and its interior change together.",
+          "triangles": 2816,
+          "defaultColorOffset": 111,
+          "originalHex": "#49455c",
+          "materialProfile": {
+            "roughness": 0.9,
+            "metalness": 0
+          }
+        },
+        {
+          "id": 2204,
+          "name": "Tongue",
+          "mesh": "tongue",
+          "sourceMeshes": [
+            "int004"
+          ],
+          "fabric": true,
+          "view": "top",
+          "description": "The independent padded tongue.",
+          "triangles": 832,
+          "defaultColorOffset": 107,
+          "originalHex": "#49455c",
+          "materialProfile": {
+            "roughness": 0.9,
+            "metalness": 0
+          }
+        },
+        {
+          "id": 2205,
+          "name": "Heel overlay",
+          "mesh": "heel",
+          "sourceMeshes": [
+            "arriere006"
+          ],
+          "fabric": true,
+          "view": "rear",
+          "description": "The rear and side heel reinforcement.",
+          "triangles": 1736,
+          "defaultColorOffset": 111,
+          "originalHex": "#8b8b8b",
+          "materialProfile": {
+            "roughness": 0.72,
+            "metalness": 0
+          }
+        },
+        {
+          "id": 2206,
+          "name": "Ankle strap",
+          "mesh": "ankle_strap",
+          "sourceMeshes": [
+            "arriere008",
+            "corps012"
+          ],
+          "fabric": true,
+          "view": "top",
+          "description": "Both sections of the ankle strap change together.",
+          "triangles": 1432,
+          "defaultColorOffset": 111,
+          "originalHex": "#8b8b8b",
+          "materialProfile": {
+            "roughness": 0.72,
+            "metalness": 0
+          }
+        },
+        {
+          "id": 2207,
+          "name": "Laces",
+          "mesh": "laces",
+          "sourceMeshes": [
+            "Plane004"
+          ],
+          "fabric": false,
+          "view": "top",
+          "description": "The supplied lace geometry.",
+          "triangles": 2600,
+          "defaultColorOffset": 107,
+          "originalHex": "#49455c",
+          "materialProfile": {
+            "roughness": 0.9,
+            "metalness": 0
+          }
+        },
+        {
+          "id": 2208,
+          "name": "Lace bed & facing",
+          "mesh": "lace_facing",
+          "sourceMeshes": [
+            "Cube004"
+          ],
+          "fabric": true,
+          "view": "top",
+          "description": "The broad panel beneath the laces and the eyelet edges change together.",
+          "triangles": 1884,
+          "defaultColorOffset": 111,
+          "originalHex": "#8b8b8b",
+          "materialProfile": {
+            "roughness": 0.72,
+            "metalness": 0
+          }
+        },
+        {
+          "id": 2209,
+          "name": "Sole",
+          "mesh": "sole",
+          "sourceMeshes": [
+            "bas002"
+          ],
+          "fabric": false,
+          "view": "bottom",
+          "description": "The sidewall and outsole are one continuous mesh and change together.",
+          "triangles": 2484,
+          "defaultColorOffset": 107,
+          "originalHex": "#c8c8c8",
+          "materialProfile": {
+            "roughness": 0.82,
+            "metalness": 0
+          }
+        },
+        {
+          "id": 2210,
+          "name": "Strap hardware",
+          "mesh": "hardware",
+          "sourceMeshes": [
+            "int005",
+            "Circle002",
+            "Cube007",
+            "Plane005"
+          ],
+          "fabric": false,
+          "view": "top",
+          "description": "The buckle, loop and small fastening details.",
+          "triangles": 268,
+          "defaultColorOffset": 102,
+          "originalHex": "#ffffff",
+          "materialProfile": {
+            "roughness": 0.42,
+            "metalness": 0.35
+          }
+        },
+        {
+          "id": 2211,
+          "name": "Side accents",
+          "mesh": "side_accents",
+          "sourceMeshes": [
+            "yb002"
+          ],
+          "fabric": false,
+          "view": "side",
+          "description": "The larger accents fitted within the side panels change together on both shoes.",
+          "triangles": 2008,
+          "defaultColorOffset": 102,
+          "originalHex": "#ffffff",
+          "materialProfile": {
+            "roughness": 0.72,
+            "metalness": 0
+          }
+        },
+        {
+          "id": 2212,
+          "name": "Heel badge",
+          "mesh": "heel_badge",
+          "sourceMeshes": [
+            "DB002"
+          ],
+          "fabric": false,
+          "view": "rear",
+          "description": "The supplied raised heel detail; no additional logos are offered.",
+          "triangles": 340,
+          "defaultColorOffset": 102,
+          "originalHex": "#ffffff",
+          "materialProfile": {
+            "roughness": 0.72,
+            "metalness": 0
+          }
+        }
+      ],
+      "basePriceCentavos": 240000,
+      "provisionalPrice": true,
+      "sizes": [
+        {
+          "value": 36,
+          "enabled": true,
+          "footCm": "23.0"
+        },
+        {
+          "value": 37,
+          "enabled": true,
+          "footCm": "23.6"
+        },
+        {
+          "value": 38,
+          "enabled": true,
+          "footCm": "24.3"
+        },
+        {
+          "value": 39,
+          "enabled": true,
+          "footCm": "24.9"
+        },
+        {
+          "value": 40,
+          "enabled": true,
+          "footCm": "25.6"
+        },
+        {
+          "value": 41,
+          "enabled": true,
+          "footCm": "26.3"
+        },
+        {
+          "value": 42,
+          "enabled": true,
+          "footCm": "26.9"
+        },
+        {
+          "value": 43,
+          "enabled": true,
+          "footCm": "27.6"
+        },
+        {
+          "value": 44,
+          "enabled": true,
+          "footCm": "28.2"
+        },
+        {
+          "value": 45,
+          "enabled": false,
+          "footCm": "28.9"
+        }
+      ],
+      "presentationVersion": "street-panel-accent-v7",
+      "presentation": {
+        "pair": {
+          "gapRatio": 0.14,
+          "staggerRatio": 0.045,
+          "toeOut": 0
+        },
+        "defaultView": [
+          -1.35,
+          1.2,
+          2.8
+        ],
+        "views": {
+          "front": [
+            -0.12,
+            0.7,
+            2.8
+          ],
+          "side": [
+            1.2,
+            1.05,
+            2
+          ],
+          "outer": [
+            -1.05,
+            1.1,
+            2.4
+          ],
+          "inner": [
+            1.2,
+            1.05,
+            2
+          ],
+          "rear": [
+            0.35,
+            0.85,
+            -2.8
+          ],
+          "top": [
+            0,
+            1,
+            0.04
+          ],
+          "bottom": [
+            0,
+            -1,
+            0.04
+          ]
+        },
+        "focusVisibleParts": true,
+        "fieldOfView": 24,
+        "canonicalPreviews": true,
+        "framing": {
+          "editorFill": 0.86,
+          "previewFill": 0.82,
+          "cardFill": 0.79
+        }
+      },
+      "surface": {
+        "projection": "triplanar",
+        "patternDensity": {
+          "pinstripe": 12,
+          "microcheck": 24
+        },
+        "patternOpacity": {
+          "pinstripe": 0.68,
+          "microcheck": 0.18
+        },
+        "detailRepeat": {
+          "woven": 8,
+          "grain": 4
+        },
+        "detailStrength": {
+          "woven": 0.4,
+          "grain": 0.35
+        },
+        "finishRoughness": {
+          "woven": 0.94,
+          "grain": 0.76
+        }
+      },
+      "handedness": {
+        "sourceFoot": "right",
+        "preparationReflections": 0,
+        "oppositeFoot": "runtime X reflection",
+        "basis": "Medial sole arch on +X and heel-to-forefoot curvature agree with the normalized Court source; decorative marks are not used as anatomical evidence."
+      }
+    }
+  ],
+  "colors": [
+    {
+      "id": 2101,
+      "name": "Cloud White",
+      "hex": "#ffffff",
+      "enabled": true
+    },
+    {
+      "id": 2107,
+      "name": "Ivory",
+      "hex": "#f1ede2",
+      "enabled": true
+    },
+    {
+      "id": 2108,
+      "name": "Cream",
+      "hex": "#e9dfc6",
+      "enabled": true
+    },
+    {
+      "id": 2109,
+      "name": "Sand",
+      "hex": "#cdbb9e",
+      "enabled": true
+    },
+    {
+      "id": 2103,
+      "name": "Warm Stone",
+      "hex": "#ad9c85",
+      "enabled": true
+    },
+    {
+      "id": 2110,
+      "name": "Taupe",
+      "hex": "#92877b",
+      "enabled": true
+    },
+    {
+      "id": 2111,
+      "name": "Light Gray",
+      "hex": "#c9c9c6",
+      "enabled": true
+    },
+    {
+      "id": 2112,
+      "name": "Charcoal",
+      "hex": "#515252",
+      "enabled": true
+    },
+    {
+      "id": 2102,
+      "name": "Ink Black",
+      "hex": "#292a2b",
+      "enabled": true
+    },
+    {
+      "id": 2113,
+      "name": "Blush",
+      "hex": "#d9b3b6",
+      "enabled": true
+    },
+    {
+      "id": 2114,
+      "name": "Pink",
+      "hex": "#e681a1",
+      "enabled": true
+    },
+    {
+      "id": 2115,
+      "name": "Red",
+      "hex": "#b92b35",
+      "enabled": true
+    },
+    {
+      "id": 2106,
+      "name": "Oxblood",
+      "hex": "#793b3c",
+      "enabled": true
+    },
+    {
+      "id": 2116,
+      "name": "Orange",
+      "hex": "#ce623b",
+      "enabled": true
+    },
+    {
+      "id": 2117,
+      "name": "Mustard",
+      "hex": "#b88e35",
+      "enabled": true
+    },
+    {
+      "id": 2118,
+      "name": "Yellow",
+      "hex": "#e1bd49",
+      "enabled": true
+    },
+    {
+      "id": 2119,
+      "name": "Sage",
+      "hex": "#a7b3a2",
+      "enabled": true
+    },
+    {
+      "id": 2120,
+      "name": "Olive",
+      "hex": "#767c4d",
+      "enabled": true
+    },
+    {
+      "id": 2104,
+      "name": "Forest",
+      "hex": "#435b4d",
+      "enabled": true
+    },
+    {
+      "id": 2121,
+      "name": "Sky Blue",
+      "hex": "#a7c6d7",
+      "enabled": true
+    },
+    {
+      "id": 2122,
+      "name": "Royal Blue",
+      "hex": "#3659a0",
+      "enabled": true
+    },
+    {
+      "id": 2105,
+      "name": "Deep Navy",
+      "hex": "#34465f",
+      "enabled": true
+    },
+    {
+      "id": 2123,
+      "name": "Lavender",
+      "hex": "#b5a4cc",
+      "enabled": true
+    },
+    {
+      "id": 2124,
+      "name": "Purple",
+      "hex": "#725683",
+      "enabled": true
+    },
+    {
+      "id": 2125,
+      "name": "Brown",
+      "hex": "#745644",
+      "enabled": true
+    }
+  ],
+  "finishes": [
+    {
+      "id": 2201,
+      "name": "Original",
+      "mode": "original",
+      "enabled": true,
+      "surchargeCentavos": 0
+    },
+    {
+      "id": 2202,
+      "name": "Matte",
+      "mode": "matte",
+      "roughness": 1,
+      "specularLimit": 0,
+      "environmentScale": 0.55,
+      "normalScale": 0.75,
+      "enabled": true,
+      "surchargeCentavos": 0
+    },
+    {
+      "id": 2203,
+      "name": "Canvas weave",
+      "mode": "woven",
+      "normal": "assets/materials/surface-v2/construction-normal.png",
+      "base": "assets/materials/surface-v2/construction-base.png",
+      "detailNormal": "assets/materials/surface-v2/woven-normal-tile.png",
+      "detailColor": "assets/materials/surface-v2/woven-color-tile.png",
+      "roughness": 0.94,
+      "detailRepeat": 64,
+      "detailStrength": 0.72,
+      "specularIntensity": 0.35,
+      "sheen": 0.65,
+      "enabled": true,
+      "surchargeCentavos": 35000
+    },
+    {
+      "id": 2204,
+      "name": "Fine grain",
+      "mode": "grain",
+      "normal": "assets/materials/surface-v2/construction-normal.png",
+      "base": "assets/materials/surface-v2/construction-base.png",
+      "detailNormal": "assets/materials/surface-v2/grain-normal-tile.png",
+      "detailColor": "assets/materials/surface-v2/grain-color-tile.png",
+      "roughness": 0.48,
+      "detailRepeat": 6,
+      "detailStrength": 0.55,
+      "specularIntensity": 0.85,
+      "sheen": 0,
+      "enabled": true,
+      "surchargeCentavos": 50000
+    }
+  ],
+  "patterns": [
+    {
+      "id": 2401,
+      "name": "Solid",
+      "key": "solid",
+      "enabled": true,
+      "surchargeCentavos": 0
+    },
+    {
+      "id": 2402,
+      "name": "Pinstripe",
+      "key": "pinstripe",
+      "density": 88,
+      "enabled": true,
+      "surchargeCentavos": 20000
+    },
+    {
+      "id": 2403,
+      "name": "Microcheck",
+      "key": "microcheck",
+      "density": 144,
+      "enabled": true,
+      "surchargeCentavos": 25000
+    }
+  ],
+  "accessoryOptions": [
+    {
+      "id": 3100,
+      "sectionId": 1301,
+      "kind": "logo",
+      "key": "original",
+      "name": "Original Tongue",
+      "surchargeCentavos": 0,
+      "templateId": 101,
+      "enabled": true,
+      "assetVersion": "court-attachments-v2"
+    },
+    {
+      "id": 3101,
+      "sectionId": 1301,
+      "kind": "logo",
+      "key": "icon",
+      "name": "VELTRA Icon",
+      "asset": "assets/brand/veltra-symbol.png",
+      "surchargeCentavos": 0,
+      "templateId": 101,
+      "enabled": true,
+      "assetVersion": "court-attachments-v2"
+    },
+    {
+      "id": 3102,
+      "sectionId": 1301,
+      "kind": "logo",
+      "key": "full",
+      "name": "VELTRA Full Logo",
+      "asset": "assets/brand/veltra-logo.png",
+      "surchargeCentavos": 0,
+      "templateId": 101,
+      "enabled": true,
+      "assetVersion": "court-attachments-v2"
+    },
+    {
+      "id": 3201,
+      "sectionId": 1301,
+      "kind": "label",
+      "key": "black",
+      "name": "Black",
+      "surchargeCentavos": 0,
+      "templateId": 101,
+      "enabled": true,
+      "assetVersion": "court-attachments-v2"
+    },
+    {
+      "id": 3202,
+      "sectionId": 1301,
+      "kind": "label",
+      "key": "white",
+      "name": "White",
+      "surchargeCentavos": 0,
+      "templateId": 101,
+      "enabled": true,
+      "assetVersion": "court-attachments-v2"
+    },
+    {
+      "id": 3300,
+      "sectionId": 1302,
+      "kind": "charm",
+      "key": "none",
+      "name": "No Charm",
+      "surchargeCentavos": 0,
+      "templateId": 101,
+      "enabled": true,
+      "assetVersion": "court-attachments-v2"
+    },
+    {
+      "id": 3301,
+      "sectionId": 1302,
+      "kind": "charm",
+      "key": "icon",
+      "name": "VELTRA Icon",
+      "surchargeCentavos": 25000,
+      "templateId": 101,
+      "enabled": true,
+      "assetVersion": "court-attachments-v2"
+    },
+    {
+      "id": 3302,
+      "sectionId": 1302,
+      "kind": "charm",
+      "key": "bar",
+      "name": "Lace Bar (lace-mounted)",
+      "surchargeCentavos": 20000,
+      "templateId": 101,
+      "enabled": true,
+      "assetVersion": "court-attachments-v2"
+    },
+    {
+      "id": 3303,
+      "sectionId": 1302,
+      "kind": "charm",
+      "key": "loop",
+      "name": "Loop",
+      "surchargeCentavos": 15000,
+      "templateId": 101,
+      "enabled": true,
+      "assetVersion": "court-attachments-v2"
+    },
+    {
+      "id": 3401,
+      "sectionId": 1302,
+      "kind": "metal",
+      "key": "silver",
+      "name": "Brushed Silver",
+      "color": "#b9bdc1",
+      "metalness": 0.85,
+      "roughness": 0.43,
+      "surchargeCentavos": 0,
+      "templateId": 101,
+      "enabled": true,
+      "assetVersion": "court-attachments-v2"
+    },
+    {
+      "id": 3402,
+      "sectionId": 1302,
+      "kind": "metal",
+      "key": "black",
+      "name": "Matte Black",
+      "color": "#222326",
+      "metalness": 0.12,
+      "roughness": 0.78,
+      "surchargeCentavos": 0,
+      "templateId": 101,
+      "enabled": true,
+      "assetVersion": "court-attachments-v2"
+    }
+  ],
+  "legacyOptions": [
+    {
+      "id": 1201902,
+      "componentId": 1201,
+      "kind": "finish",
+      "finishId": 2202,
+      "label": "Legacy matte upgrade",
+      "surchargeCentavos": 50000,
+      "enabled": true,
+      "legacyOnly": true
+    }
+  ]
+}

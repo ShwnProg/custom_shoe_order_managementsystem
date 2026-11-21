@@ -1,0 +1,46 @@
+const fs=require('node:fs/promises'),path=require('node:path');
+const {startPhpServer}=require('./php-server.cjs');
+const {chromium}=require(path.join(process.env.TEMP,'soleform-dom-check/node_modules/playwright'));
+const output='artifacts/street-accent-removal';
+(async()=>{
+ const server=await startPhpServer();let browser;
+ try{
+  await fs.mkdir(output,{recursive:true});browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']});
+  const page=await browser.newPage({viewport:{width:1200,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.emulateMedia({reducedMotion:'reduce'});await page.goto(server.url+'/index.php?page=templates');
+  const result=await page.evaluate(async()=>{
+   const {getTemplate,asset}=await import('/src/js/studio/data.js'),{defaultDesign,selectOption}=await import('/src/js/studio/state.js'),{applyColorTheme}=await import('/src/js/studio/themes.js'),{createViewer}=await import('/src/js/studio/viewer.js');
+   document.body.replaceChildren();const host=document.createElement('div');host.style.cssText='width:800px;height:600px';document.body.append(host);
+   const template=getTemplate(102),shots=[],checks=[];
+   let contrast=applyColorTheme(defaultDesign(102),'original');
+   for(const id of [2201,2205])contrast=selectOption(contrast,id,'color',id*1000+115);
+   const highlighted=selectOption(defaultDesign(102),2211,'color',2211115);
+   for(const stage of ['before','after']){
+    // Extra inspection angles exist only in this review tool, not the editor.
+    const t={...template,model:asset('assets/models/veltra-street-'+(stage==='before'?'v2':'v3')+'.glb'),
+     presentation:{...template.presentation,views:{...template.presentation.views,'heel-outer':[-1.8,1.2,-2.5],'heel-inner':[1.8,1.2,-2.5]}}};
+    const v=await createViewer(host,t);
+    for(const [design,config]of [['contrast',contrast],['default',defaultDesign(102)],['larger-accent-edited',highlighted]]){
+     await v.apply(config);const parts=v.inspect();checks.push({stage,design,parts:parts.map(p=>({id:p.componentId,color:p.color,feet:p.feet.map(f=>({foot:f.foot,color:f.color}))}))});
+     for(const view of ['default','outer','inner','rear','heel-outer','heel-inner','top']){
+      v.preset(view);shots.push({stage,design,view,image:v.capture({view:'current',width:800,height:600,format:'image/png'})});
+     }
+    }
+    v.dispose();host.replaceChildren();
+   }
+   return {shots,checks};
+  });
+  for(const s of result.shots)await fs.writeFile(`${output}/${s.stage}-${s.design}-${s.view}.png`,Buffer.from(s.image.split(',')[1],'base64'));
+  const sorted=[];for(const design of ['contrast','default','larger-accent-edited'])for(const view of ['default','outer','inner','rear','heel-outer','heel-inner','top'])for(const stage of ['before','after'])sorted.push(result.shots.find(s=>s.design===design&&s.view===view&&s.stage===stage));
+  await page.setViewportSize({width:1200,height:900});await page.setContent('<!doctype html><html><body></body></html>');
+  await page.evaluate(async shots=>{
+   document.body.style.cssText='margin:0;background:white;color:#191919;font:14px Arial';const h=document.createElement('h1');h.textContent='VELTRA Street — lower accent removal';h.style.cssText='font-size:22px;margin:24px';document.body.append(h);
+   const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(2,600px)';document.body.append(grid);
+   for(const s of shots){const cell=document.createElement('section');cell.style.cssText='border:1px solid #ddd;padding:12px';const label=document.createElement('p');label.textContent=s.stage.toUpperCase()+' / '+s.design+' / '+s.view;const img=document.createElement('img');img.src=s.image;img.style.width='100%';await img.decode();cell.append(label,img);grid.append(cell)}
+  },sorted);
+  await page.screenshot({path:output+'/all-views.png',fullPage:true});
+  await page.evaluate(()=>{const cells=[...document.querySelectorAll('section')];for(const [i,c]of cells.entries())if(![8,9,10,11].includes(i))c.remove()});
+  await page.screenshot({path:output+'/before-after.png',fullPage:true});
+  await fs.writeFile(output+'/verification.json',JSON.stringify({errors,checks:result.checks},null,2));console.log(JSON.stringify({output,errors,renders:result.shots.length}));
+ }finally{await browser?.close();await server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

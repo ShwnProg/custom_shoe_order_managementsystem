@@ -1,0 +1,35 @@
+{
+  "rows": [
+    {
+      "id": 101,
+      "slug": "white-court",
+      "visibility": {
+        "right": {
+          "pixels": 5870,
+          "visibleFraction": 1
+        },
+        "left": {
+          "pixels": 3236,
+          "visibleFraction": 0.9029017857142857
+        }
+      },
+      "canonicalEqual": true
+    },
+    {
+      "id": 102,
+      "slug": "veltra-street",
+      "visibility": {
+        "right": {
+          "pixels": 4258,
+          "visibleFraction": 1
+        },
+        "left": {
+          "pixels": 3900,
+          "visibleFraction": 0.9447674418604651
+        }
+      },
+      "canonicalEqual": true
+    }
+  ],
+  "errors": []
+}

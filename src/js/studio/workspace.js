@@ -1,7 +1,9 @@
 import { resolvePatternTone, patternSample, toneModes } from "./appearance.js";
 import {
   template,
+  visibleComponents,
   options,
+  optionColorHex,
   colors,
   finishes,
   patterns,
@@ -20,6 +22,7 @@ import { priceDesign, peso } from "./pricing.js";
 import * as repo from "./repository.js";
 import { enterWorkspace } from "./session.js";
 import { createViewer } from "./viewer.js";
+import { themesFor, themeSwatches, applyColorTheme, restoreThemeColors } from "./themes.js";
 import {
   accessorySections,
   accessoryFields,
@@ -40,7 +43,8 @@ export async function mountWorkspace(
   { url, guide, confirmChange, badges },
 ) {
   document.body.classList.add("studio-workspace");
-  const sections = [...template.components, ...accessorySections];
+  const session = await enterWorkspace(location.href);
+  const sections = [...visibleComponents(template), ...(template.attachments ? accessorySections : [])];
   let config = defaultDesign(),
     savedId = null,
     baseline = JSON.stringify(config),
@@ -53,8 +57,8 @@ export async function mountWorkspace(
     materialError = false,
     viewerUnavailable = false,
     lastGoodConfig = null,
-    lastFailedConfig = null;
-  const session = await enterWorkspace(location.href);
+    lastFailedConfig = null,
+    refinementDismissed = false;
   history.replaceState(null, "", session.href);
   config = clone(session.config);
   savedId = session.savedId;
@@ -64,7 +68,8 @@ export async function mountWorkspace(
     if (!migration.needsConfirmation) {
       try {
         const previousBaseline = JSON.parse(baseline);
-        baseline = JSON.stringify(migrateDesign(previousBaseline).config);
+        const baselineMigration = migrateDesign(previousBaseline);
+        if (!baselineMigration.needsConfirmation) baseline = JSON.stringify(baselineMigration.config);
       } catch {
         /* Keep an older draft baseline intact if it cannot be normalized. */
       }
@@ -225,7 +230,57 @@ export async function mountWorkspace(
     partList.append(b);
   }
   partPicker.append(partList);
+  let themeUndo = null;
+  const themeMenu = el("details", undefined, "workspace-theme-menu");
+  const themeSummary = el("summary", "Color Themes");
+  const themeChoices = el("div", undefined, "workspace-theme-choices");
+  themeChoices.append(el("p", "Changes all part colors. Keeps materials, patterns and size. Edit any part afterward."));
+  const themeButtons = [];
+  async function useTheme(id, label) {
+    if (busy || pending || materialError || !viewer) return;
+    const before = clone(config);
+    config = applyColorTheme(config, id);
+    await changed();
+    themeUndo = before;
+    undoTheme.disabled = false;
+    themeFeedback.textContent = label + " applied.";
+  }
+  for (const theme of themesFor(template.id)) {
+    const b = button("", () => useTheme(theme.id, theme.name), "workspace-theme-choice");
+    b.dataset.themeId = theme.id;
+    const swatches = el("span", undefined, "workspace-theme-swatches");
+    swatches.setAttribute("aria-hidden", "true");
+    for (const color of themeSwatches(theme)) {
+      const swatch = el("span");
+      swatch.style.backgroundColor = color.hex;
+      swatch.title = color.name;
+      swatches.append(swatch);
+    }
+    b.append(swatches, el("span", "Apply " + theme.name));
+    themeButtons.push(b);
+    themeChoices.append(b);
+  }
+  const originalTheme = button("Restore Original colors", () => useTheme("original", "Original colors"), "workspace-theme-choice");
+  originalTheme.title = "Restore the supplied model's factory colors on every part. Materials and patterns stay as selected.";
+  const themeFeedback = el("span", "", "workspace-theme-feedback");
+  themeFeedback.setAttribute("role", "status");
+  const undoTheme = button("Undo theme", async () => {
+    if (!themeUndo || busy || pending || materialError) return;
+    config = restoreThemeColors(config, themeUndo);
+    await changed();
+    themeUndo = null;
+    undoTheme.disabled = true;
+    themeFeedback.textContent = "Previous colors restored. Materials and patterns kept.";
+  });
+  undoTheme.disabled = true;
+  themeButtons.push(originalTheme);
+  themeChoices.append(originalTheme, undoTheme, themeFeedback);
+  themeMenu.append(themeSummary, themeChoices);
+  themeMenu.addEventListener("toggle", () => { if (themeMenu.open) partPicker.open = false; });
+  partPicker.addEventListener("toggle", () => { if (partPicker.open) themeMenu.open = false; });
   nav.append(prev, partTitle, next);
+  const partHelp = el("p", "", "workspace-part-help");
+  partHelp.hidden = true;
   const tabs = el("div", undefined, "workspace-tabs");
   tabs.setAttribute("role", "tablist");
   tabs.setAttribute("aria-label", "Customization category");
@@ -259,11 +314,14 @@ export async function mountWorkspace(
       () =>
         confirmChange(
           "Reset design?",
-          "Start again with the original white appearance. Your saved copy will be kept.",
+          "Restore this template's starting design. Your saved copy will be kept.",
           "Reset design",
           () =>
             run(async () => {
               config = defaultDesign();
+              themeUndo = null;
+              undoTheme.disabled = true;
+              themeFeedback.textContent = "";
               pending = null;
               active = 0;
               category = "color";
@@ -273,6 +331,21 @@ export async function mountWorkspace(
       "text-button",
     ),
   );
+  if (template.id === 102) menuPanel.append(button("Restore Original appearance", () =>
+    confirmChange("Restore Original appearance?",
+      "Restore the supplied model's colors, Original materials and solid patterns on all parts. Size and quantity stay as selected.",
+      "Restore Original", () => run(async () => {
+        if (busy || pending || materialError || !viewer) return;
+        config = applyColorTheme(config, "original");
+        for (const row of config.selections.filter(s => visibleComponents(template).some(c => c.id === s.componentId))) {
+          row.finishOptionId = row.componentId * 1000 + 201;
+          row.patternOptionId = row.componentId * 1000 + 301;
+          row.patternToneMode = "auto";
+        }
+        themeUndo = null;
+        themeFeedback.textContent = "";
+        await changed();
+      })), "text-button"));
   function menuItems() {
     return [...menuPanel.querySelectorAll("button")].filter(b => !b.disabled && b.getClientRects().length);
   }
@@ -310,10 +383,11 @@ export async function mountWorkspace(
   });
   moreMenu.append(moreTrigger, menuPanel);
   footer.append(partPicker);
+  if (themesFor(template.id).length) footer.append(themeMenu);
   meta.append(breakdown);
   actions.prepend(status);
   actions.append(moreMenu);
-  tray.append(nav, tabs, choices, footer);
+  tray.append(nav, partHelp, tabs, choices, footer);
   editor.append(toolbarRegion, notice, error, stage, tray);
   const review = el("section", undefined, "workspace-review");
   review.id = "studio-review";
@@ -385,13 +459,13 @@ export async function mountWorkspace(
     nameInput,
     el(
       "p",
-      "Saved in this browser for the sample customer. You can choose a size later.",
+      document.body.dataset.studioCsrf ? "Saved to your account. You can choose a size later." : "Saved in this browser. You can choose a size later.",
       "studio-privacy",
     ),
     saveError,
     saveActions,
   );
-  const dirty = () => JSON.stringify(config) !== baseline;
+  const dirty = () => !pending && JSON.stringify(config) !== baseline;
   async function persist() {
     if (pending) return;
     await repo.persistWorkspace({
@@ -419,7 +493,9 @@ export async function mountWorkspace(
       notice.append(
         el(
           "span",
-          pending.kind === "appearance"
+          pending.kind === "upper-layout"
+            ? "The upper now has separate side panels and toe box controls. Their selections are carried over; the upper rim now follows the collar and eyelet backing follows the lace facing. Review the update before saving. Upper upgrades are charged once. Your saved copy is kept."
+            : pending.kind === "appearance"
             ? "This design has updated surface rendering and contrast settings. Review the update before saving. Its saved copy is kept."
             : "This saved design uses the original three-part model. Update it to edit 11 individual parts. Its saved copy stays unchanged until you save.",
         ),
@@ -439,6 +515,10 @@ export async function mountWorkspace(
               " The shoe shows available choices; replace unavailable selections before saving.",
           ),
         );
+      } else if (!refinementDismissed && config.selections.some(s => template.components.some(c => c.id === s.componentId && c.retired))) {
+        notice.hidden = false;
+        notice.append(el("span", "Street now has a cleaner design without the strap, buckle or heel badge. Your remaining choices are kept; the current estimate excludes removed details."),
+          button("Dismiss", () => { refinementDismissed = true; updateNotice(); }));
       }
     }
   }
@@ -454,10 +534,14 @@ export async function mountWorkspace(
     );
   }
   function renderTray() {
+    for (const b of themeButtons) b.disabled = !viewer || !!pending || busy || materialError;
+    undoTheme.disabled = !themeUndo || !viewer || !!pending || busy || materialError;
     const c = sections[active],
       row = config.selections?.find((s) => s.componentId === c.id);
     count.textContent = active + 1 + " / " + sections.length;
     title.textContent = c.name;
+    partHelp.hidden = !template.presentation?.focusVisibleParts;
+    partHelp.textContent = (c.showDescription || c.sourceMeshes?.length > 1 || /\b(together|continuous)\b/.test(c.description || "")) ? c.description : "";
     name.replaceChildren(document.createTextNode(template.name), entryIndicator);
     entryIndicator.textContent = savedId ? "Editing saved design" : "New design";
     saveAsNew.hidden = !savedId;
@@ -562,14 +646,21 @@ export async function mountWorkspace(
         );
       b.dataset.optionId = o.id;
       b.dataset.kind = kind;
+      let optionPrice = o.surchargeCentavos ? "+" + peso(o.surchargeCentavos) : "Included";
+      if (c.pricingGroup && config.upperLayoutVersion === 2 && kind !== "color") {
+        try {
+          const delta = priceDesign(selectOption(config,c.id,kind,o.id)).unitCentavos - priceDesign(config).unitCentavos;
+          optionPrice = selected ? "Selected" : delta === 0 ? "Included in upper" : (delta > 0 ? "+" : "−") + peso(Math.abs(delta)) + " / pair";
+        } catch { /* Invalid older choices remain visible for explicit replacement. */ }
+      }
       b.setAttribute(
         "aria-label",
-        label + (o.surchargeCentavos ? " +" + peso(o.surchargeCentavos) : ""),
+        c.pricingGroup && config.upperLayoutVersion === 2 && kind !== "color" ? label + " · " + optionPrice : label + (o.surchargeCentavos ? " +" + peso(o.surchargeCentavos) : ""),
       );
       b.title = b.getAttribute("aria-label");
       b.setAttribute("aria-pressed", String(selected));
       if (kind === "color") {
-        const hex = colors.find((x) => x.id === o.colorId).hex;
+        const hex = o.hex || colors.find((x) => x.id === o.colorId).hex;
         b.style.setProperty("--swatch", hex);
         const rgb = hex.match(/[a-f0-9]{2}/gi).map((v) => parseInt(v, 16));
         b.style.color =
@@ -629,7 +720,7 @@ export async function mountWorkspace(
         if (kind === "pattern")
           thumb.src = patternSample(
             patterns.find((p) => p.id === o.patternId).key,
-            selectedColor.hex,
+            optionColorHex(row.colorOptionId),
             row.patternToneMode,
           );
         else
@@ -643,7 +734,7 @@ export async function mountWorkspace(
         b.append(
           el(
             "small",
-            o.surchargeCentavos ? "+" + peso(o.surchargeCentavos) : "Included",
+            optionPrice,
           ),
         );
       }
@@ -654,11 +745,7 @@ export async function mountWorkspace(
       const toneGroup = el("div", undefined, "workspace-pattern-tones");
       toneGroup.setAttribute("role", "group");
       toneGroup.setAttribute("aria-label", "Pattern tone");
-      const hex =
-        colors.find(
-          (c) =>
-            c.id === options.find((o) => o.id === row.colorOptionId)?.colorId,
-        )?.hex || "#ffffff";
+      const hex = optionColorHex(row.colorOptionId);
       for (const mode of toneModes) {
         const b = button(
           mode[0].toUpperCase() + mode.slice(1),
@@ -853,7 +940,7 @@ export async function mountWorkspace(
     }
     status.textContent = busy
       ? "Updating your pair..."
-      : dirty()
+      : pending ? "Review update" : dirty()
         ? "Unsaved changes"
         : savedId
           ? "Saved"
@@ -906,11 +993,16 @@ export async function mountWorkspace(
     }
     if (persistChange && current === applyNumber) await persist();
   }
-  function changePart(i) {
+  function changePart(i, fromPointer = false) {
+    if (i < 0 || i >= sections.length) return;
+    if (template.presentation?.focusVisibleParts && i === active) {
+      viewer?.focusPart(sections[i].id, {fromPointer});
+      return;
+    }
     active = i;
     category = "color";
     renderTray();
-    viewer?.focusPart(sections[i].id);
+    viewer?.focusPart(sections[i].id, { fromPointer });
   }
   async function loadViewer() {
     viewerUnavailable = false;
@@ -922,7 +1014,7 @@ export async function mountWorkspace(
     try {
       viewer = await createViewer(canvas, template, {
         onPartSelect: (id) =>
-          changePart(sections.findIndex((c) => c.id === id)),
+          changePart(sections.findIndex((c) => c.id === id), true),
         onAutoChange: (value) => (auto.checked = value),
         onError: (message) => {
           viewerUnavailable = true;
@@ -1062,6 +1154,13 @@ export async function mountWorkspace(
           confirmation.setAttribute("role", "status");
           const cartLink = el("a", "View Cart", "studio-primary");
           cartLink.href = url("cart");
+          // The cart already holds a complete snapshot. Keep the working draft
+          // for later, and allow this explicit next step without a leave prompt.
+          cartLink.addEventListener("click", event => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            navigateAway(cartLink.href);
+          });
           confirmation.append(
             el("p", "Your custom pair was added to the cart."),
             cartLink,
@@ -1095,13 +1194,13 @@ export async function mountWorkspace(
       }),
       el(
         "p",
-        "Prototype appearances and prices. Custom orders require business review; no payment is collected.",
+        "VELTRA will review your design and send a quote before payment.",
         "studio-privacy",
       ),
     );
     const selected = el("details", undefined, "workspace-selection-summary");
     selected.append(el("summary", "All selected parts"));
-    for (const c of template.components) {
+    for (const c of visibleComponents(template)) {
       const s = config.selections.find((s) => s.componentId === c.id);
       selected.append(
         el(
@@ -1201,6 +1300,7 @@ export async function mountWorkspace(
   });
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
+      if (themeMenu.open) { e.preventDefault(); themeMenu.open = false; themeSummary.focus(); }
     if (!menuPanel.hidden) { e.preventDefault(); setMore(false, true); }
     if (breakdown.open) { breakdown.open = false; breakdown.querySelector("summary").focus(); }
   });

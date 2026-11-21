@@ -9,14 +9,19 @@ class Db
     public function __construct()
     {
         try {
-            $this->conn = $pdo = new PDO("mysql:host=$this->host;
-                                            dbname=$this->database",
-                                            $this->username,
-                                            $this->password);
+            $host = getenv("DB_HOST") ?: $this->host;
+            $database = getenv("DB_NAME") ?: $this->database;
+            $username = getenv("DB_USER") ?: $this->username;
+            $password = getenv("DB_PASSWORD");
+            $port = (int) (getenv("DB_PORT") ?: 3306);
+            $this->conn = $pdo = new PDO("mysql:host=$host;port=$port;
+                                            dbname=$database;charset=utf8mb4",
+                                            $username,
+                                            $password === false ? $this->password : $password);
             $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
         } catch (PDOException $e) {
-            echo "Connection failed: " . $e->getMessage();
+            error_log("Database connection failed: " . $e->getMessage());
         }
     }
 }

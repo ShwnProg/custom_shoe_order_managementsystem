@@ -1,0 +1,195 @@
+<?php
+
+if (!defined('SOLEFORM_PUBLIC_ENTRY')) {
+    http_response_code(404);
+    exit;
+}
+require_once __DIR__ . '/../../autoload.php';
+require_once __DIR__ . '/../../config/custom_requests.php';
+require_once __DIR__ . '/../customer/components/page-header.php';
+
+auth_session_start();
+header('Cache-Control: private, no-store');
+$currentUser = $conn ? authenticated_user($conn) : null;
+auth_session_start();
+$owner = $currentUser ? (int) $currentUser['user_id'] : null;
+$requests = $conn ? new CustomDesignRequests($conn) : null;
+$draftKey = is_string($_GET['draft'] ?? null) ? $_GET['draft'] : '';
+$draft = $draftKey !== '' ? request_draft($draftKey) : null;
+$revision = filter_var($_GET['revise'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
+$submitted = filter_var($_GET['submitted'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
+$activePage = 'templates';
+$title = 'Customize Your Pair';
+$additionalStyles = ['src/css/custom-request.css'];
+$flash = request_take_flash();
+$state = 'form';
+$catalog = [];
+$request = null;
+$existing = [];
+$shoe = $draft['design']['shoe'] ?? null;
+$source = $draft['design']['source'] ?? 'catalog';
+$notes = $draft['design']['notes'] ?? '';
+$product = is_string($_GET['product'] ?? null) ? $_GET['product'] : '';
+$studioUrl = $currentUser
+    ? app_url('views/customer/customize.php') . '?mode=new&template=white-court'
+    : storefront_url('customize', ['mode' => 'new', 'template' => 'white-court']);
+
+try {
+    if (!$requests) {
+        throw new RuntimeException('Database unavailable.');
+    }
+    if ($submitted || $revision) {
+        $request = $owner !== null ? $requests->find($submitted ?: $revision, $owner) : null;
+        if (!$request || (!$submitted && $request['status'] !== 'changes_requested')) {
+            http_response_code(404);
+            $state = 'missing';
+        } elseif ($submitted) {
+            $state = 'success';
+        } else {
+            $shoe = json_decode($request['shoe_snapshot'] ?? 'null', true);
+            $source = $request['shoe_source'];
+            $notes = $request['notes'];
+            $existing = $requests->imageKinds($revision);
+            $events = $requests->history($revision);
+        }
+    }
+    if ($state === 'form') {
+        $catalog = $requests->catalog();
+    }
+} catch (Throwable $error) {
+    error_log('Custom request form unavailable: ' . $error->getMessage());
+    http_response_code(503);
+    $state = 'unavailable';
+}
+
+if ($draft && $state === 'form') {
+    if ($owner !== null && $draft['owner'] === null) {
+        $_SESSION['custom_request_draft']['owner'] = $owner;
+    }
+    $existing = array_keys($draft['design']['images']);
+}
+if (!$draft && $draftKey !== '' && $state === 'form') {
+    $flash = ['error' => true, 'message' => 'This draft has expired. You can start a new request here.'];
+}
+$product = $shoe['slug'] ?? $product;
+$products = [];
+foreach ($catalog as $variant) {
+    $products[$variant['slug']][] = $variant;
+}
+$upload = static function (string $kind) use ($existing, $revision, $draft, $draftKey): void {
+    $label = CustomDesignRequests::IMAGES[$kind];
+    $kept = in_array($kind, $existing, true);
+    $url = $kept ? request_image_url($kind, $revision, $draft ? $draftKey : '') : '';
+    ?>
+    <div class="request-upload" data-request-upload data-label="<?= request_escape($label) ?>">
+        <label for="image-<?= $kind ?>"><?= request_escape($label) ?></label>
+        <input type="file" name="<?= $kind ?>" id="image-<?= $kind ?>" accept="image/jpeg,image/png,image/webp" aria-describedby="help-<?= $kind ?>">
+        <small id="help-<?= $kind ?>"><?= $kind === 'reference' ? 'Upload an image that shows the look you want.' : ($kind === 'side' ? 'Photograph the pair from the side.' : 'Photograph the pair from above.') ?> JPG, PNG or WebP, up to 2 MB.</small>
+        <input type="hidden" name="keep_<?= $kind ?>" value="<?= $kept ? '1' : '0' ?>">
+        <figure class="request-upload-preview" <?= $kept ? '' : 'hidden' ?>>
+            <img <?= $kept ? 'src="' . request_escape($url) . '"' : '' ?> alt="<?= request_escape($label) ?>">
+            <figcaption><button type="button" class="request-link" data-replace>Replace</button> <button type="button" class="request-link" data-remove>Remove</button></figcaption>
+        </figure>
+    </div>
+    <?php
+};
+
+ob_start();
+?>
+<main id="main-content" class="inner-page">
+    <?php render_customer_page_header('VELTRA / CUSTOMIZATION', $title, 'Choose a pair and show us the design you have in mind.'); ?>
+    <div class="customer-container request-shell">
+        <?php if ($flash): ?><p class="request-notice" role="<?= $flash['error'] ? 'alert' : 'status' ?>"><?= request_escape($flash['message']) ?></p><?php endif; ?>
+        <?php if ($state === 'success'): ?>
+            <section class="request-panel">
+                <h2>Design request submitted</h2>
+                <p>Your request number is <strong><?= request_number($submitted) ?></strong>.</p>
+                <p><strong><?= request_escape(CustomDesignRequests::STATUSES[$request['status']]) ?></strong></p>
+                <p>You can check for updates and view your quote in My Orders.</p>
+                <a class="request-primary" href="<?= request_escape(request_order_url($submitted)) ?>">View in My Orders</a>
+            </section>
+        <?php elseif ($state === 'missing' || $state === 'unavailable'): ?>
+            <section class="request-panel"><h2><?= $state === 'missing' ? 'Request unavailable' : 'Customization is temporarily unavailable' ?></h2>
+                <a class="request-link" href="<?= request_escape(storefront_url('shop')) ?>">Back to shop</a>
+            </section>
+        <?php else: ?>
+            <?php if ($revision): ?><p class="request-notice"><strong>Changes for <?= request_number($revision) ?></strong><br><?= request_escape($events[0]['message'] ?? '') ?></p><?php endif; ?>
+            <form class="request-panel request-wizard" data-request-wizard data-start="<?= $draft && $owner !== null ? '3' : '1' ?>" action="<?= request_escape(app_url('controllers/custom_request.php')) ?>" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
+                <input type="hidden" name="action" value="<?= $revision ? 'revise' : 'submit' ?>">
+                <input type="hidden" name="submission_key" value="<?= request_escape($draft ? $draftKey : bin2hex(random_bytes(16))) ?>">
+                <?php if ($revision): ?>
+                    <input type="hidden" name="request" value="<?= $revision ?>">
+                    <input type="hidden" name="version" value="<?= (int) $request['version'] ?>">
+                <?php endif; ?>
+                <ol class="request-steps" aria-label="Request progress">
+                    <li data-progress="1">1. Choose shoes</li><li data-progress="2">2. Upload design</li><li data-progress="3">3. Review</li>
+                </ol>
+                <div data-step="1">
+                    <h2 tabindex="-1">Choose your shoes</h2>
+                    <fieldset class="request-choices">
+                        <legend class="sr-only">Shoe source</legend>
+                        <label><input type="radio" name="shoe_source" value="own" <?= $source === 'own' ? 'checked' : '' ?>><span><strong>Use My Own Shoes</strong><small>Send us photos of the pair you want customized.</small></span></label>
+                        <label><input type="radio" name="shoe_source" value="catalog" <?= $source === 'catalog' ? 'checked' : '' ?>><span><strong>Choose a Shoe from VELTRA</strong><small>Select a pair from our collection.</small></span></label>
+                    </fieldset>
+                    <div class="request-fields" data-source="own">
+                        <h3>Photos of Your Shoes</h3>
+                        <div class="request-two-columns"><?php $upload('side'); $upload('top'); ?></div>
+                    </div>
+                    <div class="request-fields" data-source="catalog">
+                        <?php if (!$products): ?><p>No VELTRA sizes are currently available.</p><?php endif; ?>
+                        <div class="request-field" data-product-field hidden>
+                            <label for="request-product">Shoe</label>
+                            <select id="request-product" data-product>
+                                <option value="">Choose a shoe</option>
+                                <?php foreach ($products as $slug => $variants): ?>
+                                    <option value="<?= request_escape($slug) ?>" <?= $product === $slug ? 'selected' : '' ?>><?= request_escape($variants[0]['name']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="request-field">
+                            <label for="request-variant">Color and size</label>
+                            <select id="request-variant" name="variant_id" data-variant>
+                                <option value="">Choose a color and size</option>
+                                <?php foreach ($products as $slug => $variants): ?>
+                                    <optgroup label="<?= request_escape($variants[0]['name']) ?>">
+                                        <?php foreach ($variants as $variant): ?>
+                                            <option value="<?= (int) $variant['id'] ?>" data-product="<?= request_escape($slug) ?>" data-name="<?= request_escape($variant['name']) ?>" data-image="<?= request_escape(app_url($variant['image'] ?: 'images/products/placeholder.svg')) ?>" <?= (int) ($shoe['id'] ?? 0) === (int) $variant['id'] ? 'selected' : '' ?>><?= request_escape($variant['color']) ?> · EU <?= (int) $variant['eu_size'] ?></option>
+                                        <?php endforeach; ?>
+                                    </optgroup>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <figure class="request-preview" data-product-preview hidden><img alt=""><figcaption></figcaption></figure>
+                    </div>
+                </div>
+                <div data-step="2">
+                    <h2 tabindex="-1">Upload your design</h2>
+                    <?php $upload('reference'); ?>
+                    <div class="request-field">
+                        <label for="request-notes">Design notes <small>(optional)</small></label>
+                        <textarea name="notes" id="request-notes" rows="4" maxlength="1500" placeholder="Use the blue pattern on the outer sides and keep the sole white."><?= request_escape($notes) ?></textarea>
+                    </div>
+                </div>
+                <div data-step="3">
+                    <h2 tabindex="-1">Review your request</h2>
+                    <section class="request-review" data-review></section>
+                    <p>VELTRA will review your design and send a quote before you pay.</p>
+                    <?php if ($owner === null): ?><p>You’ll sign in before sending your request.</p><?php endif; ?>
+                </div>
+                <p class="request-error" data-request-error role="alert" hidden></p>
+                <div class="request-actions">
+                    <button type="button" class="request-secondary" data-back hidden>Back</button>
+                    <button type="button" class="request-primary" data-next hidden>Continue</button>
+                    <button type="submit" class="request-primary" data-submit><?= $revision ? 'Submit Revised Design' : 'Submit Design Request' ?></button>
+                </div>
+            </form>
+            <p class="request-alternate">Want to try colors and materials? <a href="<?= request_escape($studioUrl) ?>">Design in 3D</a></p>
+            <script defer src="<?= request_escape(app_url('src/js/custom-request.js')) ?>"></script>
+        <?php endif; ?>
+    </div>
+</main>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/../layouts/' . ($currentUser ? 'customer.php' : 'request.php');
+

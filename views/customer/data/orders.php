@@ -3,7 +3,7 @@
 return [
     [
         'id' => 'SF-1048',
-        'template' => 'Form One Low',
+        'template' => 'Classic Low-Top Sneaker',
         'collection' => 'Low top / Custom edition',
         'customization' => [
             ['label' => 'Upper', 'value' => 'Bone leather'],
@@ -25,7 +25,7 @@ return [
     ],
     [
         'id' => 'SF-1019',
-        'template' => 'Studio High',
+        'template' => 'Classic High-Top Sneaker',
         'collection' => 'High top / Custom edition',
         'customization' => [
             ['label' => 'Upper', 'value' => 'Graphite canvas'],
@@ -47,7 +47,7 @@ return [
     ],
     [
         'id' => 'SF-0994',
-        'template' => 'Ease Slip',
+        'template' => 'Slip-On Sneaker',
         'collection' => 'Slip on / Custom edition',
         'customization' => [
             ['label' => 'Upper', 'value' => 'Sand textile'],

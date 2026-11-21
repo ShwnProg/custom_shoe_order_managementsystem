@@ -9,6 +9,10 @@ export const surfaceAssets = {
   grainNormal: asset("assets/materials/surface-v2/grain-normal-tile.png"),
   grainColor: asset("assets/materials/surface-v2/grain-color-tile.png"),
 };
+// Untextured models keep their own construction. Surface upgrades add only
+// repeatable weave/grain detail, without borrowing Court's stitched atlas.
+const neutralNormal = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1);
+neutralNormal.needsUpdate = true;
 export function prepareSurfaceMaterial(source) {
   const m = new THREE.MeshPhysicalMaterial();
   if (source.isMeshPhysicalMaterial) m.copy(source);
@@ -24,19 +28,30 @@ export function prepareSurfaceMaterial(source) {
     sfRepeat: { value: 64 },
     sfPattern: { value: 0 },
     sfPatternScale: { value: 88 },
+    sfProjection: { value: 0 },
+    sfPatternOpacity: { value: .94 },
     sfInk: { value: new THREE.Color("#202020") },
   };
   m.userData.surfaceUniforms = uniforms;
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 sfUv;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nsfUv=uv;");
+      .replace("#include <common>", "#include <common>\nvarying vec2 sfUv;varying vec3 sfPoint,sfGeometryNormal;attribute vec3 surfacePosition;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nsfUv=uv;sfPoint=surfacePosition;sfGeometryNormal=normal;");
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <common>",
       `#include <common>
-   varying vec2 sfUv;uniform sampler2D sfDetailNormal;uniform sampler2D sfDetailColor;
-   uniform float sfSurface,sfDetailStrength,sfRepeat,sfPattern,sfPatternScale,sfMatte,sfNeutralBase;uniform vec3 sfInk;
+   varying vec2 sfUv;varying vec3 sfPoint,sfGeometryNormal;uniform sampler2D sfDetailNormal;uniform sampler2D sfDetailColor;
+   uniform float sfSurface,sfDetailStrength,sfRepeat,sfPattern,sfPatternScale,sfMatte,sfNeutralBase,sfProjection,sfPatternOpacity;uniform vec3 sfInk;
+   vec3 sfWeights(){vec3 w=pow(abs(normalize(sfGeometryNormal)),vec3(8.));return w/max(dot(w,vec3(1.)),.0001);}
+   vec3 sfSample(sampler2D tex,float repeatScale){
+    if(sfProjection<.5)return texture2D(tex,sfUv*repeatScale).rgb;
+    vec3 w=sfWeights();return texture2D(tex,sfPoint.zy*repeatScale).rgb*w.x+texture2D(tex,sfPoint.xz*repeatScale).rgb*w.y+texture2D(tex,sfPoint.xy*repeatScale).rgb*w.z;
+   }
+   float sfPatternAt(vec2 uv){vec2 p=uv*sfPatternScale;
+    if(sfPattern<1.5){float wave=sin(p.x*6.2831853);float aa=max(fwidth(wave),.005);return smoothstep(.91-aa,.91+aa,wave);}
+    float wave=sin(p.x*3.14159265)*sin(p.y*3.14159265);float aa=max(fwidth(wave),.005);return smoothstep(-aa,aa,wave);
+   }
    float sfRoughDiffuse(vec3 n,vec3 l,vec3 v){
     float nl=clamp(dot(n,l),.001,1.),nv=clamp(dot(n,v),.001,1.);
     float sl=sqrt(max(0.,1.-nl*nl)),sv=sqrt(max(0.,1.-nv*nv));
@@ -48,12 +63,14 @@ export function prepareSurfaceMaterial(source) {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <map_fragment>",
       `${THREE.ShaderChunk.map_fragment.replace("diffuseColor *= sampledDiffuseColor;", "if(sfNeutralBase>.5)sampledDiffuseColor.rgb=vec3(dot(sampledDiffuseColor.rgb,vec3(.2126,.7152,.0722)));\ndiffuseColor *= sampledDiffuseColor;")}
-   if(sfSurface>.5){vec3 detail=texture2D(sfDetailColor,sfUv*sfRepeat).rgb;diffuseColor.rgb*=mix(vec3(1.),detail,.18);}
-   if(sfPattern>.5){float mask=0.;vec2 p=sfUv*sfPatternScale;
-    if(sfPattern<1.5){float wave=sin(p.x*6.2831853);float aa=max(fwidth(wave),.005);mask=1.-smoothstep(.91-aa,.91+aa,wave);mask=1.-mask;}
-    else{float wave=sin(p.x*3.14159265)*sin(p.y*3.14159265);float aa=max(fwidth(wave),.005);mask=smoothstep(-aa,aa,wave);}
+   #ifndef USE_MAP
+   vec4 sampledDiffuseColor=vec4(1.);
+   #endif
+   if(sfSurface>.5){vec3 detail=sfSample(sfDetailColor,sfRepeat);diffuseColor.rgb*=mix(vec3(1.),detail,.18);}
+   if(sfPattern>.5){float mask=sfPatternAt(sfUv);
+    if(sfProjection>.5)mask=dot(vec3(sfPatternAt(sfPoint.zy),sfPatternAt(sfPoint.xz),sfPatternAt(sfPoint.xy)),sfWeights());
     float construction=clamp(.65+.35*dot(sampledDiffuseColor.rgb,vec3(.2126,.7152,.0722)),.65,1.);
-    diffuseColor.rgb=mix(diffuseColor.rgb,sfInk*construction,mask*.94);
+    diffuseColor.rgb=mix(diffuseColor.rgb,sfInk*construction,mask*sfPatternOpacity);
    }`,
     );
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -67,7 +84,7 @@ export function prepareSurfaceMaterial(source) {
       "#include <normal_fragment_maps>",
       THREE.ShaderChunk.normal_fragment_maps.replace(
         "mapN.xy *= normalScale;",
-        `if(sfSurface>.5){vec3 detail=texture2D(sfDetailNormal,sfUv*sfRepeat).xyz*2.-1.;mapN.xy+=detail.xy*sfDetailStrength;mapN=normalize(mapN);}\nmapN.xy *= normalScale;`,
+        `if(sfSurface>.5){vec3 detail=sfSample(sfDetailNormal,sfRepeat)*2.-1.;mapN.xy+=detail.xy*sfDetailStrength;mapN=normalize(mapN);}\nmapN.xy *= normalScale;`,
       ),
     );
   };
@@ -97,8 +114,19 @@ export async function composeSurface({
   pattern,
   color,
   toneMode = "auto",
+  preserveBaseColor = true,
+  toneBaseHex,
+  surfaceSettings,
+  materialProfile,
   texture,
 }) {
+  if (surfaceSettings) {
+    finish = {...finish, roughness:surfaceSettings.finishRoughness?.[finish.mode] ?? finish.roughness,
+      detailRepeat:surfaceSettings.detailRepeat?.[finish.mode] ?? finish.detailRepeat,
+      detailStrength:surfaceSettings.detailStrength?.[finish.mode] ?? finish.detailStrength};
+    pattern = {...pattern, density:surfaceSettings.patternDensity?.[pattern.key] ?? pattern.density,
+      opacity:surfaceSettings.patternOpacity?.[pattern.key] ?? .94};
+  }
   const custom = finish.mode === "woven" || finish.mode === "grain";
   let map = base.map,
     normal = base.normalMap,
@@ -106,8 +134,8 @@ export async function composeSurface({
     detailColor = base.map;
   if (custom) {
     [map, normal, detailNormal, detailColor] = await Promise.all([
-      texture(finish.base, true),
-      texture(finish.normal, false),
+      base.map ? texture(finish.base, true) : null,
+      base.normalMap ? texture(finish.normal, false) : neutralNormal,
       texture(finish.detailNormal, false, true),
       texture(finish.detailColor, true, true),
     ]);
@@ -118,7 +146,10 @@ export async function composeSurface({
     pattern,
     color,
     toneMode,
-    resolvedTone: resolvePatternTone(color.hex, toneMode),
+    preserveBaseColor,
+    physicalProjection: surfaceSettings?.projection === "triplanar",
+    materialProfile: preserveBaseColor === false || finish.mode !== "original" ? materialProfile : null,
+    resolvedTone: resolvePatternTone(toneBaseHex || color.hex, toneMode),
     map,
     normal,
     detailNormal,
@@ -128,7 +159,8 @@ export async function composeSurface({
 }
 export function applySurface(material, s) {
   const { base, finish, pattern, color, custom } = s;
-  material.color.copy(base.color).multiply(new THREE.Color(color.hex));
+  if (s.preserveBaseColor !== false) material.color.copy(base.color).multiply(new THREE.Color(color.hex));
+  else material.color.set(color.hex);
   material.map = s.map;
   material.normalMap = s.normal;
   material.normalScale.copy(base.normalScale);
@@ -143,6 +175,12 @@ export function applySurface(material, s) {
   material.ior = base.ior;
   material.sheen = 0;
   material.clearcoat = 0;
+  // Street's source overlays carry metallic, glossy factory factors. Palette
+  // colors use the physical part's response instead; Original remains exact.
+  if (s.materialProfile) {
+    material.roughness = s.materialProfile.roughness;
+    material.metalness = s.materialProfile.metalness;
+  }
   if (finish.mode === "matte") {
     material.roughness = finish.roughness;
     material.roughnessMap = null;
@@ -173,6 +211,8 @@ export function applySurface(material, s) {
   u.sfPattern.value =
     pattern.key === "solid" ? 0 : pattern.key === "pinstripe" ? 1 : 2;
   u.sfPatternScale.value = pattern.density || 88;
+  u.sfProjection.value = s.physicalProjection ? 1 : 0;
+  u.sfPatternOpacity.value = pattern.opacity ?? .94;
   u.sfInk.value.set(s.resolvedTone === "light" ? "#f3f1eb" : "#202020");
   material.userData.appearance = {
     version: SURFACE_VERSION,

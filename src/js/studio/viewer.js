@@ -6,17 +6,19 @@ import {
   studioEnvironment,
   surfaceAssets,
 } from "./surfaces.js";
-import { createShoePair, PAIR_DEFAULT_VIEW } from "./pair.js";
+import { createShoePair } from "./pair.js";
+import { resolvePresentation } from "./presentation.js";
 import { createAttachmentLayer } from "./accessories.js";
 import * as THREE from "../../vendor/three/build/three.module.js";
 import { OrbitControls } from "../../vendor/three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "../../vendor/three/addons/loaders/GLTFLoader.js";
-import { options, colors, finishes, patterns } from "./data.js";
+import { options, colors, finishes, patterns, visibleComponents, componentSelection } from "./data.js";
 export async function createViewer(
   container,
   template,
   { onAutoChange = () => {}, onError = () => {}, onPartSelect = () => {} } = {},
 ) {
+  const presentation = resolvePresentation(template), lighting = presentation.lighting;
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
@@ -31,7 +33,7 @@ export async function createViewer(
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.16;
+  renderer.toneMappingExposure = lighting.exposure;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const canvas = renderer.domElement;
@@ -43,11 +45,11 @@ export async function createViewer(
   );
   container.append(canvas);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#f6f6f5");
+  scene.background = new THREE.Color(lighting.background);
   const environment = studioEnvironment(renderer);
   scene.environment = environment.texture;
-  scene.environmentIntensity = 0.45;
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 100),
+  scene.environmentIntensity = lighting.environmentIntensity;
+  const camera = new THREE.PerspectiveCamera(presentation.fieldOfView, 1, 0.05, 100),
     controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
@@ -56,21 +58,21 @@ export async function createViewer(
   controls.maxPolarAngle = Math.PI * 0.96;
   controls.autoRotateSpeed = 0.65;
   canvas.style.touchAction = "pan-y";
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xc4c4c4, 2.5));
-  const key = new THREE.DirectionalLight(0xffffff, 2.5);
-  key.position.set(3, 6, 4);
+  scene.add(new THREE.HemisphereLight(lighting.hemisphere.sky, lighting.hemisphere.ground, lighting.hemisphere.intensity));
+  const key = new THREE.DirectionalLight(lighting.key.color, lighting.key.intensity);
+  key.position.fromArray(lighting.key.position);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
   key.shadow.normalBias = 0.025;
   key.shadow.radius = 5;
   scene.add(key);
-  const fill = new THREE.DirectionalLight(0xffffff, 1.2);
-  fill.position.set(-4, 3, -2);
+  const fill = new THREE.DirectionalLight(lighting.fill.color, lighting.fill.intensity);
+  fill.position.fromArray(lighting.fill.position);
   scene.add(fill);
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(200, 200),
-    new THREE.ShadowMaterial({ opacity: 0.075 }),
+    new THREE.ShadowMaterial({ opacity: lighting.shadowOpacity }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.01;
@@ -115,11 +117,12 @@ export async function createViewer(
     direction,
     aspect = camera.aspect,
     target = controls.target,
+    fill = presentation.framing.editorFill,
   ) {
     const dir = direction.clone().normalize(),
       right = new THREE.Vector3().crossVectors(camera.up, dir).normalize(),
       up = new THREE.Vector3().crossVectors(dir, right).normalize();
-    const vertical = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.86,
+    const vertical = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * fill,
       horizontal = vertical * aspect;
     let fit = 0;
     for (const p of framePoints) {
@@ -135,15 +138,15 @@ export async function createViewer(
     }
     return Math.max(fit, modelRadius * 1.1);
   }
-  function frameView(direction) {
+  function frameView(direction, {aspect = camera.aspect, fill = presentation.framing.editorFill} = {}) {
     const dir = direction.clone().normalize(),
       right = new THREE.Vector3().crossVectors(camera.up, dir).normalize(),
       up = new THREE.Vector3().crossVectors(dir, right).normalize(),
       target = modelCenter.clone();
     const vTan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
-      hTan = vTan * camera.aspect;
+      hTan = vTan * aspect;
     for (let i = 0; i < 4; i++) {
-      const d = fitDistance(dir, camera.aspect, target);
+      const d = fitDistance(dir, aspect, target, fill);
       let minX = Infinity,
         maxX = -Infinity,
         minY = Infinity,
@@ -164,7 +167,7 @@ export async function createViewer(
         .addScaledVector(right, ((minX + maxX) / 2) * hTan * d)
         .addScaledVector(up, ((minY + maxY) / 2) * vTan * d);
     }
-    return { target, distance: fitDistance(dir, camera.aspect, target) };
+    return { target, distance: fitDistance(dir, aspect, target, fill) };
   }
   const resize = () => {
     const r = container.getBoundingClientRect();
@@ -219,10 +222,10 @@ export async function createViewer(
   resize();
   try {
     const gltf = await new GLTFLoader().loadAsync(template.model);
-    pair = createShoePair(gltf.scene, template.components);
+    pair = createShoePair(gltf.scene, template.components, presentation.pair);
     attachments = await createAttachmentLayer(pair, template);
     const model = pair.group;
-    for (const c of template.components) {
+    for (const c of visibleComponents(template)) {
       const part = pair.components.get(c.id),
         old = part.material,
         material = prepareSurfaceMaterial(old);
@@ -258,7 +261,7 @@ export async function createViewer(
             .applyMatrix4(mesh.matrixWorld),
         );
     }
-    const direction = new THREE.Vector3(...PAIR_DEFAULT_VIEW).normalize();
+    const direction = new THREE.Vector3(...presentation.defaultView).normalize();
     const initial = frameView(direction);
     controls.target.copy(initial.target);
     distance = initial.distance;
@@ -286,7 +289,8 @@ export async function createViewer(
     rear: [0, 0.55, -1],
     top: [0.001, 1, 0.001],
     bottom: [0.05, -1, 0.2],
-    default: PAIR_DEFAULT_VIEW,
+    ...presentation.views,
+    default: presentation.defaultView,
   };
   function preset(name) {
     pause();
@@ -321,7 +325,8 @@ export async function createViewer(
     camera.position.copy(controls.target).add(off);
     controls.update();
   }
-  function focusPart(id) {
+  function focusPart(id, { fromPointer = false } = {}) {
+    if (template.presentation?.focusVisibleParts) pause();
     if (id === 1301 || id === 1302) {
       pause();
       detailFocus = true;
@@ -364,7 +369,30 @@ export async function createViewer(
       }
       return;
     }
-    preset(template.components.find((c) => c.id === id)?.view);
+    const component = template.components.find(c => c.id === id);
+    const visible = () => {
+      camera.updateMatrixWorld();
+      const ray = new THREE.Raycaster(), p = new THREE.Vector3();
+      for (const mesh of [pair.components.get(id)?.right, pair.components.get(id)?.left]) {
+        if (!mesh) return false;
+        let footVisible = false;
+        const a = mesh.geometry.attributes.position;
+        for (let i = 0; i < a.count; i += Math.max(1, Math.floor(a.count / 20))) {
+          p.fromBufferAttribute(a, i).applyMatrix4(mesh.matrixWorld).project(camera);
+          if (Math.abs(p.x) > .88 || Math.abs(p.y) > .88 || p.z > 1) continue;
+          ray.setFromCamera(new THREE.Vector2(p.x, p.y), camera);
+          const hit = ray.intersectObjects(pair.pickMeshes, false)[0]?.object;
+          if (hit?.userData.componentId === id && hit.userData.foot === mesh.userData.foot) {
+            footVisible = true;
+            break;
+          }
+        }
+        if (!footVisible) return false;
+      }
+      return true;
+    };
+    if (!template.presentation?.focusVisibleParts || (!fromPointer && (component?.view === "bottom" || !visible())))
+      preset(component?.view);
     for (const m of meshes.values()) m.material.emissive.setHex(0);
     const m = meshes.get(id);
     if (m && !reduced.matches) {
@@ -449,6 +477,7 @@ export async function createViewer(
     return textures.get(url);
   }
   function apply(config) {
+    if (template.presentation?.focusVisibleParts && transition) pause();
     if (contextLost) {
       ready = Promise.reject(
         Error("Retry the 3D view before saving this design."),
@@ -463,8 +492,8 @@ export async function createViewer(
       return (ready = Promise.reject(error));
     }
     ready = Promise.all(
-      template.components.map(async (c) => {
-        const row = config.selections?.find((s) => s.componentId === c.id),
+      visibleComponents(template).map(async (c) => {
+        const row = componentSelection(config,c),
           choice = (id, kind) =>
             options.find(
               (o) =>
@@ -484,7 +513,11 @@ export async function createViewer(
             pattern:
               patterns.find((p) => p.id === po?.patternId) || patterns[0],
             color: colors.find((c) => c.id === co?.colorId) || colors[0],
+            preserveBaseColor: !template.replaceBaseColor || co?.preserveSource === true,
+            toneBaseHex: co?.hex,
             toneMode: row?.patternToneMode || "auto",
+            surfaceSettings: template.surface,
+            materialProfile: c.materialProfile,
             texture,
           }),
         };
@@ -558,6 +591,41 @@ export async function createViewer(
   );
   return {
     inspectAccessories: () => attachments?.inspect() || [],
+    // Pixel visibility, rather than bounding-box fit alone, detects one foot
+    // hiding behind the other in presentation regression checks.
+    pairVisibility() {
+      const maskScene = new THREE.Scene();
+      maskScene.background = new THREE.Color(0);
+      const materials = [0xff0000, 0x00ff00].map(color => new THREE.MeshBasicMaterial({color, toneMapped:false, side:THREE.DoubleSide}));
+      const feet = {right:[],left:[]};
+      for (const original of pair.pickMeshes) {
+        const foot = original.userData.foot;
+        const mesh = new THREE.Mesh(original.geometry, materials[foot === "right" ? 0 : 1]);
+        mesh.applyMatrix4(original.matrixWorld); maskScene.add(mesh); feet[foot].push(mesh);
+      }
+      const width = 160, height = Math.max(64, Math.round(width / camera.aspect));
+      const target = new THREE.WebGLRenderTarget(width, height), previous = renderer.getRenderTarget();
+      const pixels = new Uint8Array(width * height * 4);
+      const count = () => {
+        renderer.setRenderTarget(target); renderer.render(maskScene,camera);
+        renderer.readRenderTargetPixels(target,0,0,width,height,pixels);
+        const counts = {right:0,left:0};
+        for (let i=0;i<pixels.length;i+=4) {
+          if (pixels[i]>200 && pixels[i+1]<20) counts.right++;
+          if (pixels[i+1]>200 && pixels[i]<20) counts.left++;
+        }
+        return counts;
+      };
+      try {
+        const combined = count(), result = {};
+        for (const foot of ["right","left"]) {
+          maskScene.children.forEach(m => m.visible = feet[foot].includes(m));
+          const isolated = count()[foot];
+          result[foot] = {pixels:combined[foot],visibleFraction:isolated ? combined[foot]/isolated : 0};
+        }
+        return result;
+      } finally { renderer.setRenderTarget(previous); target.dispose(); materials.forEach(m=>m.dispose()); }
+    },
     // Deterministic asset-review camera; does not affect saved configuration.
     focusTongue(foot = "right") {
       pause();
@@ -613,40 +681,38 @@ export async function createViewer(
       controls.autoRotate = !!v && !reduced.matches;
       onAutoChange(controls.autoRotate);
     },
-    capture() {
+    capture({view = presentation.canonicalPreviews ? "default" : "current", purpose = "preview", width = 640, height = 640, format = "image/jpeg"} = {}) {
       if (contextLost)
         throw Error("Retry the 3D view before capturing this design.");
       for (const mesh of meshes.values()) mesh.material.emissive.setHex(0);
-      // Render a fitted square preview with a separate camera; leave the customer's orbit untouched.
+      // Product previews have a canonical view independent of component inspection.
+      // Use the same camera/lighting profile, with aspect-specific framing only.
       const previewCamera = camera.clone();
-      previewCamera.aspect = 1;
+      previewCamera.aspect = width / height;
       previewCamera.updateProjectionMatrix();
-      const originalAspect = camera.aspect;
-      camera.aspect = 1;
-      const direction = camera.position
+      const direction = view === "default" ? new THREE.Vector3(...presentation.defaultView).normalize() : camera.position
           .clone()
           .sub(controls.target)
           .normalize(),
-        framing = frameView(direction);
-      camera.aspect = originalAspect;
+        framing = frameView(direction, {aspect:previewCamera.aspect, fill:purpose === "card" ? presentation.framing.cardFill : presentation.framing.previewFill});
       previewCamera.position
         .copy(framing.target)
         .add(direction.multiplyScalar(framing.distance));
       previewCamera.lookAt(framing.target);
       const out = document.createElement("canvas");
-      out.width = out.height = 640;
+      out.width = width; out.height = height;
       const ctx = out.getContext("2d");
       // A square viewport avoids stretching even when the live canvas is very wide.
       const currentSize = renderer.getSize(new THREE.Vector2());
       const ratio = renderer.getPixelRatio();
       renderer.setPixelRatio(1);
-      renderer.setSize(640, 640, false);
+      renderer.setSize(width, height, false);
       renderer.render(scene, previewCamera);
-      ctx.drawImage(canvas, 0, 0, 640, 640);
+      ctx.drawImage(canvas, 0, 0, width, height);
       renderer.setPixelRatio(ratio);
       renderer.setSize(currentSize.x, currentSize.y, false);
       renderer.render(scene, camera);
-      return out.toDataURL("image/jpeg", 0.85);
+      return out.toDataURL(format, 0.85);
     },
     viewState: () => ({
       projectedBounds: (() => {
@@ -667,6 +733,7 @@ export async function createViewer(
         return { foot, min: b.min.toArray(), max: b.max.toArray() };
       }),
       center: modelCenter.toArray(),
+      target: controls.target.toArray(),
       position: camera.position.toArray(),
       autoRotate: controls.autoRotate,
       minDistance: controls.minDistance,

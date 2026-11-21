@@ -1,6 +1,7 @@
 import * as THREE from "../../vendor/three/build/three.module.js";
+import { STUDIO_PRESENTATION } from "./presentation.js";
 
-export const PAIR_DEFAULT_VIEW = [-1.2, 0.95, 2.3];
+export const PAIR_DEFAULT_VIEW = STUDIO_PRESENTATION.defaultView;
 
 // Bake the opposite foot into geometry. Positive object transforms keep culling,
 // shadows and normal-map handedness consistent without DoubleSide workarounds.
@@ -40,7 +41,8 @@ export function mirrorShoeGeometry(source) {
   return geometry;
 }
 
-export function createShoePair(source, components) {
+export function createShoePair(source, components, presentation = {}) {
+  presentation = {...STUDIO_PRESENTATION.pair,...presentation};
   source.updateMatrixWorld(true);
   const sourceBounds = new THREE.Box3().setFromObject(source),
     size = sourceBounds.getSize(new THREE.Vector3()),
@@ -60,6 +62,7 @@ export function createShoePair(source, components) {
     -center.z,
   );
   for (const component of components) {
+    if (component.retired) continue;
     const original = source.getObjectByName(component.mesh);
     if (!original?.isMesh || Array.isArray(original.material))
       throw Error("Missing prepared shoe component: " + component.mesh);
@@ -68,6 +71,9 @@ export function createShoePair(source, components) {
       .applyMatrix4(original.matrixWorld)
       .applyMatrix4(localize);
     const material = original.material.clone();
+    // Physical surface coordinates stay attached to corresponding points on both
+    // feet. Preserve the supplied UVs for original maps and historical designs.
+    geometry.setAttribute("surfacePosition", geometry.attributes.position.clone());
     const r = new THREE.Mesh(geometry, material),
       l = new THREE.Mesh(mirrorShoeGeometry(geometry), material);
     for (const [mesh, foot] of [
@@ -84,15 +90,16 @@ export function createShoePair(source, components) {
     mapped.set(component.id, { right: r, left: l, material });
   }
   // Parallel feet with a small natural fore/aft stagger; both soles stay grounded.
-  right.rotation.y = 0;
-  left.rotation.y = 0;
+  right.rotation.y = presentation.toeOut ? -presentation.toeOut : 0;
+  left.rotation.y = presentation.toeOut || 0;
   group.updateMatrixWorld(true);
   const rb = new THREE.Box3().setFromObject(right),
     lb = new THREE.Box3().setFromObject(left),
-    gap = size.x * 0.2;
+    gap = size.x * presentation.gapRatio,
+    stagger = size.z * presentation.staggerRatio;
   // Source right lateral panel is -X. Keep it outside the pair; mirrored left is +X.
-  right.position.set(-gap / 2 - rb.max.x, -rb.min.y, size.z * 0.07);
-  left.position.set(gap / 2 - lb.min.x, -lb.min.y, -size.z * 0.07);
+  right.position.set(-gap / 2 - rb.max.x, -rb.min.y, stagger);
+  left.position.set(gap / 2 - lb.min.x, -lb.min.y, -stagger);
   group.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(group),
     pairCenter = bounds.getCenter(new THREE.Vector3());

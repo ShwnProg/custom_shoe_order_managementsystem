@@ -1,0 +1,271 @@
+{
+  "templateId": 102,
+  "configurationVersion": 2,
+  "upperLayoutVersion": 2,
+  "model": "assets/models/veltra-street-v7.glb",
+  "handedness": {
+    "sourceFoot": "right",
+    "preparationReflections": 0,
+    "oppositeFoot": "runtime X reflection",
+    "basis": "Medial sole arch on +X and heel-to-forefoot curvature agree with the normalized Court source; decorative marks are not used as anatomical evidence."
+  },
+  "components": [
+    {
+      "id": 2201,
+      "name": "Side panels",
+      "mesh": "upper",
+      "sourceMeshes": [
+        "corps008"
+      ],
+      "fabric": true,
+      "view": "side",
+      "description": "Both side panels change together. Open eyelets can show this fabric.",
+      "triangles": 509,
+      "defaultColorOffset": 107,
+      "originalHex": "#c8c8c8",
+      "pricingGroup": "street-upper",
+      "materialProfile": {
+        "roughness": 0.72,
+        "metalness": 0
+      },
+      "editorOrder": 1
+    },
+    {
+      "id": 2202,
+      "name": "Toe overlay",
+      "mesh": "toe_overlay",
+      "sourceMeshes": [
+        "corps010"
+      ],
+      "fabric": true,
+      "view": "front",
+      "description": "The independent wraparound toe panel.",
+      "triangles": 1832,
+      "defaultColorOffset": 111,
+      "originalHex": "#8b8b8b",
+      "materialProfile": {
+        "roughness": 0.72,
+        "metalness": 0
+      },
+      "editorOrder": 3
+    },
+    {
+      "id": 2203,
+      "name": "Collar & lining",
+      "mesh": "collar",
+      "sourceMeshes": [
+        "corps011"
+      ],
+      "fabric": true,
+      "view": "rear",
+      "description": "The padded collar, upper rim and inner lining change together.",
+      "triangles": 2979,
+      "defaultColorOffset": 111,
+      "originalHex": "#49455c",
+      "materialProfile": {
+        "roughness": 0.9,
+        "metalness": 0
+      },
+      "editorOrder": 5
+    },
+    {
+      "id": 2204,
+      "name": "Tongue",
+      "mesh": "tongue",
+      "sourceMeshes": [
+        "int004"
+      ],
+      "fabric": true,
+      "view": "top",
+      "description": "The independent padded tongue.",
+      "triangles": 832,
+      "defaultColorOffset": 107,
+      "originalHex": "#49455c",
+      "materialProfile": {
+        "roughness": 0.9,
+        "metalness": 0
+      },
+      "editorOrder": 6
+    },
+    {
+      "id": 2205,
+      "name": "Heel overlay",
+      "mesh": "heel",
+      "sourceMeshes": [
+        "arriere006"
+      ],
+      "fabric": true,
+      "view": "rear",
+      "description": "The rear and side heel reinforcement.",
+      "triangles": 1736,
+      "defaultColorOffset": 111,
+      "originalHex": "#8b8b8b",
+      "materialProfile": {
+        "roughness": 0.72,
+        "metalness": 0
+      },
+      "editorOrder": 4
+    },
+    {
+      "id": 2206,
+      "name": "Ankle strap",
+      "mesh": "ankle_strap",
+      "sourceMeshes": [
+        "arriere008",
+        "corps012"
+      ],
+      "fabric": true,
+      "view": "top",
+      "description": "Both sections of the ankle strap change together.",
+      "triangles": 0,
+      "defaultColorOffset": 111,
+      "originalHex": "#8b8b8b",
+      "retired": true,
+      "materialProfile": {
+        "roughness": 0.72,
+        "metalness": 0
+      },
+      "editorOrder": 8
+    },
+    {
+      "id": 2207,
+      "name": "Laces",
+      "mesh": "laces",
+      "sourceMeshes": [
+        "Plane004"
+      ],
+      "fabric": false,
+      "view": "top",
+      "description": "The supplied lace geometry.",
+      "triangles": 2600,
+      "defaultColorOffset": 107,
+      "originalHex": "#49455c",
+      "materialProfile": {
+        "roughness": 0.9,
+        "metalness": 0
+      },
+      "editorOrder": 8
+    },
+    {
+      "id": 2208,
+      "name": "Lace bed & facing",
+      "mesh": "lace_facing",
+      "sourceMeshes": [
+        "Cube004"
+      ],
+      "fabric": true,
+      "view": "top",
+      "description": "The lace bed, eyelet facing and its fabric backing change together.",
+      "triangles": 2052,
+      "defaultColorOffset": 111,
+      "originalHex": "#8b8b8b",
+      "materialProfile": {
+        "roughness": 0.72,
+        "metalness": 0
+      },
+      "editorOrder": 7
+    },
+    {
+      "id": 2209,
+      "name": "Sole",
+      "mesh": "sole",
+      "sourceMeshes": [
+        "bas002"
+      ],
+      "fabric": false,
+      "view": "bottom",
+      "description": "The sidewall and outsole are one continuous mesh and change together.",
+      "triangles": 2484,
+      "defaultColorOffset": 107,
+      "originalHex": "#c8c8c8",
+      "materialProfile": {
+        "roughness": 0.82,
+        "metalness": 0
+      },
+      "editorOrder": 11
+    },
+    {
+      "id": 2210,
+      "name": "Strap hardware",
+      "mesh": "hardware",
+      "sourceMeshes": [
+        "int005",
+        "Circle002",
+        "Cube007",
+        "Plane005"
+      ],
+      "fabric": false,
+      "view": "top",
+      "description": "The buckle, loop and small fastening details.",
+      "triangles": 0,
+      "defaultColorOffset": 102,
+      "originalHex": "#ffffff",
+      "retired": true,
+      "materialProfile": {
+        "roughness": 0.42,
+        "metalness": 0.35
+      }
+    },
+    {
+      "id": 2211,
+      "name": "Outer side accents",
+      "mesh": "side_accents",
+      "sourceMeshes": [
+        "yb002"
+      ],
+      "fabric": false,
+      "view": "side",
+      "description": "Changes the outer accent on both shoes. Inner sides stay plain.",
+      "triangles": 968,
+      "defaultColorOffset": 102,
+      "originalHex": "#ffffff",
+      "showDescription": true,
+      "materialProfile": {
+        "roughness": 0.72,
+        "metalness": 0
+      },
+      "editorOrder": 10
+    },
+    {
+      "id": 2212,
+      "name": "Heel badge",
+      "mesh": "heel_badge",
+      "sourceMeshes": [
+        "DB002"
+      ],
+      "fabric": false,
+      "view": "rear",
+      "description": "The supplied raised heel detail; no additional logos are offered.",
+      "triangles": 0,
+      "defaultColorOffset": 102,
+      "originalHex": "#ffffff",
+      "retired": true,
+      "materialProfile": {
+        "roughness": 0.72,
+        "metalness": 0
+      }
+    },
+    {
+      "id": 2213,
+      "name": "Toe box",
+      "mesh": "toe_box",
+      "sourceMeshes": [
+        "corps008"
+      ],
+      "fabric": true,
+      "view": "front",
+      "description": "Both toe surfaces change together; toe overlays are separate.",
+      "triangles": 1076,
+      "defaultColorOffset": 107,
+      "originalHex": "#c8c8c8",
+      "legacyParentId": 2201,
+      "introducedUpperLayout": 2,
+      "editorOrder": 2,
+      "pricingGroup": "street-upper",
+      "materialProfile": {
+        "roughness": 0.72,
+        "metalness": 0
+      }
+    }
+  ]
+}

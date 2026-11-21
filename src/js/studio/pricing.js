@@ -1,5 +1,5 @@
 import { validateAppearance } from "./state.js";
-import { template, options, colors, finishes, patterns } from "./data.js";
+import { getTemplate, componentsFor, options, colors, finishes, patterns } from "./data.js";
 import { accessorySnapshot } from "./accessory-data.js";
 export const peso = (centavos) =>
   new Intl.NumberFormat("en-PH", {
@@ -8,6 +8,7 @@ export const peso = (centavos) =>
     maximumFractionDigits: centavos % 100 ? 2 : 0,
   }).format(centavos / 100);
 export function priceDesign(config) {
+  const template = getTemplate(config?.templateId);
   if (validateAppearance(config).length)
     throw Error("Choose available options before viewing a price.");
   if (
@@ -19,8 +20,9 @@ export function priceDesign(config) {
   )
     throw Error("This configuration needs attention before pricing.");
   const upgrades = [];
+  const grouped = new Map();
   let unitCentavos = template.basePriceCentavos;
-  for (const c of template.components) {
+  for (const c of componentsFor(config)) {
     const s = config.selections?.find((s) => s.componentId === c.id);
     for (const id of [
       s?.colorOptionId,
@@ -31,6 +33,12 @@ export function priceDesign(config) {
         (o) => o.id === id && o.componentId === c.id && o.enabled,
       );
       if (!o) throw Error("Choose available options before viewing a price.");
+      if (c.pricingGroup && config.upperLayoutVersion === 2) {
+        const key=c.pricingGroup+':'+o.kind;
+        const current=grouped.get(key);
+        if (!current || current.option.surchargeCentavos < o.surchargeCentavos) grouped.set(key,{option:o,component:c});
+        continue;
+      }
       unitCentavos += o.surchargeCentavos;
       if (o.surchargeCentavos)
         upgrades.push({
@@ -48,6 +56,10 @@ export function priceDesign(config) {
           centavos: o.surchargeCentavos,
         });
     }
+  }
+  for (const {option:o,component:c} of grouped.values()) {
+    unitCentavos += o.surchargeCentavos;
+    if (o.surchargeCentavos) upgrades.push({optionId:o.id,componentId:c.id,label:'Upper (side panels + toe box) / '+(o.kind==='finish'?finishes.find(f=>f.id===o.finishId).name:patterns.find(p=>p.id===o.patternId).name),centavos:o.surchargeCentavos});
   }
   for (const o of accessorySnapshot(config).selections) {
     if (!o.surchargeCentavos) continue;

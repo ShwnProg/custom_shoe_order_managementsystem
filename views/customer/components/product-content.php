@@ -7,9 +7,9 @@
 <main id="main-content" class="shop-page product-page">
     <div class="container">
         <nav class="breadcrumb" aria-label="Breadcrumb">
-            <a data-shop-link="" href="<?= htmlspecialchars($productShopUrl, ENT_QUOTES, 'UTF-8') ?>">Shop</a><span aria-hidden="true">/</span
+            <a data-shop-link="" href="<?= htmlspecialchars($productShopUrl, ENT_QUOTES, 'UTF-8') ?>">Customize &amp; Shop</a><span aria-hidden="true">/</span
             ><span id="crumb-category">Low Top</span><span aria-hidden="true">/</span
-            ><span id="crumb-name" aria-current="page">Form One Low</span>
+            ><span id="crumb-name" aria-current="page">Classic Low-Top Sneaker</span>
         </nav>
         <div id="product-error" class="empty-product" hidden>
             <p class="eyebrow">VELTRA / SHOP</p>
@@ -83,6 +83,7 @@
                     ><button type="button" class="buy-now" id="buy-now">Buy Now</button>
                 </div>
                 <p id="cart-feedback" class="cart-feedback" role="status" aria-live="polite"></p>
+                <p><a href="<?= htmlspecialchars(storefront_url('design-request', ['product' => is_string($_GET['slug'] ?? null) ? $_GET['slug'] : 'form-one-low']), ENT_QUOTES, 'UTF-8') ?>">Customize This Pair</a></p>
             </div>
         </section>
         <section
@@ -164,20 +165,6 @@
     </div>
     <div class="viewer-image"><img id="viewer-image" alt="" /></div>
     <p id="viewer-caption"></p>
-</dialog>
-<dialog id="order-summary" aria-labelledby="summary-title">
-    <div class="dialog-heading">
-        <h2 id="summary-title">Order summary</h2>
-        <button type="button" data-close="" aria-label="Close order summary">×</button>
-    </div>
-    <p class="prototype-label">PROTOTYPE CHECKOUT</p>
-    <p>This is a preview. No payment is collected and no order is placed.</p>
-    <div id="summary-content"></div>
-    <p>
-        Delivery and any applicable fees are not included. Final pricing and stock require
-        confirmation.
-    </p>
-    <button class="btn-primary" type="button" data-close="">Continue shopping</button>
 </dialog>
 <dialog id="static-cart" aria-labelledby="cart-title">
     <div class="dialog-heading">

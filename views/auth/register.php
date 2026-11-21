@@ -1,5 +1,11 @@
 <?php
 require_once __DIR__ . "/../../config/paths.php";
+require_once __DIR__ . "/../../config/custom_requests.php";
+$requestDraftKey = is_string($_GET['request_draft'] ?? null) ? $_GET['request_draft'] : '';
+$loginUrl = app_url('views/auth/login.php');
+if ($requestDraftKey !== '' && request_draft($requestDraftKey)) {
+    $loginUrl .= '?request_draft=' . rawurlencode($requestDraftKey);
+}
 ob_start();
 $title = "Register";
 ?>
@@ -18,7 +24,7 @@ $title = "Register";
         </aside>
 
         <section class="auth-panel" aria-labelledby="register-title">
-            <form id="RegisterForm" class="auth-form auth-form--register" aria-describedby="register-intro">
+            <form id="RegisterForm" class="auth-form auth-form--register" data-login-url="<?= request_escape($loginUrl) ?>" aria-describedby="register-intro">
                 <div class="auth-heading">
                     <p class="auth-kicker">GET STARTED</p>
                     <h1 id="register-title">Create your account</h1>
@@ -114,7 +120,7 @@ $title = "Register";
 
                 <button type="submit">Create account <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
 
-                <p class="auth-switch">Already have an account? <a href="login.php">Sign in</a></p>
+                <p class="auth-switch">Already have an account? <a href="<?= request_escape($loginUrl) ?>">Sign in</a></p>
             </form>
         </section>
     </div>

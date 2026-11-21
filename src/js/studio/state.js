@@ -1,5 +1,5 @@
 import { SURFACE_VERSION, toneModes } from "./appearance.js";
-import { template, options, clone } from "./data.js";
+import { template as activeTemplate, getTemplate, visibleComponents, componentsFor, componentSelection, options, clone } from "./data.js";
 import {
   recoverLegacyOptions as normalizeV1,
   validateAppearance as validateV1,
@@ -10,18 +10,21 @@ import {
   defaultAccessories,
   validateAccessories,
 } from "./accessory-data.js";
-export function defaultDesign() {
+export function defaultDesign(templateId = activeTemplate.id) {
+  const template = getTemplate(templateId);
+  if (!template) throw Error("This template is unavailable. Choose another template.");
   return {
     templateId: template.id,
     configurationVersion: 2,
+    ...(template.upperLayoutVersion ? {upperLayoutVersion:template.upperLayoutVersion} : {}),
     appearanceVersion: SURFACE_VERSION,
     name: "My " + template.name,
     size: null,
     quantity: 1,
     ...(template.attachments ? { accessories: defaultAccessories() } : {}),
-    selections: template.components.map((c) => ({
+    selections: visibleComponents(template).map((c) => ({
       componentId: c.id,
-      colorOptionId: c.id * 1000 + 101,
+      colorOptionId: c.id * 1000 + (c.defaultColorOffset || 101),
       finishOptionId: c.id * 1000 + 201,
       patternOptionId: c.id * 1000 + 301,
       patternToneMode: "auto",
@@ -29,20 +32,31 @@ export function defaultDesign() {
   };
 }
 export function validateAppearance(config) {
-  if (!config || config.templateId !== 101 || config.configurationVersion !== 2)
+  const template = getTemplate(config?.templateId);
+  if (!template) return ["This template is unavailable. Choose another template; your saved copy is kept."];
+  if (config.configurationVersion !== template.configurationVersion)
     return ["Update this saved design to edit its individual parts."];
   if (
     !Array.isArray(config.selections) ||
-    config.selections.length !== template.components.length
+    config.selections.length < componentsFor(config).length ||
+    config.selections.length > template.components.length
   )
     return [
       "Some parts need a selection. Reset the design or choose a replacement.",
     ];
   const errors = [];
+  if (template.upperLayoutVersion && ![undefined,1,2].includes(config.upperLayoutVersion)) errors.push("Choose an available upper layout.");
+  if (config.selections.some(s => !template.components.some(c => c.id === s?.componentId)))
+    errors.push("Choose an available shoe part.");
   if (config.appearanceVersion !== SURFACE_VERSION)
     errors.push("Update the surface settings for this design before editing.");
   for (const c of template.components) {
     const rows = config.selections.filter((s) => s?.componentId === c.id);
+    if (c.retired && rows.length === 0) continue;
+    if (c.introducedUpperLayout && (config.upperLayoutVersion || 1) < c.introducedUpperLayout) {
+      if (rows.length) errors.push("Confirm the upper layout update before adding new parts.");
+      continue;
+    }
     if (rows.length !== 1) {
       errors.push(c.name + ": choose a replacement.");
       continue;
@@ -71,6 +85,7 @@ export function validateAppearance(config) {
 export function validateDesign(config, { forCart = false } = {}) {
   const errors = validateAppearance(config);
   if (errors.length) return errors;
+  const template = getTemplate(config.templateId);
   if (
     config.size !== null &&
     !template.sizes.some((s) => s.enabled && s.value === config.size)
@@ -93,6 +108,8 @@ export function validateDesign(config, { forCart = false } = {}) {
   return errors;
 }
 export function selectOption(config, componentId, kind, optionId) {
+  if (getTemplate(config?.templateId)?.components.find(c => c.id === componentId)?.retired)
+    throw Error("This detail has been removed from the template. Its older selections are kept for compatibility.");
   if (
     !options.some(
       (o) =>
@@ -119,6 +136,8 @@ export function recoverLegacyOptions(config) {
   return { config: clone(config), migrated: false };
 }
 export function migrateDesign(config) {
+  const template = getTemplate(config?.templateId);
+  if (!template) throw Error("This template is unavailable. Choose another template; your saved copy is kept.");
   if (config?.configurationVersion === 2) {
     const next = clone(config);
     if (template.attachments) next.accessories = accessoryConfig(next);
@@ -133,6 +152,15 @@ export function migrateDesign(config) {
     next.appearanceVersion = SURFACE_VERSION;
     for (const row of next.selections || [])
       if (row.patternToneMode === undefined) row.patternToneMode = "auto";
+    if (template.upperLayoutVersion && (next.upperLayoutVersion || 1) < template.upperLayoutVersion) {
+      for (const c of visibleComponents(template).filter(c => c.introducedUpperLayout)) {
+        const derived=componentSelection(next,c);
+        if (!derived) throw Error("Choose an available upper selection before updating its layout. Your saved copy is kept.");
+        next.selections.push(derived);
+      }
+      next.upperLayoutVersion = template.upperLayoutVersion;
+      return {config:next,needsConfirmation:true,kind:'upper-layout'};
+    }
     return { config: next, needsConfirmation: changed, kind: "appearance" };
   }
   if (config?.configurationVersion !== 1 || config.templateId !== 101)
@@ -140,7 +168,7 @@ export function migrateDesign(config) {
       "This design version cannot be updated automatically. Its saved copy has been kept.",
     );
   const normalized = normalizeV1(config).config;
-  const next = defaultDesign();
+  const next = defaultDesign(101);
   if (template.attachments)
     next.accessories = defaultAccessories({ legacy: true });
   next.name = config.name;
@@ -181,6 +209,8 @@ export function migrateDesign(config) {
 }
 
 export function selectPatternTone(config, componentId, mode) {
+  if (getTemplate(config?.templateId)?.components.find(c => c.id === componentId)?.retired)
+    throw Error("This detail has been removed from the template.");
   if (!toneModes.includes(mode))
     throw Error("This pattern tone is unavailable.");
   const next = clone(config),

@@ -111,6 +111,8 @@ async function handleGoogleAuthorization(response) {
     formData.set("code", response.code);
     formData.set("csrf_token", googleButton.dataset.csrfToken);
     formData.set("redirect_uri", googleButton.dataset.redirectUri || window.location.origin);
+    const draft = loginForm?.elements.namedItem("request_draft");
+    if (draft) formData.set("request_draft", draft.value);
 
     const result = await sendGoogleLoginRequest(formData);
     resetGoogleButton();
@@ -168,6 +170,11 @@ async function sendLoginRequest(formData) {
 
 function showLoginResult(result) {
     if (result.success) {
+        const destination = result.redirect || appUrl("views/customer/collection.php");
+        if (!window.Swal) {
+            window.location.href = destination;
+            return;
+        }
         Swal.fire({
             toast: true,
             position: "top-end",
@@ -181,7 +188,7 @@ function showLoginResult(result) {
             timer: 1500,
             timerProgressBar: true,
             didClose: function () {
-                window.location.href = appUrl("views/customer/collection.php");
+                window.location.href = destination;
             }
         });
     } else {

@@ -20,8 +20,8 @@ const { chromium } = require(
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(server.url + "/index.php?page=templates");
-    await page.locator("#template-list .studio-card").waitFor();
-    assert.equal(await page.locator("#template-list .studio-card").count(), 1);
+    await page.locator("#template-list .studio-card").first().waitFor();
+    assert.equal(await page.locator("#template-list .studio-card").count(), 2);
     await page
       .getByRole("link", { name: "Customize", exact: false })
       .last()

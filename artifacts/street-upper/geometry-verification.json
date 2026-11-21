@@ -1,0 +1,10 @@
+{
+  "samples": 13568,
+  "wrongPanel": 0,
+  "owners": {
+    "upper": 13568
+  },
+  "minGap": 0.0012912707482059527,
+  "maxGap": 0.009212362712834155,
+  "marginFailures": 0
+}

@@ -6,27 +6,21 @@ require_once __DIR__ . '/components/page-header.php';
 
 $currentUser = require_authenticated_user($conn);
 $activePage = 'templates';
-$title = 'Shop';
+$title = 'Customize & Shop';
 $additionalStyles = ['src/css/shop.css?v=8'];
 $additionalExternalStyles = ['https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css'];
-$placeholderImage = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 900%22%3E%3Crect width=%221200%22 height=%22900%22 fill=%22%23E9E4DA%22/%3E%3Cpath d=%22M300 535c72-8 135-44 183-109l68 67c61 60 135 91 224 94l122 4c35 1 63 30 63 65 0 30-24 54-54 54H323c-46 0-83-37-83-83 0-44 24-82 60-92Z%22 fill=%22none%22 stroke=%22%238A857C%22 stroke-width=%2212%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22m494 439 73-52M544 493l76-55M612 535l70-51M270 650h670%22 fill=%22none%22 stroke=%22%238A857C%22 stroke-width=%2212%22 stroke-linecap=%22round%22/%3E%3C/svg%3E';
-
-$products = [
-    ['id' => 1, 'slug' => 'form-one-low', 'name' => 'Form One Low', 'category' => 'low-top', 'categoryLabel' => 'Low top', 'price' => 8200, 'image' => 'src/images/customer/form-one-low.png', 'badge' => 'New', 'stockStatus' => 'in_stock', 'stockLabel' => 'In stock'],
-    ['id' => 2, 'slug' => 'studio-high', 'name' => 'Studio High', 'category' => 'high-top', 'categoryLabel' => 'High top', 'price' => 9800, 'image' => 'src/images/customer/studio-high.png', 'badge' => null, 'stockStatus' => 'in_stock', 'stockLabel' => 'In stock'],
-    ['id' => 3, 'slug' => 'ease-slip', 'name' => 'Ease Slip', 'category' => 'slip-on', 'categoryLabel' => 'Slip on', 'price' => 6700, 'image' => 'src/images/customer/ease-slip.png', 'badge' => null, 'stockStatus' => 'low_stock', 'stockLabel' => 'Few left'],
-    ['id' => 4, 'slug' => 'placeholder-name-4', 'name' => 'Placeholder name 4', 'category' => 'high-top', 'categoryLabel' => 'High top', 'price' => 8900, 'image' => $placeholderImage, 'badge' => null, 'stockStatus' => 'in_stock', 'stockLabel' => 'In stock'],
-    ['id' => 5, 'slug' => 'placeholder-name-5', 'name' => 'Placeholder name 5', 'category' => 'low-top', 'categoryLabel' => 'Low top', 'price' => 7400, 'image' => $placeholderImage, 'badge' => null, 'stockStatus' => 'in_stock', 'stockLabel' => 'In stock'],
-    ['id' => 6, 'slug' => 'placeholder-name-6', 'name' => 'Placeholder name 6', 'category' => 'slip-on', 'categoryLabel' => 'Slip on', 'price' => 6200, 'image' => $placeholderImage, 'badge' => null, 'stockStatus' => 'sold_out', 'stockLabel' => 'Sold out'],
-];
+require_once __DIR__ . '/../../config/custom_requests.php';
+$catalog = new Catalog($conn);
+$products = $catalog->products();
+$publicCatalog = false;
 
 ob_start();
 ?>
 <main id="main-content" class="shop-page">
     <?php render_customer_page_header(
-        'VELTRA / SHOP',
-        'Shop',
-        'Create your own pair, customize shoes you already own, or shop ready-made styles.'
+        'VELTRA / CUSTOMIZE & SHOP',
+        'Customize & Shop',
+        'Customize a template or your own shoes. You can also shop ready-made pairs.'
     ); ?>
 
     <div class="shop-layout container">
@@ -34,7 +28,7 @@ ob_start();
             <div class="shop-options__header">
                 <p>Create with VELTRA</p>
                 <h2 id="shop-options-title">Make it yours.</h2>
-                <p class="shop-options__description">Start from a VELTRA template or send us your own pair to customize.</p>
+                <p class="shop-options__description">Start from a shoe template or request customization for shoes you already own.</p>
             </div>
             <ul class="shop-options__grid">
                 <li>
@@ -48,11 +42,11 @@ ob_start();
                     </a>
                 </li>
                 <li>
-                    <a class="option-card" href="<?= htmlspecialchars(app_url('custom-request'), ENT_QUOTES, 'UTF-8') ?>">
+                    <a class="option-card" href="<?= htmlspecialchars(storefront_url('design-request'), ENT_QUOTES, 'UTF-8') ?>">
                         <span class="option-card__icon"><i class="fa-solid fa-camera" aria-hidden="true"></i></span>
                         <span class="option-card__content">
                             <span class="option-card__title">Customize your pair</span>
-                            <span class="option-card__description">Send photos of your shoes and the design you want.</span>
+                            <span class="option-card__description">Upload a design for your own shoes or a VELTRA pair.</span>
                         </span>
                         <i class="option-card__arrow fa-solid fa-arrow-right" aria-hidden="true"></i>
                     </a>
@@ -62,8 +56,8 @@ ob_start();
 
         <section class="ready-pairs" id="ready-pairs" aria-labelledby="ready-pairs-title">
             <header class="ready-pairs__header">
-                <div><h2 id="ready-pairs-title">Ready pairs</h2><p>Order as shown. These styles are not customizable.</p></div>
-                <p class="ready-pairs__count" aria-live="polite"><!-- COUNT(products) --><?= count($products) ?> pairs</p>
+                <div><h2 id="ready-pairs-title">Ready pairs</h2><p>Prefer a ready-made pair? Shop these styles as shown or request customization.</p></div>
+                <p class="ready-pairs__count" aria-live="polite"><?= count($products) ?> pairs</p>
             </header>
 
             <div class="shop-toolbar">
@@ -80,38 +74,9 @@ ob_start();
                 </form>
             </div>
 
+            <?php if (!$products): ?><p>No pairs are available right now.</p><?php endif; ?>
             <ul class="product-grid">
-                <!-- LOOP START: foreach $products as $product -->
-                <?php foreach ($products as $product):
-                    $productUrl = app_url('views/customer/product.php?slug=' . rawurlencode($product['slug']));
-                    $imageSrc = str_starts_with($product['image'], 'data:') ? $product['image'] : app_url($product['image']);
-                    $stateClass = $product['stockStatus'] === 'sold_out' ? ' is-sold-out' : ($product['stockStatus'] === 'low_stock' ? ' is-low-stock' : '');
-                ?>
-                    <li class="product-card<?= $stateClass ?>" data-product-id="<?= (int) $product['id'] ?>" data-category="<?= htmlspecialchars($product['category'], ENT_QUOTES, 'UTF-8') ?>">
-                        <a class="product-card__media" href="<?= htmlspecialchars($productUrl, ENT_QUOTES, 'UTF-8') ?>" >
-                            <?php if ($product['badge'] !== null): ?><span class="badge"><?= htmlspecialchars($product['badge'], ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
-                            <img src="<?= htmlspecialchars($imageSrc, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($product['name'] . ', ' . strtolower($product['categoryLabel']) . ' sneaker', ENT_QUOTES, 'UTF-8') ?>" width="1200" height="900" loading="lazy">
-                        </a>
-                        <div class="product-card__body">
-                            <div class="product-card__meta"><span><?= htmlspecialchars($product['categoryLabel'], ENT_QUOTES, 'UTF-8') ?></span><span class="stock stock--<?= $product['stockStatus'] === 'in_stock' ? 'in' : ($product['stockStatus'] === 'low_stock' ? 'low' : 'out') ?>"><i aria-hidden="true"></i><?= htmlspecialchars($product['stockLabel'], ENT_QUOTES, 'UTF-8') ?></span></div>
-                            <div class="product-card__title-row"><h3 class="product-card__name"><a href="<?= htmlspecialchars($productUrl, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($product['name'], ENT_QUOTES, 'UTF-8') ?></a></h3><p class="product-card__price">&#8369;<?= number_format($product['price']) ?></p></div>
-                            <div class="product-card__actions">
-                                <?php if ($product['stockStatus'] === 'sold_out'): ?>
-                                    <button type="button" class="btn-primary btn-primary--disabled" aria-disabled="true" disabled>Sold out</button>
-                                <?php else: ?>
-                                    <a class="btn-primary" href="<?= htmlspecialchars($productUrl, ENT_QUOTES, 'UTF-8') ?>">Order now</a>
-                                <?php endif; ?>
-                                <form method="post" action="<?= htmlspecialchars(app_url('cart/add'), ENT_QUOTES, 'UTF-8') ?>" class="product-card__cart">
-                                    <!-- CSRF token goes here when backend is connected -->
-                                    <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
-                                    <input type="hidden" name="quantity" value="1">
-                                    <button type="submit" class="btn-icon" aria-label="Add <?= htmlspecialchars($product['name'], ENT_QUOTES, 'UTF-8') ?> to cart" title="Add <?= htmlspecialchars($product['name'], ENT_QUOTES, 'UTF-8') ?> to cart" <?= $product['stockStatus'] === 'sold_out' ? 'disabled' : '' ?>><i class="fa-solid fa-cart-plus" aria-hidden="true"></i></button>
-                                </form>
-                            </div>
-                        </div>
-                    </li>
-                <?php endforeach; ?>
-                <!-- LOOP END -->
+                <?php foreach ($products as $product) { require __DIR__ . '/components/catalog-card.php'; } ?>
             </ul>
         </section>
     </div>

@@ -4,16 +4,6 @@
     const shop = document.querySelector(".shop-page");
     if (!shop) return;
 
-    shop.querySelectorAll(".product-card__cart").forEach(function (form) {
-        form.addEventListener("submit", function (event) {
-            event.preventDefault();
-            const link = form
-                .closest(".product-card")
-                .querySelector(".product-card__name a");
-            if (link) window.location.href = link.href;
-        });
-    });
-
     const filters = Array.from(shop.querySelectorAll("[data-category-filter]"));
     const searchForm = shop.querySelector(".shop-search");
     const searchInput = shop.querySelector(".shop-search input[type='search']");

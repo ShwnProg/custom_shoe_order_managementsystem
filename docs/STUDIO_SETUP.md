@@ -1,5 +1,7 @@
 # VELTRA detailed customization workspace
 
+For the current multi-template catalog, account-owned MySQL saves, cart submission and admin review, see the [VELTRA Street implementation handover](STREET_TEMPLATE.md). The historical public browser-only workflow described below remains available for guests.
+
 See [tongue branding and lace charms](ACCESSORIES.md) for prepared attachment regions, official artwork, sample pair surcharges, persistence, SQL migration 010 and close-up verification.
 
 Paths and commands in this guide are relative to the project root unless stated otherwise.

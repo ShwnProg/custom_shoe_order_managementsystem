@@ -53,7 +53,7 @@ test(
         server.url + "/index.php?page=customize&template=white-court",
       );
       await ready();
-      assert.equal(await page.locator(".workspace-bar img").count(), 0);
+      assert.equal(await page.locator(".workspace-toolbar-logo img").count(), 1);
       assert.equal(
         await page.locator(".workspace-part-list button").count(),
         13,

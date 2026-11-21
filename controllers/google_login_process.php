@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../autoload.php';
 require_once __DIR__ . '/../config/security.php';
 require_once __DIR__ . '/../config/google.php';
+require_once __DIR__ . '/../config/admin_requests.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_response(false, 'Unable to sign in with Google. Please try again.', [], 405);
@@ -130,7 +131,9 @@ try {
     $_SESSION['email'] = $result['user']['email'];
     unset($_SESSION['csrf_token']);
 
-    json_response(true, $result['created'] ? 'Your VELTRA account is ready.' : 'Welcome back to VELTRA.');
+    json_response(true, $result['created'] ? 'Your VELTRA account is ready.' : 'Welcome back to VELTRA.', [
+        'redirect' => request_login_destination($conn, (int) $result['user']['user_id'], $_POST['request_draft'] ?? null),
+    ]);
 } catch (DomainException $exception) {
     json_response(false, 'Unable to sign in with Google. Please try again.', [], 409);
 } catch (Throwable $exception) {

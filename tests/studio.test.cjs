@@ -144,7 +144,7 @@ test("versioned SQL catalog seeds agree with frontend and retain historical rows
         "utf8",
       ) +
       fs.readFileSync("database/migrations/005_customizer_palette.sql", "utf8");
-  for (const o of D.options)
+  for (const o of D.options.filter(o => D.getTemplate(101).components.some(c => c.id === o.componentId)))
     assert(sql.includes(`VALUES(${o.id},101,${o.componentId},`));
   assert(
     !/DELETE FROM|TRUNCATE TABLE|CREATE TABLE (users|cart|orders|products)\b/.test(

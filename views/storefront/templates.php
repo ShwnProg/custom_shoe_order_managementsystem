@@ -30,7 +30,7 @@ require_once __DIR__ . '/../../config/paths.php';
                 </a>
 
                 <nav class="desktop-nav" aria-label="Customer navigation">
-                    <a class="is-active" href="<?= htmlspecialchars(storefront_url('shop'), ENT_QUOTES, 'UTF-8') ?>" aria-current="page">Shop</a>
+                    <a class="is-active" href="<?= htmlspecialchars(storefront_url('shop'), ENT_QUOTES, 'UTF-8') ?>" aria-current="page">Customize &amp; Shop</a>
                     <a href="views/customer/orders.php">My Orders</a>
                     <a href="<?= htmlspecialchars(storefront_url('saved-designs'), ENT_QUOTES, 'UTF-8') ?>">Saved Designs</a>
                     <a href="views/customer/profile.php">Profile</a>
@@ -71,7 +71,7 @@ require_once __DIR__ . '/../../config/paths.php';
                     <rect x="14" y="3" width="7" height="7" rx="1" />
                     <rect x="3" y="14" width="7" height="7" rx="1" />
                     <rect x="14" y="14" width="7" height="7" rx="1" /></svg
-                ><span>Shop</span></a
+                ><span>Customize</span></a
             >
             <a href="views/customer/orders.php"
                 ><svg viewBox="0 0 24 24" aria-hidden="true">

@@ -210,14 +210,6 @@ test(
             assert.equal(cart[0].variantId, 10036);
             assert.equal(cart[0].size, 36);
             assert.equal(cart[0].quantity, 2);
-            await page.locator("#buy-now").click();
-            assert(await page.locator("#order-summary").isVisible());
-            assert(
-                !/\bEU\b/.test(
-                    await page.locator("#summary-content").innerText(),
-                ),
-            );
-            await page.locator("#order-summary [data-close]").first().click();
             await page.locator("#guide-open").click();
             assert.match(
                 await page.locator("#size-guide").innerText(),

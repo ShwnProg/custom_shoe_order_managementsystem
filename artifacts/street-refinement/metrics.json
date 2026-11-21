@@ -1,0 +1,131 @@
+{
+  "metrics": {
+    "default": {
+      "visibility": {
+        "right": {
+          "pixels": 3706,
+          "visibleFraction": 1
+        },
+        "left": {
+          "pixels": 4005,
+          "visibleFraction": 1
+        }
+      },
+      "frame": {
+        "minX": -0.86,
+        "maxX": 0.8599996919521288,
+        "minY": -0.8109666392969056,
+        "maxY": 0.810972335471321
+      }
+    },
+    "side": {
+      "visibility": {
+        "right": {
+          "pixels": 3987,
+          "visibleFraction": 1
+        },
+        "left": {
+          "pixels": 3573,
+          "visibleFraction": 1
+        }
+      },
+      "frame": {
+        "minX": -0.8599654724584793,
+        "maxX": 0.86,
+        "minY": -0.8105049283004152,
+        "maxY": 0.8104620574947435
+      }
+    },
+    "inner": {
+      "visibility": {
+        "right": {
+          "pixels": 2827,
+          "visibleFraction": 1
+        },
+        "left": {
+          "pixels": 4120,
+          "visibleFraction": 1
+        }
+      },
+      "frame": {
+        "minX": -0.7314887980128665,
+        "maxX": 0.7314428213462021,
+        "minY": -0.8599999999999998,
+        "maxY": 0.8598854903609494
+      }
+    },
+    "front": {
+      "visibility": {
+        "right": {
+          "pixels": 3062,
+          "visibleFraction": 1
+        },
+        "left": {
+          "pixels": 3673,
+          "visibleFraction": 1
+        }
+      },
+      "frame": {
+        "minX": -0.8597744884841922,
+        "maxX": 0.8600000000000002,
+        "minY": -0.7605786396835613,
+        "maxY": 0.7604893230378846
+      }
+    },
+    "rear": {
+      "visibility": {
+        "right": {
+          "pixels": 4382,
+          "visibleFraction": 1
+        },
+        "left": {
+          "pixels": 3517,
+          "visibleFraction": 1
+        }
+      },
+      "frame": {
+        "minX": -0.8592453631666007,
+        "maxX": 0.86,
+        "minY": -0.743474975019786,
+        "maxY": 0.7421885666530624
+      }
+    },
+    "top": {
+      "visibility": {
+        "right": {
+          "pixels": 2347,
+          "visibleFraction": 1
+        },
+        "left": {
+          "pixels": 2347,
+          "visibleFraction": 1
+        }
+      },
+      "frame": {
+        "minX": -0.5660174398422593,
+        "maxX": 0.5660176008427866,
+        "minY": -0.859998779250057,
+        "maxY": 0.8600000000000005
+      }
+    },
+    "bottom": {
+      "visibility": {
+        "right": {
+          "pixels": 2541,
+          "visibleFraction": 1
+        },
+        "left": {
+          "pixels": 2597,
+          "visibleFraction": 1
+        }
+      },
+      "frame": {
+        "minX": -0.5596307826665815,
+        "maxX": 0.5628412481798379,
+        "minY": -0.8644272860903309,
+        "maxY": 0.8479463692788158
+      }
+    }
+  },
+  "errors": []
+}

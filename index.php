@@ -8,6 +8,7 @@ $publicPages = [
     'product' => __DIR__ . '/views/storefront/product.php',
     'templates' => __DIR__ . '/views/storefront/templates.php',
     'customize' => __DIR__ . '/views/storefront/customize.php',
+    'design-request' => __DIR__ . '/views/storefront/design-request.php',
     'saved-designs' => __DIR__ . '/views/storefront/saved-designs.php',
     'cart' => __DIR__ . '/views/storefront/cart.php',
 ];

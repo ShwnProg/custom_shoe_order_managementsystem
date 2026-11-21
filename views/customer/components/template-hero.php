@@ -11,7 +11,7 @@
         </div>
         <div class="template-hero__visual" aria-label="Featured customizable shoe silhouette">
             <span>FORM 01 <small>A CUSTOMIZABLE FOUNDATION</small></span>
-            <img src="<?= htmlspecialchars(app_url($templates[0]['image']), ENT_QUOTES, 'UTF-8') ?>" alt="Form One Low shoe">
+            <img src="<?= htmlspecialchars(app_url($templates[0]['image']), ENT_QUOTES, 'UTF-8') ?>" alt="Classic Low-Top Sneaker shoe">
             <p><strong><?= count($templates) ?></strong><span>styles to explore</span></p>
         </div>
     </div>

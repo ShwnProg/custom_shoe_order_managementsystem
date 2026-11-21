@@ -48,7 +48,7 @@ if (registerForm) {
                 timer: 1500,
                 timerProgressBar: true,
                 didClose: function () {
-                    window.location.href = appUrl("views/auth/login.php");
+                    window.location.href = registerForm.dataset.loginUrl || appUrl("views/auth/login.php");
                 }
             });
         } else {

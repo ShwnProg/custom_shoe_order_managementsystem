@@ -1,7 +1,13 @@
 <?php
-session_start();
+require_once __DIR__ . '/../config/security.php';
+auth_session_start();
 
 header("Content-Type: application/json");
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST'
+    || !csrf_is_valid(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {
+    json_response(false, 'This sign-in form expired. Refresh the page and try again.', [], 403);
+}
 
 $email = trim($_POST['email'] ?? '');
 $password = $_POST['password'] ?? '';
@@ -17,6 +23,7 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 }
 
 require_once __DIR__ . "/../autoload.php";
+require_once __DIR__ . '/../config/admin_requests.php';
 $users = new User($conn);
 $users->email = $email;
 $users->password = $password;
@@ -30,7 +37,9 @@ if ($users->login()) {
     // Preserve the existing session key for pages that may still rely on it.
     $_SESSION['username'] = $users->contact;
     $_SESSION['email'] = $users->email;
-    echo json_encode(['success' => true, 'message' => 'Login successful.']);
+    json_response(true, 'Login successful.', [
+        'redirect' => request_login_destination($conn, (int) $users->id, $_POST['request_draft'] ?? null),
+    ]);
 } else {
     echo json_encode(['success' => false, 'message' => 'Invalid email or password.']);
 }

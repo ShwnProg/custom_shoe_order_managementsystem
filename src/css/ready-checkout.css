@@ -1,0 +1,59 @@
+.ready-checkout {
+    max-width: 1040px;
+    padding-block: 28px 75px;
+}
+
+.ready-checkout h1 {
+    margin: 12px 0 22px;
+    font-size: clamp(2rem, 4vw, 2.6rem);
+    line-height: 1.1;
+    letter-spacing: -.04em;
+}
+
+.ready-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: .875rem;
+    text-decoration: none;
+}
+
+.ready-back:hover { text-decoration: underline; }
+.ready-back svg { width: 16px; height: 16px; transform: rotate(180deg); }
+
+.ready-checkout-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 18px;
+}
+
+.ready-checkout-review-only { grid-template-columns: minmax(0, 640px); }
+.ready-review-items { border-top: 1px solid var(--line); padding-top: 12px; }
+
+.ready-checkout .request-panel {
+    background: var(--paper);
+    padding: clamp(16px, 3vw, 26px);
+}
+
+.ready-checkout .request-panel h2 { font-size: 1.2rem; }
+.ready-product { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.ready-product img { object-fit: contain; background: var(--soft); }
+.ready-product small { display: block; }
+.ready-order-summary .request-pricing { max-width: none; }
+.ready-order-summary button { width: 100%; }
+.ready-payment-note { color: #5c5c56; font-size: .875rem; }
+.ready-payment-methods { margin: 20px 0 0; padding: 0; min-width: 0; border: 0; }
+.ready-payment-methods legend { margin-bottom: 8px; font-weight: 700; }
+.ready-payment-methods label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); margin-bottom: 6px; cursor: pointer; }
+.ready-payment-methods input { accent-color: var(--dark); margin-top: .3em; }
+.ready-payment-methods small { display: block; }
+.ready-payment-methods label:has(input:checked) { background: var(--soft); border-color: var(--ink); }
+.ready-payment-methods label:has(input:disabled) { color: var(--muted); cursor: default; }
+.ready-checkout :is(a, button, textarea, input, select):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+@media (max-width: 760px) {
+    .ready-checkout { width: calc(100% - 32px); padding-bottom: 96px; }
+    .ready-checkout-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+

@@ -2,10 +2,15 @@
 require_once __DIR__ . "/../../config/paths.php";
 require_once __DIR__ . "/../../config/security.php";
 require_once __DIR__ . "/../../config/google.php";
+require_once __DIR__ . "/../../config/custom_requests.php";
 ob_start();
 $title = "Login";
 $googleClientId = google_client_id();
 $googleCsrfToken = csrf_token();
+$requestDraftKey = is_string($_GET['request_draft'] ?? null) ? $_GET['request_draft'] : '';
+$hasRequestDraft = $requestDraftKey !== '' && request_draft($requestDraftKey);
+$registerUrl = app_url('views/auth/register.php')
+    . ($hasRequestDraft ? '?request_draft=' . rawurlencode($requestDraftKey) : '');
 ?>
 
 <main class="auth-page">
@@ -22,6 +27,8 @@ $googleCsrfToken = csrf_token();
 
         <section class="auth-panel" aria-labelledby="login-title">
             <form id="LoginForm" class="auth-form" aria-describedby="login-intro" novalidate>
+                <input type="hidden" name="csrf_token" value="<?= request_escape($googleCsrfToken) ?>">
+                <?php if ($hasRequestDraft): ?><input type="hidden" name="request_draft" value="<?= request_escape($requestDraftKey) ?>"><?php endif; ?>
                 <div class="auth-heading">
                     <p class="auth-kicker">MEMBER ACCESS</p>
                     <h1 id="login-title">Welcome back</h1>
@@ -72,7 +79,7 @@ $googleCsrfToken = csrf_token();
                     <span data-google-button-label>Continue with Google</span>
                 </button>
 
-                <p class="auth-switch">New to VELTRA? <a href="register.php">Create an account</a></p>
+                <p class="auth-switch">New to VELTRA? <a href="<?= request_escape($registerUrl) ?>">Create an account</a></p>
             </form>
         </section>
     </div>

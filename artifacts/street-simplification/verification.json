@@ -1,0 +1,923 @@
+{
+  "errors": [],
+  "checks": [
+    {
+      "stage": "before",
+      "design": "contrast",
+      "parts": [
+        {
+          "id": 2201,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2202,
+          "color": "b92b35",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "b92b35"
+            },
+            {
+              "foot": "left",
+              "color": "b92b35"
+            }
+          ]
+        },
+        {
+          "id": 2203,
+          "color": "49455c",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "49455c"
+            },
+            {
+              "foot": "left",
+              "color": "49455c"
+            }
+          ]
+        },
+        {
+          "id": 2204,
+          "color": "49455c",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "49455c"
+            },
+            {
+              "foot": "left",
+              "color": "49455c"
+            }
+          ]
+        },
+        {
+          "id": 2205,
+          "color": "b92b35",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "b92b35"
+            },
+            {
+              "foot": "left",
+              "color": "b92b35"
+            }
+          ]
+        },
+        {
+          "id": 2206,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2207,
+          "color": "49455c",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "49455c"
+            },
+            {
+              "foot": "left",
+              "color": "49455c"
+            }
+          ]
+        },
+        {
+          "id": 2208,
+          "color": "b92b35",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "b92b35"
+            },
+            {
+              "foot": "left",
+              "color": "b92b35"
+            }
+          ]
+        },
+        {
+          "id": 2209,
+          "color": "c8c8c8",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c8c8c8"
+            },
+            {
+              "foot": "left",
+              "color": "c8c8c8"
+            }
+          ]
+        },
+        {
+          "id": 2210,
+          "color": "292a2b",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "292a2b"
+            },
+            {
+              "foot": "left",
+              "color": "292a2b"
+            }
+          ]
+        },
+        {
+          "id": 2211,
+          "color": "745644",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "745644"
+            },
+            {
+              "foot": "left",
+              "color": "745644"
+            }
+          ]
+        },
+        {
+          "id": 2212,
+          "color": "292a2b",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "292a2b"
+            },
+            {
+              "foot": "left",
+              "color": "292a2b"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "design": "default",
+      "parts": [
+        {
+          "id": 2201,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        },
+        {
+          "id": 2202,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2203,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2204,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        },
+        {
+          "id": 2205,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2206,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2207,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        },
+        {
+          "id": 2208,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2209,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        },
+        {
+          "id": 2210,
+          "color": "292a2b",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "292a2b"
+            },
+            {
+              "foot": "left",
+              "color": "292a2b"
+            }
+          ]
+        },
+        {
+          "id": 2211,
+          "color": "292a2b",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "292a2b"
+            },
+            {
+              "foot": "left",
+              "color": "292a2b"
+            }
+          ]
+        },
+        {
+          "id": 2212,
+          "color": "292a2b",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "292a2b"
+            },
+            {
+              "foot": "left",
+              "color": "292a2b"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "design": "larger-accent-edited",
+      "parts": [
+        {
+          "id": 2201,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        },
+        {
+          "id": 2202,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2203,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2204,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        },
+        {
+          "id": 2205,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2206,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2207,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        },
+        {
+          "id": 2208,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2209,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        },
+        {
+          "id": 2210,
+          "color": "292a2b",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "292a2b"
+            },
+            {
+              "foot": "left",
+              "color": "292a2b"
+            }
+          ]
+        },
+        {
+          "id": 2211,
+          "color": "b92b35",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "b92b35"
+            },
+            {
+              "foot": "left",
+              "color": "b92b35"
+            }
+          ]
+        },
+        {
+          "id": 2212,
+          "color": "292a2b",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "292a2b"
+            },
+            {
+              "foot": "left",
+              "color": "292a2b"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "after",
+      "design": "contrast",
+      "parts": [
+        {
+          "id": 2201,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2202,
+          "color": "b92b35",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "b92b35"
+            },
+            {
+              "foot": "left",
+              "color": "b92b35"
+            }
+          ]
+        },
+        {
+          "id": 2205,
+          "color": "b92b35",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "b92b35"
+            },
+            {
+              "foot": "left",
+              "color": "b92b35"
+            }
+          ]
+        },
+        {
+          "id": 2203,
+          "color": "49455c",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "49455c"
+            },
+            {
+              "foot": "left",
+              "color": "49455c"
+            }
+          ]
+        },
+        {
+          "id": 2204,
+          "color": "49455c",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "49455c"
+            },
+            {
+              "foot": "left",
+              "color": "49455c"
+            }
+          ]
+        },
+        {
+          "id": 2208,
+          "color": "b92b35",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "b92b35"
+            },
+            {
+              "foot": "left",
+              "color": "b92b35"
+            }
+          ]
+        },
+        {
+          "id": 2207,
+          "color": "49455c",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "49455c"
+            },
+            {
+              "foot": "left",
+              "color": "49455c"
+            }
+          ]
+        },
+        {
+          "id": 2211,
+          "color": "745644",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "745644"
+            },
+            {
+              "foot": "left",
+              "color": "745644"
+            }
+          ]
+        },
+        {
+          "id": 2209,
+          "color": "c8c8c8",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c8c8c8"
+            },
+            {
+              "foot": "left",
+              "color": "c8c8c8"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "after",
+      "design": "default",
+      "parts": [
+        {
+          "id": 2201,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        },
+        {
+          "id": 2202,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2205,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2203,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2204,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        },
+        {
+          "id": 2208,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2207,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        },
+        {
+          "id": 2211,
+          "color": "292a2b",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "292a2b"
+            },
+            {
+              "foot": "left",
+              "color": "292a2b"
+            }
+          ]
+        },
+        {
+          "id": 2209,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "after",
+      "design": "larger-accent-edited",
+      "parts": [
+        {
+          "id": 2201,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        },
+        {
+          "id": 2202,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2205,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2203,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2204,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        },
+        {
+          "id": 2208,
+          "color": "c9c9c6",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "c9c9c6"
+            },
+            {
+              "foot": "left",
+              "color": "c9c9c6"
+            }
+          ]
+        },
+        {
+          "id": 2207,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        },
+        {
+          "id": 2211,
+          "color": "b92b35",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "b92b35"
+            },
+            {
+              "foot": "left",
+              "color": "b92b35"
+            }
+          ]
+        },
+        {
+          "id": 2209,
+          "color": "f1ede2",
+          "feet": [
+            {
+              "foot": "right",
+              "color": "f1ede2"
+            },
+            {
+              "foot": "left",
+              "color": "f1ede2"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

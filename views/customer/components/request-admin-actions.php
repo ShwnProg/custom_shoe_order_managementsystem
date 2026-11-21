@@ -1,0 +1,61 @@
+<?php if ($status === 'under_review'): ?>
+<section class="request-panel">
+    <h2>Review the request</h2>
+    <details class="request-admin-form" open>
+        <summary>Send a quote</summary>
+        <form action="<?= request_escape($actionUrl) ?>" method="post">
+            <?php $fields(); ?>
+            <?php if ($catalog): ?><p>The quote includes the selected shoe’s current catalog price.</p><?php endif; ?>
+            <?php if ($studio): ?><p>Enter the total customization cost for all <?= (int) $shoe['quantity'] ?> pair(s).</p><?php endif; ?>
+            <div class="request-two-columns">
+                <div class="request-field"><label for="customization-cost">Customization cost (₱)</label><input id="customization-cost" name="customization_cost" type="number" min="0" max="9999999.99" step=".01" required></div>
+                <div class="request-field"><label for="delivery-cost">Delivery charges (₱)</label><input id="delivery-cost" name="delivery_cost" type="number" min="0" max="9999999.99" step=".01" value="0" required></div>
+            </div>
+            <div class="request-field"><label for="payment-instructions">Payment instructions</label><textarea id="payment-instructions" name="payment_instructions" rows="3" maxlength="1500" placeholder="Include the payment method and how to share a payment reference." required></textarea></div>
+            <?php if ($own): ?><div class="request-field"><label for="shoe-instructions">Shipping or drop-off instructions</label><textarea id="shoe-instructions" name="shoe_instructions" rows="3" maxlength="1500" required></textarea></div><?php endif; ?>
+            <div class="request-field"><label for="quote-message">Message to customer <small>(optional)</small></label><textarea id="quote-message" name="message" rows="3" maxlength="1500"></textarea></div>
+            <button class="request-primary" name="action" value="quote" data-admin-confirm disabled>Send Quote</button>
+        </form>
+    </details>
+    <details class="request-admin-form">
+        <summary>Request changes</summary>
+        <form action="<?= request_escape($actionUrl) ?>" method="post">
+            <?php $fields(); ?>
+            <div class="request-field"><label for="change-message">What should the customer change?</label><textarea id="change-message" name="message" rows="3" maxlength="1500" required></textarea></div>
+            <button class="request-primary" name="action" value="request_changes" data-admin-confirm disabled>Request Changes</button>
+        </form>
+    </details>
+</section>
+<?php elseif ($status === 'accepted'): ?>
+<section class="request-panel">
+    <h2>Prepare for production</h2>
+    <ul>
+        <li><?= $order['payment_verified'] ? 'Payment verified' : 'Payment verification pending' ?></li>
+        <?php if ($own): ?>
+            <li><?= $order['shoes_received'] ? 'Shoes received' : 'Waiting for shoes' ?></li>
+            <li><?= $order['shoes_inspected'] ? 'Shoes inspected' : 'Inspection pending' ?></li>
+        <?php elseif ($catalog): ?><li>VELTRA pair reserved</li><?php endif; ?>
+    </ul>
+    <div class="request-actions">
+        <?php
+        if (!$order['payment_verified']) $buttonForm('verify_payment', 'Verify Payment');
+        if ($own && !$order['shoes_received']) $buttonForm('receive', 'Mark Shoes Received');
+        if ($own && $order['shoes_received'] && !$order['shoes_inspected']) $buttonForm('inspect', 'Confirm Inspection');
+        if ($order['payment_verified'] && (!$own || ($order['shoes_received'] && $order['shoes_inspected']))) $buttonForm('produce', 'Start Production', true);
+        ?>
+    </div>
+</section>
+<?php elseif (in_array($status, ['in_production', 'quality_check', 'shipped', 'ready_for_pickup'], true)): ?>
+<section class="request-panel">
+    <h2>Update production</h2>
+    <?php if ($status === 'in_production'): $buttonForm('quality_check', 'Move to Quality Check', true); ?>
+    <?php elseif ($status === 'quality_check'): ?>
+        <form action="<?= request_escape($actionUrl) ?>" method="post">
+            <?php $fields(); ?>
+            <div class="request-field"><label for="fulfillment-message">Tracking or pickup details <small>(optional)</small></label><textarea id="fulfillment-message" name="message" rows="3" maxlength="1500"></textarea></div>
+            <div class="request-actions"><button class="request-secondary" name="action" value="ready_for_pickup" data-admin-confirm disabled>Ready for Pickup</button><button class="request-primary" name="action" value="shipped" data-admin-confirm disabled>Mark Shipped</button></div>
+        </form>
+    <?php else: $buttonForm('complete', 'Mark Completed', true); endif; ?>
+</section>
+<?php endif; ?>
+

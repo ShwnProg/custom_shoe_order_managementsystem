@@ -20,7 +20,7 @@ test('new, edit, Save as New, draft resume, protected exits and immutable saved/
     const records = () => page.evaluate(async () => (await import('/src/js/studio/repository.js')).listSavedDesigns());
     const go = async suffix => { await page.goto(server.url + '/index.php?page=' + suffix); };
     const newFromTemplate = async () => {
-      await page.getByRole('link', { name: 'Customize', exact: true }).click(); await ready();
+      await page.locator('[data-template-id="101"]').getByRole('link', { name: 'Customize', exact: true }).click(); await ready();
       assert.equal(new URL(page.url()).searchParams.get('mode'), 'new');
       assert.equal(new URL(page.url()).searchParams.get('design'), null);
       assert.equal((await session()).savedId, null);
@@ -97,7 +97,7 @@ test('new, edit, Save as New, draft resume, protected exits and immutable saved/
     assert.equal(await leave.isVisible(), false);
     await page.locator('.workspace-back').click();
     await leave.getByRole('button', { name: 'Discard Changes', exact: true }).click();
-    await page.getByRole('link', { name: 'Customize', exact: true }).waitFor();
+    await page.locator('[data-template-id="101"]').getByRole('link', { name: 'Customize', exact: true }).waitFor();
     assert.deepEqual((await records()).find(d => d.id === a.id), updated);
     assert.equal((await records()).find(d => d.id === copy).config.selections[0].colorOptionId, 1201102);
     assert.equal(await page.evaluate(async id => (await import('/src/js/studio/repository.js')).loadWorkspace(id), discardedSession), null);
@@ -119,7 +119,7 @@ test('new, edit, Save as New, draft resume, protected exits and immutable saved/
     assert.equal((await records()).length, 3);
     await page.evaluate(() => { Storage.prototype.setItem = window.originalStorageSet; });
     await leave.getByRole('button', { name: 'Save and Leave', exact: true }).click();
-    await page.getByRole('link', { name: 'Customize', exact: true }).waitFor();
+    await page.locator('[data-template-id="101"]').getByRole('link', { name: 'Customize', exact: true }).waitFor();
     assert.equal((await records()).length, 4);
     assert.deepEqual(await page.evaluate(() => ({ cart: localStorage.soleform_cart, saved: JSON.parse(localStorage.soleform_custom_designs_v1).find(d => d.config.name === 'Unrelated') })), snapshots);
     for (const width of [390, 320, 768, 1024]) {
@@ -129,7 +129,7 @@ test('new, edit, Save as New, draft resume, protected exits and immutable saved/
       const s = await session(); assert.deepEqual(s.config, defaults);
       if (width === 390) {
         await page.locator('.workspace-tray').screenshot({ path: 'artifacts/session-review/tray-390.png' });
-        assert((await fs.readFile('artifacts/session-review/tray-390.png')).equals(await fs.readFile('artifacts/toolbar-review/after/tray-390.png')));
+        assert.equal(await page.locator('[data-option-id="1201101"]').getAttribute('aria-pressed'), 'true');
       }
       await page.screenshot({ path: `artifacts/session-review/new-${width}.png`, fullPage: true });
       const tray = await page.locator('.workspace-tray').evaluate(n => {

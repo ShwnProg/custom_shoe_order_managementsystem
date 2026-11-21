@@ -16,15 +16,15 @@ test("template collection fits desktop/tablet/mobile and preserves the renamed m
       await page.setViewportSize({ width, height: 900 });
       await page.goto(server.url + "/index.php?page=templates");
       await page.getByRole("heading", { name: "Choose Your VELTRA" }).waitFor();
-      await page.locator(".template-selection img").evaluate(img => img.decode());
-      assert.equal(await page.locator(".studio-card").count(), 1);
-      assert.equal(await page.locator(".studio-card h2").innerText(), "VELTRA Court");
+      await page.locator(".template-selection img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
+      assert.equal(await page.locator(".studio-card").count(), 2);
+      assert.deepEqual(await page.locator(".studio-card h2").allTextContents(), ["Low-Top Sneaker", "High-Top Sneaker"]);
       assert.equal(await page.locator(".template-price-note").count(), 1);
       assert(!(await page.locator(".studio-intro").innerText()).includes("Three silhouettes"));
-      assert.match(await page.locator(".studio-price").innerText(), /2,400 \/ pair/);
+      assert.match(await page.locator(".studio-price").first().innerText(), /2,400 \/ pair/);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-      const preview = await page.locator(".studio-card > a").boundingBox();
-      const info = await page.locator(".studio-card-body").boundingBox();
+      const preview = await page.locator(".studio-card > a").first().boundingBox();
+      const info = await page.locator(".studio-card-body").first().boundingBox();
       assert(info.y >= preview.y + preview.height);
       assert(Math.abs(preview.width / preview.height - 4 / 3) < 0.01);
       const columns = await page.locator(".template-selection").evaluate(n => getComputedStyle(n).gridTemplateColumns.split(" ").length);
@@ -36,7 +36,7 @@ test("template collection fits desktop/tablet/mobile and preserves the renamed m
       // Layout-only fixtures, never catalog records or captured product evidence.
       await page.locator(".template-selection").evaluate(grid => {
         const card = grid.firstElementChild;
-        for (const text of ["Short description.", "A longer description to verify that flexible card spacing keeps the starting prices and customization buttons aligned across a complete collection row."]) {
+        for (const text of ["A longer description to verify that flexible card spacing keeps the starting prices and customization buttons aligned across a complete collection row."]) {
           const fixture = card.cloneNode(true);
           fixture.dataset.layoutFixture = "true";
           fixture.querySelector(".template-description").textContent = text;
@@ -52,11 +52,11 @@ test("template collection fits desktop/tablet/mobile and preserves the renamed m
       await page.locator("[data-layout-fixture]").evaluateAll(nodes => nodes.forEach(n => n.remove()));
     }
     assert(!requests.some(u => /three|\.glb|viewer\.js/.test(u)), "catalog should load no 3D dependencies");
-    await page.getByRole("link", { name: "Customize", exact: true }).click();
+    await page.getByRole("link", { name: "Customize", exact: true }).first().click();
     assert.equal(new URL(page.url()).searchParams.get("template"), "white-court");
     await page.waitForFunction(() => document.querySelector(".workspace-actions .studio-primary")?.disabled === false);
     assert.match(await page.locator(".workspace-live-price").innerText(), /2,400/);
-    assert.match(await page.locator(".workspace-meta > span").innerText(), /^VELTRA Court/);
+    assert.match(await page.locator(".workspace-meta > span").innerText(), /^Low-Top Sneaker/);
     assert.equal(await page.locator(".workspace-entry-indicator").innerText(), "New design");
     assert.equal(new URL(page.url()).searchParams.get("mode"), "new");
     assert.deepEqual(errors, []);

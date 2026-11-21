@@ -1,11 +1,13 @@
 import { resolvePatternTone } from "./appearance.js";
-import { PRESENTATION_VERSION } from "./data.js";
-// Future PHP API boundaries: replace async method bodies with authenticated fetch calls.
-// Browser ownership only: authenticated PHP views provide a customer scope.
-// Future APIs must still authorize every operation using the server session.
+import { presentationVersion } from "./data.js";
+// Guests keep device-local designs; authenticated views use the owning PHP session.
 import {
-  template,
+  root,
+  templates,
+  getTemplate,
+  visibleComponents,
   options,
+  optionColorHex,
   MOCK_CUSTOMER_ID,
   clone,
   colors,
@@ -24,6 +26,19 @@ const key = "soleform_custom_designs_v1",
   cartKey = "soleform_cart";
 const uuid = () => crypto.randomUUID();
 const customerId = globalThis.document?.body?.dataset.studioCustomerId || MOCK_CUSTOMER_ID;
+const csrf = globalThis.document?.body?.dataset.studioCsrf;
+async function savedApi({ id, body } = {}) {
+  const url = new URL("controllers/studio_designs.php", root);
+  if (id) url.searchParams.set("id", id);
+  const response = await fetch(url, body ? {
+    method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+    credentials: "same-origin", body: JSON.stringify(body),
+  } : { credentials: "same-origin" });
+  const result = await response.json();
+  if (response.status === 404 && !body) return { design: null };
+  if (!response.ok) throw Error(result.error || "Saved designs could not be loaded. Your working draft is kept.");
+  return result;
+}
 const sessionPrefix = `veltra_workspace_v2:${encodeURIComponent(customerId)}:`;
 const sessionKey = id => {
   if (!/^[a-zA-Z0-9-]{1,80}$/.test(id)) throw Error("This design session is invalid.");
@@ -63,18 +78,36 @@ function all() {
   return value;
 }
 export async function listTemplates() {
-  return template.enabled ? [clone(template)] : [];
+  return clone(templates.filter(t => t.enabled));
 }
 export async function getTemplateBySlug(slug) {
-  return slug === template.slug ? clone(template) : null;
+  return clone(getTemplate(slug));
 }
 export async function getTemplateOptions(id) {
-  return id === template.id ? clone([...options, ...accessoryOptions]) : [];
+  const t = getTemplate(id);
+  return t ? clone([...options.filter(o => visibleComponents(t).some(c => c.id === o.componentId)), ...accessoryOptions.filter(o => o.templateId === id)]) : [];
 }
 export async function listSavedDesigns() {
-  return clone(all().filter((d) => d.customerId === customerId));
+  const local = all().filter(d => d.customerId === customerId);
+  const { designs } = csrf ? await savedApi() : {designs:[]};
+  const result = [...designs, ...local.filter(d => !designs.some(r => r.id === d.id))];
+  if (globalThis.document?.createElement) for (const row of result) {
+    if (!getTemplate(row.config.templateId)?.presentationVersion || row.previewPresentationVersion === presentationVersion(row.config) || validateAppearance(row.config).length) continue;
+    try {
+      const { renderDesignPreview } = await import("./previews.js");
+      const preview = await renderDesignPreview(row.config);
+      if (await refreshSavedDesignPreview(row.id,row.config,preview)) {
+        row.preview=preview; row.previewPresentationVersion=presentationVersion(row.config);
+      }
+    } catch { /* Preserve the existing preview and saved configuration for retry. */ }
+  }
+  return clone(result);
 }
 export async function getSavedDesign(id) {
+  if (csrf) {
+    const { design } = await savedApi({ id });
+    if (design) return clone(design);
+  }
   return clone(
     all().find((d) => d.id === id && d.customerId === customerId) || null,
   );
@@ -83,11 +116,14 @@ export async function saveDesign({ id = null, config, preview = null }) {
   const errors = validateDesign(config);
   if (errors.length) throw Error(errors.join(" "));
   const rows = all();
-  const existing = id
+  const localExisting = id
     ? rows.find((d) => d.id === id && d.customerId === customerId)
     : null;
+  const existing = localExisting || (id && csrf ? await getSavedDesign(id) : null);
   if (id && !existing)
     throw Error("This saved design is no longer available to update.");
+  if (existing && existing.config.templateId !== config.templateId)
+    throw Error("Choose Save as New to save a different shoe template.");
   const stamp = new Date().toISOString(),
     row = {
       id: existing?.id || uuid(),
@@ -96,11 +132,12 @@ export async function saveDesign({ id = null, config, preview = null }) {
       pricingSnapshot: priceDesign(config),
       accessorySnapshot: accessorySnapshot(config),
       preview,
-      previewPresentationVersion: PRESENTATION_VERSION,
+      previewPresentationVersion: presentationVersion(config),
       createdAt: existing?.createdAt || stamp,
       updatedAt: stamp,
     };
-  if (existing) rows[rows.indexOf(existing)] = row;
+  if (csrf) Object.assign(row, (await savedApi({ body: row })).design);
+  if (localExisting) rows[rows.indexOf(localExisting)] = row;
   else rows.push(row);
   write(key, rows);
   return clone(row);
@@ -110,17 +147,24 @@ export async function saveDesign({ id = null, config, preview = null }) {
 export async function refreshSavedDesignPreview(id, config, preview) {
   if (validateAppearance(config).length || !preview) return false;
   const rows = all(),
-    saved = rows.find((d) => d.id === id && d.customerId === customerId);
+    localSaved = rows.find((d) => d.id === id && d.customerId === customerId);
+  const remote = csrf ? (await savedApi({id})).design : null;
+  const saved = remote || localSaved;
   if (
     !saved ||
-    saved.previewPresentationVersion === PRESENTATION_VERSION ||
+    saved.previewPresentationVersion === presentationVersion(config) ||
     JSON.stringify(migrateDesign(saved.config).config) !==
       JSON.stringify(config)
   )
     return false;
+  if (remote) await savedApi({body:{action:"refresh_preview",id,config,preview}});
   saved.preview = preview;
-  saved.previewPresentationVersion = PRESENTATION_VERSION;
-  write(key, rows);
+  saved.previewPresentationVersion = presentationVersion(config);
+  const latest = all(), index = latest.findIndex(d => d.id === id && d.customerId === customerId);
+  if (index >= 0 && JSON.stringify(latest[index].config) === JSON.stringify(saved.config)) {
+    latest[index].preview = preview; latest[index].previewPresentationVersion = saved.previewPresentationVersion;
+    write(key, latest);
+  }
   return true;
 }
 export async function loadWorkspace(sessionId = null) {
@@ -157,6 +201,7 @@ export async function listWorkspaceDrafts() {
   return drafts.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
 }
 export async function addDesignToCart(config, preview) {
+  const template = getTemplate(config?.templateId);
   const errors = validateDesign(config, { forCart: true });
   if (errors.length) throw Error(errors.join(" "));
   const pricing = priceDesign(config),
@@ -178,15 +223,15 @@ export async function addDesignToCart(config, preview) {
     quantity: config.quantity,
     stock: template.maxQuantity,
     image: preview || "",
+    previewPresentationVersion: presentationVersion(config),
     templateId: template.id,
+    templateName: template.name,
     configuration: { ...clone(config), accessories: accessoryConfig(config) },
-    selectionSnapshot: config.selections.map((s) => ({
+    selectionSnapshot: config.selections.filter(s => visibleComponents(template).some(c => c.id === s.componentId)).map((s) => ({
+      componentId: s.componentId,
       patternToneMode: s.patternToneMode,
       resolvedPatternTone: resolvePatternTone(
-        colors.find(
-          (c) =>
-            c.id === options.find((o) => o.id === s.colorOptionId)?.colorId,
-        )?.hex || "#ffffff",
+        optionColorHex(s.colorOptionId),
         s.patternToneMode,
       ),
       pattern:
@@ -199,7 +244,7 @@ export async function addDesignToCart(config, preview) {
             )?.patternId,
         )?.name || "Solid",
       component: template.components.find((c) => c.id === s.componentId).name,
-      color: colors.find(
+      color: options.find(o => o.id === s.colorOptionId)?.label || colors.find(
         (c) =>
           c.id ===
           options.find(
@@ -256,13 +301,25 @@ export async function getCart() {
     }
   }
   if (changed) write(cartKey, rows);
-  return clone(rows);
+  if (globalThis.document?.createElement) for (const row of rows) {
+    if (row.type !== "custom_design" || row.customerId !== customerId || row.pricingError ||
+      !getTemplate(row.configuration?.templateId)?.presentationVersion || row.previewPresentationVersion === presentationVersion(row.configuration)) continue;
+    try {
+      const { renderDesignPreview } = await import("./previews.js");
+      const preview = await renderDesignPreview(row.configuration), current = read(cartKey, []);
+      const target = current.find(r => r.cartItemId === row.cartItemId && r.customerId === customerId);
+      if (target && JSON.stringify(target.configuration) === JSON.stringify(row.configuration) && target.image === row.image) {
+        target.image = preview; target.previewPresentationVersion = presentationVersion(row.configuration); write(cartKey, current);
+      }
+    } catch { /* A preview refresh must never remove or alter a cart design. */ }
+  }
+  return clone(read(cartKey, []));
 }
 export async function removeCartItem(id) {
   write(
     cartKey,
     (await getCart()).filter(
-      (r) => (r.cartItemId || r.variantId || r.id) !== id,
+      (r) => (r.customerId && r.customerId !== customerId) || (r.cartItemId || r.variantId || r.id) !== id,
     ),
   );
 }

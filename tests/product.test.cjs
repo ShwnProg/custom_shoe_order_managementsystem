@@ -15,7 +15,33 @@ const { parseHTML } = require(
     ),
 );
 const { execFileSync } = require("node:child_process");
+const { randomBytes } = require("node:crypto");
 const { phpExecutable } = require("../tools/php-server.cjs");
+const database = "veltra_product_test_" + randomBytes(5).toString("hex");
+const catalogDatabase = (code) => execFileSync(phpExecutable(), ["-r", code], {
+    env: { ...process.env, VELTRA_PRODUCT_TEST_DB: database },
+    encoding: "utf8",
+    windowsHide: true,
+});
+catalogDatabase(`
+    require 'autoload.php';
+    $database = getenv('VELTRA_PRODUCT_TEST_DB');
+    $conn->exec("CREATE DATABASE " . $database . " CHARACTER SET utf8mb4");
+    try {
+        $conn->exec("USE " . $database);
+        $conn->exec(file_get_contents("database/schema.sql"));
+        $conn->exec(file_get_contents("database/migrations/014_manage_catalog.sql"));
+    } catch (Throwable $error) {
+        $conn->exec("DROP DATABASE " . $database);
+        throw $error;
+    }
+`);
+test.after(() => catalogDatabase(`
+    require 'autoload.php';
+    $database = getenv('VELTRA_PRODUCT_TEST_DB');
+    if (!preg_match('/^veltra_product_test_[a-f0-9]{10}$/D', $database)) exit(1);
+    $conn->exec("DROP DATABASE " . $database);
+`));
 const renderPhp = (file, page = null) =>
     execFileSync(
         phpExecutable(),
@@ -27,7 +53,7 @@ const renderPhp = (file, page = null) =>
                 file +
                 "';",
         ],
-        { encoding: "utf8" },
+        { encoding: "utf8", env: { ...process.env, DB_NAME: database } },
     );
 const html = renderPhp("index.php", "product");
 const dataSource = fs.readFileSync("src/js/product-data.js", "utf8");
@@ -37,8 +63,15 @@ async function boot(
     slug = "form-one-low",
     initial = "[]",
     failStorage = false,
+    updateCatalog = null,
 ) {
     const { window, document } = parseHTML(html);
+    const catalog = document.getElementById("veltra-catalog");
+    if (updateCatalog) {
+        const data = JSON.parse(catalog.textContent);
+        updateCatalog(data);
+        catalog.textContent = JSON.stringify(data);
+    }
     const storage = new Map([["soleform_cart", initial]]);
     Object.defineProperty(document, "currentScript", {
         value: { src: "http://localhost/src/js/product-data.js" },
@@ -87,6 +120,7 @@ async function boot(
         click,
         storage,
         data: window.SoleformData,
+        location: context.location,
         cart: () => JSON.parse(storage.get("soleform_cart")),
     };
 }
@@ -120,7 +154,7 @@ test("catalog: unique variants and SKUs, valid ownership, matching SQL seed", as
             );
         }
     }
-    assert.equal(ids.size, 180);
+    assert.equal(ids.size, 90);
     assert.equal(await data.getVariant(1, 21, 36), null);
     assert.match(
         sql,
@@ -129,7 +163,7 @@ test("catalog: unique variants and SKUs, valid ownership, matching SQL seed", as
 });
 test("initial page, images, guide, related links, and required-size validation", async () => {
     const t = await boot();
-    assert.equal(t.$("product-name").textContent, "Form One Low");
+    assert.equal(t.$("product-name").textContent, "Classic Low-Top Sneaker");
     assert.equal(t.$("product-content").hidden, false);
     assert.match(t.$("product-price").textContent, /8,200/);
     assert.equal(t.$("sizes").children.length, 10);
@@ -144,8 +178,8 @@ test("initial page, images, guide, related links, and required-size validation",
         t.$("product-information").previousElementSibling.id,
         "product-content",
     );
-    assert.equal(t.$("related-products").children.length, 3);
-    assert(!t.$("related-products").textContent.includes("Form One Low"));
+    assert.equal(t.$("related-products").children.length, 2);
+    assert(!t.$("related-products").textContent.includes("Classic Low-Top Sneaker"));
     await t.click(t.$("add-cart"));
     assert.match(t.$("selection-error").textContent, /Choose your size/);
     assert.equal(t.cart().length, 0);
@@ -191,7 +225,7 @@ test("cart merges same variant, limits stock, and separates colors", async () =>
         "3",
     );
 });
-test("quantity clamping and Buy Now summary do not create payment or cart items", async () => {
+test("Buy Now takes the selected variant and quantity to checkout without adding to cart", async () => {
     const t = await boot();
     await t.click(t.$("sizes").querySelector("button:not([disabled])"));
     t.$("quantity").value = "999";
@@ -200,19 +234,24 @@ test("quantity clamping and Buy Now summary do not create payment or cart items"
     assert.equal(t.$("qty-plus").disabled, true);
     t.$("quantity").value = "2";
     await t.click(t.$("buy-now"));
-    assert.equal(t.$("order-summary").open, true);
-    assert.match(t.$("summary-content").textContent, /16,400/);
-    assert.match(t.$("summary-content").textContent, /Ivory \/ Stone/);
+    const checkout = new URL(t.location.href);
+    assert.equal(checkout.pathname, "/views/customer/checkout.php");
+    assert.equal(checkout.searchParams.get("variant"), "10036");
+    assert.equal(checkout.searchParams.get("quantity"), "2");
     assert.equal(t.cart().length, 0);
-    assert.match(t.$("order-summary").textContent, /No payment/);
+    assert.equal(t.$("order-summary"), null);
 });
 test("invalid slugs and sold-out products recover clearly", async () => {
-    for (const slug of [null, "does-not-exist", "<script>"]) {
+    for (const slug of [null, "does-not-exist", "<script>", "placeholder-name-6"]) {
         const t = await boot(slug);
         assert.equal(t.$("product-error").hidden, false);
         assert.equal(t.$("product-content").hidden, true);
     }
-    const t = await boot("placeholder-name-6");
+    const t = await boot("ease-slip", "[]", false, catalog => {
+        for (const variant of catalog.products.find(product => product.slug === "ease-slip").variants) {
+            variant.stock = 0;
+        }
+    });
     assert.equal(t.$("sizes").querySelectorAll("button[disabled]").length, 10);
     assert.match(t.$("availability").textContent, /Sold out/);
     await t.click(t.$("add-cart"));
@@ -239,7 +278,6 @@ test("PHP entries share the product body and every Shop product URL resolves", a
             "#size-guide",
             "#image-viewer",
             "#product-information",
-            "#order-summary",
             "#static-cart",
         ].map((selector) =>
             document
@@ -261,6 +299,6 @@ test("PHP entries share the product body and every Shop product URL resolves", a
                 "http://localhost",
             ).searchParams.get("slug"),
     );
-    assert(slugs.length >= 12);
+    assert(slugs.length >= 9);
     for (const slug of slugs) assert(await data.getProductBySlug(slug));
 });

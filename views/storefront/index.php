@@ -105,7 +105,7 @@ require_once __DIR__ . '/../../config/paths.php';
                 <ol class="steps">
                     <li><span>1</span><div><h3>Create your account</h3><p>Add your profile and account details on the registration page.</p></div></li>
                     <li><span>2</span><div><h3>Sign in with email</h3><p>Use your registered email and password to access the system.</p></div></li>
-                    <li><span>3</span><div><h3>Explore the collection</h3><p>Choose a style from the shop and begin your custom shoe order.</p></div></li>
+                    <li><span>3</span><div><h3>Start customizing</h3><p>Customize a shoe template or your own pair. Ready-made shoe shopping is also available.</p></div></li>
                 </ol>
             </div>
         </section>

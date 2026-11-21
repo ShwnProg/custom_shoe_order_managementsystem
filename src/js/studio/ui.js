@@ -1,5 +1,6 @@
 import {
   template,
+  getTemplate,
   options,
   colors,
   finishes,
@@ -79,7 +80,7 @@ async function run(fn) {
 function crumb(label, back = "shop") {
   const nav = el("nav", undefined, "studio-breadcrumb");
   nav.setAttribute("aria-label", "Breadcrumb");
-  nav.append(link("Shop", "shop"));
+  nav.append(link("Customize & Shop", "shop"));
   if (back === "templates")
     nav.append(el("span", "/"), link("Choose a Template", "templates"));
   nav.append(el("span", "/"), el("span", label));
@@ -88,17 +89,22 @@ function crumb(label, back = "shop") {
 function prototypeNote() {
   return el(
     "p",
-    "Designs are saved in this browser for a sample customer. Custom orders require business review.",
+    php ? "Designs are saved to your account. Custom orders require VELTRA review." : "Guest designs stay in this browser. Sign in to submit a custom order for review.",
     "studio-privacy",
   );
 }
 async function badges() {
-  const rows = await repo.getCart();
+  const rows = await visibleCart();
   const count = rows.reduce((n, r) => n + (Number(r.quantity) || 0), 0);
   document.querySelectorAll("[data-cart-count]").forEach((n) => {
     n.textContent = count;
     n.hidden = !count;
   });
+}
+
+async function visibleCart() {
+  const scope = document.body.dataset.studioCustomerId || "mock-customer-soleform-001";
+  return (await repo.getCart()).filter(row => row.customerId ? row.customerId === scope : row.type !== "custom_design");
 }
 function safeImage(image, src, alt) {
   image.src = src;
@@ -208,7 +214,7 @@ async function renderTemplates() {
   );
 }
 async function renderDraftRecovery() {
-  const drafts = (await repo.listWorkspaceDrafts()).filter(d => d.config.templateId === template.id);
+  const drafts = (await repo.listWorkspaceDrafts()).filter(d => getTemplate(d.config.templateId));
   if (!drafts.length) return;
   const section = el("section", undefined, "studio-draft-recovery");
   section.setAttribute("aria-label", "Unfinished designs");
@@ -216,7 +222,7 @@ async function renderDraftRecovery() {
   for (const draft of drafts) {
     const row = el("p");
     row.append(el("span", draft.config.name + " "), link("Resume draft", "customize", {
-      mode: "resume", template: template.slug, session: draft.sessionId,
+      mode: "resume", template: getTemplate(draft.config.templateId).slug, session: draft.sessionId,
     }, "text-button"));
     section.append(row);
   }
@@ -249,8 +255,8 @@ function templateCard(t) {
     card.append(a, body);
     return card;
 }
-function selectionLabel(s) {
-  const c = template.components.find((c) => c.id === s.componentId),
+function selectionLabel(s, templateId) {
+  const c = getTemplate(templateId)?.components.find((c) => c.id === s.componentId),
     co = options.find((o) => o.id === s.colorOptionId),
     fo = options.find((o) => o.id === s.finishOptionId);
   return {
@@ -284,6 +290,7 @@ async function renderSaved() {
     );
   const grid = el("div", undefined, "studio-grid");
   for (const d of designs) {
+    const template = getTemplate(d.config.templateId) || {name:"Unavailable template",slug:"unavailable"};
     const card = el("article", undefined, "studio-card");
     const a = link("", "customize", { mode: "edit", template: template.slug, design: d.id });
     if (d.preview) {
@@ -335,12 +342,12 @@ async function renderSaved() {
 }
 async function renderCart() {
   root.replaceChildren(crumb("Cart"), el("h1", "Your Cart."));
-  const rows = await repo.getCart(),
+  const rows = await visibleCart(),
     list = el("div", undefined, "studio-cart-list");
   if (!rows.length)
     list.append(
       el("p", "Your cart is empty."),
-      link("Back to Shop", "shop", {}, "studio-primary"),
+      link("Back to Customize & Shop", "shop", {}, "studio-primary"),
     );
   for (const item of rows) {
     const card = el("article", undefined, "studio-cart-item");
@@ -355,7 +362,7 @@ async function renderCart() {
       content.append(
         el(
           "p",
-          template.name +
+          (getTemplate(item.configuration?.templateId)?.name || "Unavailable template") +
             " · Size " +
             (item.configuration?.size ?? "not selected") +
             " · Qty " +
@@ -363,7 +370,8 @@ async function renderCart() {
         ),
       );
       for (const s of item.selectionSnapshot ||
-        (item.configuration?.selections || []).map(selectionLabel))
+        (item.configuration?.selections || []).map(s => selectionLabel(s, item.configuration.templateId)))
+        if (!getTemplate(item.configuration?.templateId)?.components.some(c => c.retired && (c.id === s.componentId || c.name === s.component)))
         content.append(
           el(
             "p",
@@ -422,13 +430,11 @@ async function renderCart() {
         "studio-cart-total",
       ),
     );
-  root.append(
-    el(
-      "p",
-      "This is a prototype cart. Custom orders require business review; no order is placed or payment collected.",
-      "review-note",
-    ),
-  );
+  if (rows.length) {
+    const checkout = el("a", "Continue to checkout", "studio-primary");
+    checkout.href = new URL("views/customer/cart.php?from=storefront", siteRoot).href;
+    root.append(checkout);
+  }
 }
 if (!php) {
   document.querySelector(".account-chip")?.addEventListener("click", () => {

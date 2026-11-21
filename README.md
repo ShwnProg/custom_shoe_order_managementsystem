@@ -12,9 +12,9 @@ From the project root:
 php -S localhost:8080 -t .
 ```
 
-Open `http://localhost:8080/index.php?page=shop` or `http://localhost:8080/index.php?page=customize&template=white-court`. These public mock pages use browser persistence and do not require a database login. The landing page is `index.php`.
+Open `http://localhost:8080/index.php?page=shop` for the MySQL-backed shop or `http://localhost:8080/index.php?page=customize&template=white-court` for the browser-based 3D studio. The landing page is `index.php`.
 
-The six former root storefront wrappers have been removed; use the query routes above. Existing authenticated pages remain under `views/customer/`; login and registration remain under `views/auth/`. They use the existing database/session configuration and local environment settings. Public storefront entries do not load the database-connected `autoload.php`.
+The six former root storefront wrappers have been removed; use the query routes above. Existing authenticated pages remain under `views/customer/`; login and registration remain under `views/auth/`. The shop and product pages use the configured MySQL catalog for both public and signed-in views.
 
 ## Where files belong
 
@@ -46,3 +46,33 @@ Browser tests use headless Microsoft Edge and temporary Playwright/linkedom pack
 For subdirectory hosting, keep the project beneath the web document root and open its existing PHP URLs with that directory prefix. `config/paths.php` detects the prefix, or `APP_BASE_URL` can explicitly provide it. Root and subdirectory regression checks cover both automatic and configured paths.
 
 See the [product guide](docs/PRODUCT_SETUP.md), [Google sign-in setup](docs/GOOGLE_AUTH_SETUP.md), [password reset setup](docs/PASSWORD_RESET_SETUP.md), [folder migration record](docs/STRUCTURE.md), and [public routing guide](docs/ROUTING.md). Earlier maintenance records: [source cleanup](docs/CLEANUP.md) and [PHP page migration](docs/PHP_MIGRATION.md).
+
+## Customize Your Pair
+
+Open Shop → **Customize your pair**, or choose **Customize This Pair** from a product page. Requests, attachments, quotes, and status history are stored in MySQL. The optional 3D editor keeps its existing workflow.
+
+For a local database that already has the account tables, load `database/schema.sql` only if it has none of the five catalog tables (`products`, `product_colors`, `sizes`, `product_variants`, and `product_images`). Then apply `database/migrations/012_custom_design_requests.sql` and `database/migrations/013_user_roles.sql` in that order. Migration 012 expects signed `INT` account IDs. Migration 013 copies existing admin assignments into `users.role` and defaults other accounts to `customer`. Database connection overrides are `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD`.
+
+Grant access to a designated existing VELTRA account in MySQL using its account email.
+
+```sql
+UPDATE users
+SET role = 'admin'
+WHERE email = 'designated-admin@example.com';
+```
+
+Sign in to that account to open the [admin dashboard](views/admin/customization-requests.php?view=dashboard). The sidebar includes Customization Requests, Payment Verification, Production, and Fulfillment. Each list opens the same request detail with the actions available for its current status. Enter payment instructions and, for customer-owned pairs, shipping or drop-off instructions when sending a quote. Confirm receipt and inspection before starting work on a customer-owned pair.
+
+## Shop catalog
+
+Apply `database/migrations/014_manage_catalog.sql` after the earlier migrations to enable product management. It publishes Form One Low, Studio High, and Ease Slip from the existing seed and hides the sample placeholder styles. The **Products** item in the admin sidebar manages descriptions, prices, badges, cover photos, visibility, and inventory by color and size. New colors start at zero stock. The custom design request selector uses published products with available sizes.
+
+## Ready-pair checkout
+
+Apply `database/migrations/015_ready_pair_orders.sql` and `database/migrations/016_ready_pair_payment_methods.sql` in order. Set `READY_PAIR_DELIVERY_CENTAVOS` to the delivery charge in centavos to enable delivery and Cash on Delivery (COD). Store pickup supports GCash and credit/debit card selections. Both online choices save an order as `awaiting_payment` until payment collection is integrated, without reserving inventory. COD orders reserve stock and start as `cod_pending`. Customers can cancel their own orders from either pending status in **My Orders**. Cancelling a COD order releases its stock. Use the saved order ID, `payment_method`, and `total_centavos` as inputs when adding the payment integration.
+
+Run `node --test tests/custom-request-browser.test.cjs` with the browser test dependencies described above. The test copies the account table definition into a temporary MySQL database, exercises both request paths, and removes that database afterward. The test connection needs permission to create and drop that temporary database.
+
+## Design It Yourself templates
+
+VELTRA Court and VELTRA Street share a template-aware editor and the catalog in `assets/models/studio-catalog.json`. Apply `database/migrations/017_cart_checkout.sql` and `database/migrations/018_studio_saved_designs.sql` after the earlier migrations to enable complete studio request snapshots and account-owned saved designs. Street's configurable PHP 2,400 base price is provisional. See the [Street template handover](docs/STREET_TEMPLATE.md) for model provenance, geometry limitations, maintenance and verification.

@@ -4,7 +4,7 @@ return [
     [
         'id' => 1,
         'slug' => 'form-one-low',
-        'name' => 'Form One Low',
+        'name' => 'Classic Low-Top Sneaker',
         'description' => 'A clean everyday court silhouette with generous panels for color and material play.',
         'price' => 8200,
         'category' => 'Low top',
@@ -17,7 +17,7 @@ return [
     [
         'id' => 2,
         'slug' => 'studio-high',
-        'name' => 'Studio High',
+        'name' => 'Classic High-Top Sneaker',
         'description' => 'A structured high-top with layered panels and a confident streetwear profile.',
         'price' => 9800,
         'category' => 'High top',
@@ -30,7 +30,7 @@ return [
     [
         'id' => 3,
         'slug' => 'ease-slip',
-        'name' => 'Ease Slip',
+        'name' => 'Slip-On Sneaker',
         'description' => 'A relaxed slip-on canvas for understated combinations and easy daily wear.',
         'price' => 6700,
         'category' => 'Slip on',
@@ -43,8 +43,8 @@ return [
     [
         'id' => 4,
         'slug' => 'form-one-mono',
-        'name' => 'Form One Mono',
-        'description' => 'The Form One in a pared-back single-tone edition, ready for subtle personalization.',
+        'name' => 'Monochrome Low-Top Sneaker',
+        'description' => 'A low-top sneaker in a pared-back single-tone edition, ready for subtle personalization.',
         'price' => 8400,
         'category' => 'Low top',
         'image' => 'src/images/customer/form-one-low.png',
@@ -56,7 +56,7 @@ return [
     [
         'id' => 5,
         'slug' => 'studio-high-canvas',
-        'name' => 'Studio High Canvas',
+        'name' => 'Canvas High-Top Sneaker',
         'description' => 'A lighter canvas-led high-top made for expressive seasonal color stories.',
         'price' => 9200,
         'category' => 'High top',
@@ -69,7 +69,7 @@ return [
     [
         'id' => 6,
         'slug' => 'ease-slip-luxe',
-        'name' => 'Ease Slip Luxe',
+        'name' => 'Premium Slip-On Sneaker',
         'description' => 'A premium mixed-material slip-on with elevated trim and a softly cushioned sole.',
         'price' => 8700,
         'category' => 'Slip on',

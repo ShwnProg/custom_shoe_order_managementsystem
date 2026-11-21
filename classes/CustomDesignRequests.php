@@ -1,0 +1,347 @@
+<?php
+
+final class CustomDesignRequests
+{
+    public const IMAGES = ['reference' => 'Design reference', 'side' => 'Side photo', 'top' => 'Top photo'];
+    public const STATUSES = [
+        'under_review' => 'Under Review', 'changes_requested' => 'Changes Requested',
+        'quoted' => 'Quote Ready', 'declined' => 'Quote Declined', 'accepted' => 'Quote Accepted',
+        'in_production' => 'In Production', 'quality_check' => 'Quality Check',
+        'shipped' => 'Shipped', 'ready_for_pickup' => 'Ready for Pickup', 'completed' => 'Completed',
+    ];
+    public const ADMIN_FILTERS = [
+        'requests' => [
+            '' => ['All requests', '1 = 1'],
+            'review' => ['Needs review', "r.status = 'under_review'"],
+            'revision' => ['Changes requested', "r.status = 'changes_requested'"],
+            'quoted' => ['Quote sent', "r.status = 'quoted'"],
+            'declined' => ['Quote declined', "r.status = 'declined'"],
+        ],
+        'payments' => [
+            '' => ['Awaiting verification', "r.status = 'accepted' AND r.payment_verified = 0"],
+            'verified' => ['Verified payments', 'r.payment_verified = 1'],
+        ],
+        'production' => [
+            '' => ['All production orders', "r.status IN ('accepted', 'in_production', 'quality_check')"],
+            'receipt' => ['Awaiting shoes', "r.status = 'accepted' AND r.shoe_source = 'own' AND r.shoes_received = 0"],
+            'inspection' => ['Awaiting inspection', "r.status = 'accepted' AND r.shoe_source = 'own' AND r.shoes_received = 1 AND r.shoes_inspected = 0"],
+            'ready' => ['Ready to start', "r.status = 'accepted' AND r.payment_verified = 1 AND (r.shoe_source IN ('catalog', 'studio') OR (r.shoes_received = 1 AND r.shoes_inspected = 1))"],
+            'working' => ['In production', "r.status = 'in_production'"],
+            'quality' => ['Quality check', "r.status = 'quality_check'"],
+        ],
+        'fulfillment' => [
+            '' => ['All fulfillment orders', "r.status IN ('quality_check', 'shipped', 'ready_for_pickup', 'completed')"],
+            'quality' => ['Quality check', "r.status = 'quality_check'"],
+            'shipped' => ['Shipped', "r.status = 'shipped'"],
+            'pickup' => ['Ready for pickup', "r.status = 'ready_for_pickup'"],
+            'completed' => ['Completed', "r.status = 'completed'"],
+        ],
+    ];
+
+    public function __construct(private PDO $db) {}
+
+    private function rows(string $sql, array $params = []): array
+    {
+        $statement = $this->db->prepare($sql);
+        $statement->execute($params);
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function write(string $sql, array $params): void
+    {
+        $this->db->prepare($sql)->execute($params);
+    }
+
+    public function isAdmin(int $user): bool
+    {
+        return (bool) $this->rows("SELECT 1 FROM users WHERE user_id = ? AND role = 'admin'", [$user]);
+    }
+
+    public function catalog(): array
+    {
+        return (new Catalog($this->db))->availablePairs();
+    }
+
+    public function listing(?int $owner): array
+    {
+        $where = $owner === null ? '' : 'WHERE r.user_id = ?';
+        return $this->rows(
+            "SELECT r.*, u.firstname, u.lastname, u.email FROM custom_design_requests r
+             JOIN users u ON u.user_id = r.user_id $where ORDER BY r.updated_at DESC, r.id DESC",
+            $owner === null ? [] : [$owner]
+        );
+    }
+
+    public function adminQueue(string $section, string $filter, string $search, int $limit, int $offset = 0): array
+    {
+        $condition = self::ADMIN_FILTERS[$section][$filter][1];
+        $params = [];
+        if ($search !== '') {
+            $condition .= " AND (LOCATE(?, CONCAT('VR-', LPAD(r.id, GREATEST(5, CHAR_LENGTH(r.id)), '0'))) > 0
+                OR LOCATE(?, CONCAT_WS(' ', u.firstname, u.lastname)) > 0)";
+            $params = [$search, $search];
+        }
+        return $this->rows(
+            "SELECT r.id, r.status, r.shoe_source, r.shoe_snapshot, r.updated_at, r.payment_verified,
+                    u.firstname, u.lastname, u.email,
+                    q.customization_centavos + q.shoe_centavos + q.delivery_centavos AS quote_total
+             FROM custom_design_requests r
+             JOIN users u ON u.user_id = r.user_id
+             LEFT JOIN custom_request_quotes q ON q.request_id = r.id
+             WHERE $condition ORDER BY r.updated_at DESC, r.id DESC LIMIT $limit OFFSET $offset",
+            $params
+        );
+    }
+
+    public function adminDashboardCounts(): array
+    {
+        $counts = [
+            'review' => self::ADMIN_FILTERS['requests']['review'][1],
+            'payment' => self::ADMIN_FILTERS['payments'][''][1],
+            'inspection' => self::ADMIN_FILTERS['production']['inspection'][1],
+            'production' => self::ADMIN_FILTERS['production']['working'][1],
+        ];
+        $fields = [];
+        foreach ($counts as $key => $condition) {
+            $fields[] = "COUNT(CASE WHEN $condition THEN 1 END) AS `$key`";
+        }
+        return $this->rows('SELECT ' . implode(', ', $fields) . ' FROM custom_design_requests r')[0];
+    }
+
+    public function find(int $id, ?int $owner): ?array
+    {
+        $where = $owner === null ? '' : ' AND r.user_id = ?';
+        return $this->rows(
+            "SELECT r.*, u.firstname, u.lastname, u.email FROM custom_design_requests r
+             JOIN users u ON u.user_id = r.user_id WHERE r.id = ?$where",
+            $owner === null ? [$id] : [$id, $owner]
+        )[0] ?? null;
+    }
+
+    public function history(int $id): array
+    {
+        return $this->rows('SELECT label, message, created_at FROM custom_request_events WHERE request_id = ? ORDER BY id DESC', [$id]);
+    }
+
+    public function quote(int $id): ?array
+    {
+        return $this->rows('SELECT * FROM custom_request_quotes WHERE request_id = ?', [$id])[0] ?? null;
+    }
+
+    public function imageKinds(int $id): array
+    {
+        return array_column($this->rows('SELECT kind FROM custom_request_images WHERE request_id = ?', [$id]), 'kind');
+    }
+
+    public function image(int $id, string $kind): ?array
+    {
+        return $this->rows('SELECT mime, content FROM custom_request_images WHERE request_id = ? AND kind = ?', [$id, $kind])[0] ?? null;
+    }
+
+    public function submitted(int $user, string $key): ?int
+    {
+        $row = $this->rows('SELECT id FROM custom_design_requests WHERE user_id = ? AND submission_key = ?', [$user, $key])[0] ?? null;
+        return $row ? (int) $row['id'] : null;
+    }
+
+    public function validateDesign(array $input, array $files, array $existing): array
+    {
+        $source = $input['shoe_source'] ?? '';
+        if (!in_array($source, ['own', 'catalog'], true)) {
+            throw new DomainException('Choose where your shoes come from.');
+        }
+        $variant = null;
+        if ($source === 'catalog') {
+            foreach ($this->catalog() as $choice) {
+                if ((string) $choice['id'] === ($input['variant_id'] ?? null)) {
+                    $variant = $choice;
+                    break;
+                }
+            }
+            if (!$variant) {
+                throw new DomainException('Choose an available VELTRA shoe, color, and size.');
+            }
+        }
+        $images = [];
+        foreach (array_keys(self::IMAGES) as $kind) {
+            if ($source === 'catalog' && $kind !== 'reference') {
+                continue;
+            }
+            $file = $files[$kind] ?? [];
+            if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+                if (($input['keep_' . $kind] ?? '') === '1' && array_key_exists($kind, $existing)) {
+                    $images[$kind] = $existing[$kind];
+                    continue;
+                }
+                throw new DomainException('Add your ' . strtolower(self::IMAGES[$kind]) . '.');
+            }
+            if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > 2 * 1024 * 1024) {
+                throw new DomainException(self::IMAGES[$kind] . ' must be 2 MB or smaller.');
+            }
+            $path = $file['tmp_name'];
+            $image = @getimagesize($path);
+            $mime = $image ? $image['mime'] : null;
+            if ($mime && class_exists(finfo::class) && (new finfo(FILEINFO_MIME_TYPE))->file($path) !== $mime) {
+                $mime = null;
+            }
+            if (!$image || $image['mime'] !== $mime || !in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)
+                || $image[0] > 6000 || $image[1] > 6000) {
+                throw new DomainException(self::IMAGES[$kind] . ' must be a JPG, PNG, or WebP image up to 6000 × 6000 pixels.');
+            }
+            $images[$kind] = ['mime' => $mime, 'content' => file_get_contents($path)];
+        }
+        return ['source' => $source, 'shoe' => $variant, 'images' => $images, 'notes' => $this->message($input, 'notes')];
+    }
+
+    private function message(array $input, string $field, bool $required = false): string
+    {
+        $value = trim((string) ($input[$field] ?? ''));
+        if (mb_strlen($value) > 1500 || ($required && $value === '')) {
+            throw new DomainException('Fill in ' . str_replace('_', ' ', $field) . ' using up to 1,500 characters.');
+        }
+        return $value;
+    }
+
+    private function money(array $input, string $field): int
+    {
+        $value = trim((string) ($input[$field] ?? ''));
+        if (!preg_match('/^\d{1,7}(\.\d{1,2})?$/D', $value)) {
+            throw new DomainException('Enter a valid amount for ' . str_replace('_', ' ', $field) . '.');
+        }
+        [$whole, $decimal] = array_pad(explode('.', $value, 2), 2, '');
+        return (int) $whole * 100 + (int) str_pad($decimal, 2, '0');
+    }
+
+    private function event(int $id, int $user, string $label, string $message = ''): void
+    {
+        $this->write('INSERT INTO custom_request_events (request_id, actor_id, label, message) VALUES (?, ?, ?, ?)', [$id, $user, $label, $message]);
+    }
+
+    private function storeImages(int $id, array $images): void
+    {
+        foreach (array_keys(self::IMAGES) as $kind) {
+            if (!array_key_exists($kind, $images)) {
+                $this->write('DELETE FROM custom_request_images WHERE request_id = ? AND kind = ?', [$id, $kind]);
+            } elseif ($images[$kind] !== null) {
+                $image = $images[$kind];
+                $this->write('REPLACE INTO custom_request_images (request_id, kind, mime, content) VALUES (?, ?, ?, ?)', [$id, $kind, $image['mime'], $image['content']]);
+            }
+        }
+    }
+
+    public function submit(int $user, string $key, array $design): int
+    {
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) $this->db->beginTransaction();
+        try {
+            $this->write(
+                'INSERT INTO custom_design_requests (user_id, submission_key, shoe_source, variant_id, shoe_snapshot, notes) VALUES (?, ?, ?, ?, ?, ?)
+                 ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)',
+                [$user, $key, $design['source'], $design['shoe']['id'] ?? null, json_encode($design['shoe']), $design['notes']]
+            );
+            $id = (int) $this->db->lastInsertId();
+            if (!$this->history($id)) {
+                $this->storeImages($id, $design['images']);
+                $this->event($id, $user, 'Design request submitted');
+            }
+            if ($ownsTransaction) $this->db->commit();
+            return $id;
+        } catch (Throwable $error) {
+            if ($ownsTransaction) $this->db->rollBack();
+            throw $error;
+        }
+    }
+
+    public function change(int $id, int $actor, bool $admin, int $version, string $action, array $input, ?array $design = null): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $request = $this->rows('SELECT * FROM custom_design_requests WHERE id = ? FOR UPDATE', [$id])[0] ?? null;
+            if (!$request || (!$admin && (int) $request['user_id'] !== $actor) || (int) $request['version'] !== $version) {
+                throw new DomainException('This request has changed. Reload it and try again.');
+            }
+            $status = $request['status'];
+            $own = $request['shoe_source'] === 'own';
+            $catalog = $request['shoe_source'] === 'catalog';
+            $payment = (bool) $request['payment_verified'];
+            $received = (bool) $request['shoes_received'];
+            $inspected = (bool) $request['shoes_inspected'];
+            $message = '';
+            $label = null;
+
+            if ($admin && $status === 'under_review' && $action === 'request_changes') {
+                $status = 'changes_requested';
+                $message = $this->message($input, 'message', true);
+            } elseif (!$admin && $status === 'changes_requested' && $action === 'revise' && $design !== null) {
+                $this->write('UPDATE custom_design_requests SET shoe_source = ?, variant_id = ?, shoe_snapshot = ?, notes = ? WHERE id = ?',
+                    [$design['source'], $design['shoe']['id'] ?? null, json_encode($design['shoe']), $design['notes'], $id]);
+                $this->storeImages($id, $design['images']);
+                $status = 'under_review';
+                $label = 'Revised design submitted';
+            } elseif (!$admin && $status === 'changes_requested' && $action === 'revise_studio' && $request['shoe_source'] === 'studio') {
+                $message = $this->message($input, 'notes', true);
+                $this->write('UPDATE custom_design_requests SET notes = ? WHERE id = ?', [$message, $id]);
+                $status = 'under_review';
+                $label = 'Design update submitted';
+            } elseif ($admin && $status === 'under_review' && $action === 'quote') {
+                $catalogPrice = $catalog ? ($this->rows('SELECT price FROM product_variants WHERE id = ? AND stock_quantity > 0', [$request['variant_id']])[0]['price'] ?? null) : '0';
+                if ($catalogPrice === null) {
+                    throw new DomainException('This size is sold out. Request a change to the shoe selection.');
+                }
+                $message = $this->message($input, 'message');
+                $custom = $this->money($input, 'customization_cost');
+                $shoe = $this->money(['shoe_price' => $catalogPrice], 'shoe_price');
+                $delivery = $this->money($input, 'delivery_cost');
+                if ($custom + $shoe + $delivery === 0) {
+                    throw new DomainException('Enter a quote amount greater than zero.');
+                }
+                $this->write('REPLACE INTO custom_request_quotes VALUES (?, ?, ?, ?, ?, ?, ?)', [
+                    $id, $custom, $shoe, $delivery, $this->message($input, 'payment_instructions', true),
+                    $own ? $this->message($input, 'shoe_instructions', true) : '', $message,
+                ]);
+                $status = 'quoted';
+                $label = 'Quote sent';
+            } elseif (!$admin && $status === 'quoted' && $action === 'accept') {
+                if ($catalog) {
+                    $reserve = $this->db->prepare('UPDATE product_variants SET stock_quantity = stock_quantity - 1 WHERE id = ? AND stock_quantity > 0');
+                    $reserve->execute([$request['variant_id']]);
+                    if ($reserve->rowCount() !== 1) {
+                        throw new DomainException('This size has sold out. Ask VELTRA for a different size or decline this quote.');
+                    }
+                }
+                $status = 'accepted';
+            } elseif (!$admin && $status === 'quoted' && $action === 'decline') {
+                $status = 'declined';
+            } elseif ($admin && $status === 'accepted' && $action === 'verify_payment' && !$payment) {
+                $payment = true;
+                $label = 'Payment verified';
+            } elseif ($admin && $status === 'accepted' && $action === 'receive' && $own && !$received) {
+                $received = true;
+                $label = 'Shoes received';
+            } elseif ($admin && $status === 'accepted' && $action === 'inspect' && $own && $received && !$inspected) {
+                $inspected = true;
+                $label = 'Shoes inspected';
+            } elseif ($admin && $status === 'accepted' && $action === 'produce' && $payment && (!$own || ($received && $inspected))) {
+                $status = 'in_production';
+            } elseif ($admin && $status === 'in_production' && $action === 'quality_check') {
+                $status = 'quality_check';
+            } elseif ($admin && $status === 'quality_check' && in_array($action, ['shipped', 'ready_for_pickup'], true)) {
+                $status = $action;
+                $message = $this->message($input, 'message');
+            } elseif ($admin && in_array($status, ['shipped', 'ready_for_pickup'], true) && $action === 'complete') {
+                $status = 'completed';
+            } else {
+                throw new DomainException('This action is unavailable for the current request.');
+            }
+
+            $this->write('UPDATE custom_design_requests SET status = ?, payment_verified = ?, shoes_received = ?, shoes_inspected = ?, version = version + 1 WHERE id = ?',
+                [$status, (int) $payment, (int) $received, (int) $inspected, $id]);
+            $this->event($id, $actor, $label ?? self::STATUSES[$status], $message);
+            $this->db->commit();
+        } catch (Throwable $error) {
+            $this->db->rollBack();
+            throw $error;
+        }
+    }
+}
+

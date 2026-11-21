@@ -5,6 +5,10 @@ const accountMenu = document.querySelector("[data-account-menu]");
 const toast = document.querySelector("[data-customer-toast]");
 let toastTimer;
 
+document.querySelector("[data-ready-cancel]")?.addEventListener("submit", event => {
+    if (!window.confirm("Cancel this order?")) event.preventDefault();
+});
+
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const customerSections = document.querySelectorAll("main > section");
 
@@ -47,30 +51,43 @@ function showCustomerToast(message) {
 }
 
 const cartStorageKey = "soleform_cart";
+const cartOwner = document.body.dataset.studioCustomerId;
+const guestCartOwner = "mock-customer-soleform-001";
 const pesoFormatter = new Intl.NumberFormat("en-PH", {
     style: "currency",
     currency: "PHP",
-    maximumFractionDigits: 0
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
 });
 
-function readCart() {
+function rawCart() {
     try {
         const cart = JSON.parse(window.localStorage.getItem(cartStorageKey) || "[]");
-        if (!Array.isArray(cart)) return [];
-        return cart.filter(function (item) {
+        return Array.isArray(cart) ? cart : [];
+    } catch {
+        return [];
+    }
+}
+
+function ownedCartItem(item) {
+    return item?.customerId ? item.customerId === cartOwner : item?.type !== "custom_design";
+}
+
+function readCart() {
+    return rawCart().filter(ownedCartItem).filter(function (item) {
             return item && Number.isFinite(Number(item.id)) && typeof item.name === "string"
                 && Number.isFinite(Number(item.price)) && Number(item.quantity) > 0;
         }).map(function (item) {
             return { ...item, id: Number(item.id), price: Number(item.price), quantity: Math.min(99, Number(item.quantity)) };
         });
-    } catch (error) {
-        return [];
-    }
 }
 
 function writeCart(cart) {
     try {
-        window.localStorage.setItem(cartStorageKey, JSON.stringify(cart));
+        const otherAccounts = rawCart().filter(item => !ownedCartItem(item));
+        window.localStorage.setItem(cartStorageKey, JSON.stringify([
+            ...otherAccounts, ...cart.map(item => ({ ...item, customerId: cartOwner }))
+        ]));
         updateCartBadges(cart);
         return true;
     } catch (error) {
@@ -108,6 +125,29 @@ document.querySelectorAll("[data-add-to-cart]").forEach(function (button) {
 const cartItemsContainer = document.querySelector("[data-cart-items]");
 const cartEmpty = document.querySelector("[data-cart-empty]");
 const cartSummary = document.querySelector("[data-cart-summary]");
+const cartCheckoutForm = document.querySelector("[data-cart-checkout-form]");
+const cartItemKey = item => String(item.cartItemId || item.variantId || item.id);
+
+if (cartItemsContainer) {
+    const guestImport = Boolean(document.querySelector("[data-claim-guest-cart]"));
+    const saved = rawCart();
+    const claimed = saved.map(item => {
+        if (item && ((!item.customerId && item.type !== "custom_design") || (guestImport && item.customerId === guestCartOwner))) {
+            return { ...item, customerId: cartOwner };
+        }
+        return item;
+    });
+    if (claimed.some((item, index) => item !== saved[index])) {
+        try { localStorage.setItem(cartStorageKey, JSON.stringify(claimed)); }
+        catch { showCustomerToast("The cart could not be saved on this device."); }
+    }
+}
+
+const checkedOutCart = document.querySelector("[data-checked-out-cart]");
+if (checkedOutCart) {
+    const completed = JSON.parse(checkedOutCart.dataset.checkedOutCart);
+    writeCart(readCart().filter(item => !Object.hasOwn(completed, cartItemKey(item)) || completed[cartItemKey(item)] !== item.quantity));
+}
 
 function renderCart() {
     if (!cartItemsContainer) return;
@@ -133,7 +173,7 @@ function renderCart() {
         const name = document.createElement("h3");
         name.textContent = item.name;
         const edition = document.createElement("p");
-        edition.textContent = item.type === "custom_design" ? "Custom design / Size " + item.configuration.size + " / Business review required" : item.variantId ? item.color + " / " + item.size : "Standard collection edition";
+        edition.textContent = item.type === "custom_design" ? (item.templateName || "Custom design") + " / Size " + item.configuration.size + " / Business review required" : item.variantId ? item.color + " / " + item.size : "Standard collection edition";
         details.append(category, name, edition);
         for (const selection of (item.accessorySnapshot?.selections || []).filter(o => o.applicable)) {
             const line = document.createElement("p");
@@ -177,7 +217,9 @@ function renderCart() {
     });
 
     const itemCount = cart.reduce(function (total, item) { return total + item.quantity; }, 0);
-    const subtotal = cart.reduce(function (total, item) { return total + (item.pricingError ? 0 : item.price * item.quantity); }, 0);
+    const subtotal = cart.reduce(function (total, item) { return total + (item.type === "custom_design" || item.pricingError ? 0 : item.price * item.quantity); }, 0);
+    const reviewLine = document.querySelector("[data-cart-custom-review]");
+    if (reviewLine) reviewLine.hidden = !cart.some(item => item.type === "custom_design");
     const headingCount = document.querySelector("[data-cart-heading-count]");
     if (headingCount) headingCount.textContent = `${itemCount} item${itemCount === 1 ? "" : "s"}`;
     document.querySelectorAll("[data-cart-subtotal], [data-cart-total]").forEach(function (element) {
@@ -207,8 +249,31 @@ async function updateCartQuantity(productId, quantity) {
     } catch (error) { showCustomerToast(error.message); }
 }
 
-document.querySelector("[data-cart-checkout]")?.addEventListener("click", function () {
-    showCustomerToast("Your cart is ready for checkout integration in the next phase.");
+cartCheckoutForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = cartCheckoutForm.querySelector("[data-cart-checkout]");
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+        await (await customerCartRepository).getCart();
+        const cart = readCart();
+        if (!cart.length || cart.some(item => item.pricingError)) {
+            throw new Error("Review the unavailable items before continuing.");
+        }
+        if (cart.some(item => item.type !== "custom_design" && !item.variantId)) {
+            throw new Error("Choose a color and size for each ready pair before continuing.");
+        }
+        cartCheckoutForm.elements.cart_payload.value = JSON.stringify(cart.map(item => item.type === "custom_design" ? {
+            key: cartItemKey(item), type: item.type, quantity: item.quantity,
+            configuration: item.configuration, labels: item.selectionSnapshot,
+            accessories: (item.accessorySnapshot?.selections || []).filter(choice => choice.applicable).map(choice => choice.label),
+            preview: item.image,
+        } : { key: cartItemKey(item), variant: Number(item.variantId), quantity: item.quantity }));
+        HTMLFormElement.prototype.submit.call(cartCheckoutForm);
+    } catch (error) {
+        showCustomerToast(error.message);
+        renderCart();
+    }
 });
 
 // Reprice editable custom cart rows through the same catalog rules as the studio.

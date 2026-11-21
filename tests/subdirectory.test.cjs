@@ -70,10 +70,10 @@ test(
         await page.goto(server.url + "/index.php?page=templates", {
           waitUntil: "networkidle",
         });
-        await page.locator("#template-list .studio-card").waitFor();
+        await page.locator('#template-list [data-template-id="101"]').waitFor();
         await page
-          .getByRole("link", { name: /Customize/ })
-          .last()
+          .locator('[data-template-id="101"]')
+          .getByRole("link", { name: "Customize", exact: true })
           .click();
         const ready = () =>
           page.waitForFunction(() => {
@@ -94,9 +94,12 @@ test(
         await page.getByRole("tab", { name: "Pattern", exact: true }).click();
         await page.locator('[data-option-id="1201302"]').click();
         await ready();
-        await page
-          .getByRole("button", { name: "Save Design", exact: true })
-          .click();
+        if (configured) {
+          await page.getByRole("button", { name: "More", exact: true }).click();
+          await page.getByRole("menuitem", { name: "Save Design", exact: true }).click();
+        } else {
+          await page.getByRole("button", { name: "Save Design", exact: true }).click();
+        }
         await page.locator("#workspace-name").fill("Subdirectory pair");
         await page
           .locator("dialog[open]")

@@ -6,7 +6,8 @@
         new Intl.NumberFormat("en-PH", {
             style: "currency",
             currency: "PHP",
-            maximumFractionDigits: 0,
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2,
         }).format(n);
     const php = document.body.classList.contains("customer-page");
     const shopUrl = new URL(
@@ -26,11 +27,14 @@
         .querySelectorAll("[data-shop-link]")
         .forEach((a) => (a.href = shopUrl));
     const key = "soleform_cart";
+    const cartOwner = document.body.dataset.studioCustomerId || "mock-customer-soleform-001";
+    const ownedItem = item => item?.customerId ? item.customerId === cartOwner : item?.type !== "custom_design";
     function readCart() {
         try {
             const data = JSON.parse(localStorage.getItem(key) || "[]");
             return Array.isArray(data)
                 ? data
+                      .filter(ownedItem)
                       .filter(
                           (i) =>
                               i &&
@@ -72,7 +76,11 @@
     }
     function saveCart(cart) {
         try {
-            localStorage.setItem(key, JSON.stringify(cart));
+            let stored;
+            try { stored = JSON.parse(localStorage.getItem(key) || "[]"); }
+            catch { stored = []; }
+            const otherAccounts = Array.isArray(stored) ? stored.filter(item => !ownedItem(item)) : [];
+            localStorage.setItem(key, JSON.stringify([...otherAccounts, ...cart.map(item => ({ ...item, customerId: cartOwner }))]));
             badge();
             return true;
         } catch {
@@ -239,7 +247,7 @@
     $("product-name").textContent = product.name;
     $("product-price").textContent = money(product.price);
     $("product-description").textContent = product.description;
-    $("product-details").textContent = product.details;
+    $("product-details").closest("details").hidden = true;
     const fallback = D.asset("images/products/placeholder.svg");
     function attachImage(img, src, alt) {
         img.onerror = () => {
@@ -550,23 +558,12 @@
         }, 4500);
     });
     $("buy-now").addEventListener("click", async () => {
-        const s = await validate();
-        if (!s) return;
-        const dl = el("dl");
-        [
-            ["Product", product.name],
-            ["Color", s.color.name],
-            ["Size", "" + s.size],
-            ["Quantity", s.qty],
-            ["Price per pair", money(s.v.price)],
-            ["Subtotal", money(s.v.price * s.qty)],
-        ].forEach(([label, value]) => {
-            const line = el("div", undefined, "summary-line");
-            line.append(el("dt", label), el("dd", String(value)));
-            dl.append(line);
-        });
-        $("summary-content").replaceChildren(dl);
-        openDialog($("order-summary"));
+        const selection = await validate();
+        if (!selection) return;
+        const checkout = new URL("views/customer/checkout.php", D.root);
+        checkout.searchParams.set("variant", selection.v.id);
+        checkout.searchParams.set("quantity", selection.qty);
+        location.href = checkout.href;
     });
     function setupGallerySticky() {
         if (
@@ -614,7 +611,9 @@
     setupGallerySticky();
     const related = await D.getRelatedProducts(product.id);
     related.forEach((p) => {
-        const inStock = p.variants.some((v) => v.stock > 0),
+        const maxStock = p.variants.reduce((highest, variant) => Math.max(highest, variant.stock), 0),
+            inStock = maxStock > 0,
+            stockStyle = maxStock === 0 ? "out" : maxStock <= 2 ? "low" : "in",
             card = el(
                 "li",
                 undefined,
@@ -629,7 +628,7 @@
         img.loading = "lazy";
         attachImage(
             img,
-            p.images[0]?.src || fallback,
+            p.cover || fallback,
             p.name + " \u00b7 " + p.category,
         );
         a.append(img);
@@ -638,11 +637,11 @@
             stock = el(
                 "span",
                 undefined,
-                "stock " + (inStock ? "stock--in" : "stock--out"),
+                "stock stock--" + stockStyle,
             );
         stock.append(
             el("i"),
-            document.createTextNode(inStock ? "In stock" : "Sold out"),
+            document.createTextNode({ in: "In stock", low: "Few left", out: "Sold out" }[stockStyle]),
         );
         meta.append(el("span", p.category), stock);
         const title = el("div", undefined, "product-card__title-row"),

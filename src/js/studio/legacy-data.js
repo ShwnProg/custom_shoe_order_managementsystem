@@ -16,7 +16,7 @@ export const finishes = [
 export const template = {
     id: 101,
     slug: "white-court",
-    name: "VELTRA Court",
+    name: "Low-Top Sneaker",
     configurationVersion: 1,
     enabled: true,
     description:

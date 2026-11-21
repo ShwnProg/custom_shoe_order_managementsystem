@@ -1,0 +1,119 @@
+<?php
+require_once __DIR__ . '/request-status.php';
+$status = $order['status'];
+$own = $order['shoe_source'] === 'own';
+$studio = $order['shoe_source'] === 'studio';
+$catalog = $order['shoe_source'] === 'catalog';
+$shoe = json_decode($order['shoe_snapshot'] ?? 'null', true);
+$actionUrl = app_url('controllers/custom_request.php');
+$context = $context ?? [];
+$fields = static function () use ($id, $order, $adminArea, $context): void {
+    ?>
+    <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
+    <input type="hidden" name="request" value="<?= $id ?>">
+    <input type="hidden" name="version" value="<?= (int) $order['version'] ?>">
+    <?php if ($adminArea): ?>
+        <input type="hidden" name="area" value="admin">
+        <?php foreach ($context as $name => $value): ?>
+            <input type="hidden" name="<?= request_escape($name) ?>" value="<?= request_escape($value) ?>">
+        <?php endforeach; ?>
+    <?php endif;
+};
+$buttonForm = static function (string $action, string $label, bool $primary = false) use ($fields, $actionUrl, $adminArea): void {
+    ?>
+    <form class="request-inline-form" action="<?= request_escape($actionUrl) ?>" method="post">
+        <?php $fields(); ?>
+        <button name="action" value="<?= request_escape($action) ?>" class="<?= $primary ? 'request-primary' : 'request-secondary' ?>" <?= $adminArea ? 'data-admin-confirm disabled' : '' ?>><?= request_escape($label) ?></button>
+    </form>
+    <?php
+};
+?>
+<div class="request-details-layout">
+<section class="request-panel request-details-overview">
+    <div class="request-summary">
+        <h2><?= request_number($id) ?></h2>
+        <?php render_request_status($status); ?>
+    </div>
+    <?php if ($adminArea): ?><p class="request-text"><strong><?= request_escape(trim($order['firstname'] . ' ' . $order['lastname'])) ?></strong><br><?= request_escape($order['email']) ?></p><?php endif; ?>
+    <?php if ($studio): ?>
+        <p><strong><?= request_escape($shoe['name']) ?></strong><br><?= request_escape($shoe['template_name']) ?> &middot; EU <?= (int) $shoe['eu_size'] ?> &middot; Qty <?= (int) $shoe['quantity'] ?></p>
+        <details>
+            <summary>Design choices</summary>
+            <ul class="request-list">
+                <?php foreach ($shoe['components'] as $part): ?>
+                    <li><?= request_escape($part['component']) ?>: <?= request_escape(($part['color'] ?? $part['colorOptionId']) . ' / ' . ($part['finish'] ?? $part['finishOptionId']) . ' / ' . ($part['pattern'] ?? $part['patternOptionId'])) ?><?php if (isset($part['patternToneMode'])): ?> &middot; <?= request_escape(ucfirst($part['patternToneMode'])) ?> tone<?php endif; ?></li>
+                <?php endforeach; ?>
+                <?php foreach ($shoe['accessories'] as $accessory): ?><li><?= request_escape($accessory) ?></li><?php endforeach; ?>
+            </ul>
+        </details>
+        <?php if (isset($shoe['pricing'])): ?>
+            <p class="request-text">Design estimate: <strong><?= request_money((int) $shoe['pricing']['lineCentavos']) ?></strong><br><small><?= request_money((int) $shoe['pricing']['unitCentavos']) ?> per pair &times; <?= (int) $shoe['quantity'] ?>. Final quote follows review.</small></p>
+        <?php endif; ?>
+    <?php else: ?>
+        <p><?= $own ? 'Customer-owned shoes' : request_escape($shoe['name'] . ' · ' . $shoe['color'] . ' · EU ' . $shoe['eu_size']) ?></p>
+    <?php endif; ?>
+    <?php if ($catalog && !empty($shoe['image'])): ?>
+        <figure class="request-preview"><img src="<?= request_escape(app_url($shoe['image'])) ?>" alt="<?= request_escape($shoe['name']) ?>"></figure>
+    <?php endif; ?>
+    <?php if ($images): ?><h3 class="my-orders-files-heading">Submitted images</h3><?php endif; ?>
+    <div class="request-review-images">
+        <?php foreach ($images as $kind): ?>
+            <?php $url = request_image_url($kind, $id); ?>
+            <a href="<?= request_escape($url) ?>" <?= $studio && $kind === 'reference' ? 'data-studio-reference-preview' : '' ?>><img src="<?= request_escape($url) ?>" alt="<?= request_escape(CustomDesignRequests::IMAGES[$kind]) ?>"><?= request_escape(CustomDesignRequests::IMAGES[$kind]) ?></a>
+        <?php endforeach; ?>
+    </div>
+    <?php if ($studio && isset($shoe['configuration'])): ?>
+        <script type="application/json" data-studio-request-preview><?= json_encode(['config' => $shoe['configuration'], 'version' => $shoe['presentation_version'] ?? null], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+        <script type="module" src="<?= request_escape(app_url('src/js/studio/request-preview.js')) ?>"></script>
+    <?php endif; ?>
+    <?php if ($order['notes'] !== ''): ?>
+        <h3 class="my-orders-files-heading">Design notes</h3>
+        <p class="request-text"><?= request_escape($order['notes']) ?></p>
+    <?php endif; ?>
+    <?php if (!$adminArea && $status === 'changes_requested'): ?>
+        <?php if ($studio): ?>
+            <form method="post" action="<?= request_escape($actionUrl) ?>">
+                <?php $fields(); ?>
+                <div class="request-field"><label for="studio-revision">Describe the changes for VELTRA</label><textarea id="studio-revision" name="notes" maxlength="1500" rows="3" required></textarea></div>
+                <button class="request-primary" name="action" value="revise_studio">Send changes for review</button>
+            </form>
+        <?php else: ?>
+            <a class="request-primary" href="<?= request_escape(request_form_url(['revise' => $id])) ?>">Revise Request</a>
+        <?php endif; ?>
+    <?php endif; ?>
+</section>
+<div class="request-details-side">
+<?php if ($quote): ?>
+<section class="request-panel">
+    <h2>Quote</h2>
+    <dl class="request-pricing">
+        <div><dt>Customization</dt><dd><?= request_money((int) $quote['customization_centavos']) ?></dd></div>
+        <?php if ($catalog): ?><div><dt>VELTRA shoe</dt><dd><?= request_money((int) $quote['shoe_centavos']) ?></dd></div><?php endif; ?>
+        <div><dt>Delivery</dt><dd><?= request_money((int) $quote['delivery_centavos']) ?></dd></div>
+        <div><dt>Total</dt><dd><?= request_money((int) $quote['customization_centavos'] + (int) $quote['shoe_centavos'] + (int) $quote['delivery_centavos']) ?></dd></div>
+    </dl>
+    <?php if ($quote['message'] !== ''): ?><p class="request-text"><?= request_escape($quote['message']) ?></p><?php endif; ?>
+    <?php if (!$adminArea && $status === 'quoted'): ?>
+        <div class="request-actions"><?php $buttonForm('decline', 'Decline Quote'); $buttonForm('accept', 'Accept Quote', true); ?></div>
+    <?php endif; ?>
+    <?php if ($adminArea || in_array($status, ['accepted', 'in_production', 'quality_check', 'shipped', 'ready_for_pickup', 'completed'], true)): ?>
+        <h3><?= $order['payment_verified'] ? 'Payment verified' : 'Payment instructions' ?></h3>
+        <?php if (!$order['payment_verified'] || $adminArea): ?><p class="request-text"><?= request_escape($quote['payment_instructions']) ?></p><?php endif; ?>
+        <?php if ($own): ?><h3>Shipping or drop-off instructions</h3><p class="request-text"><?= request_escape($quote['shoe_instructions']) ?></p><?php endif; ?>
+    <?php endif; ?>
+</section>
+<?php endif; ?>
+<?php if ($adminArea): require __DIR__ . '/request-admin-actions.php'; endif; ?>
+<section class="request-panel request-history">
+    <h2>Request history</h2>
+    <ol class="request-list">
+        <?php foreach ($events as $event): ?>
+            <li><strong><?= request_escape($event['label']) ?></strong><br><small><?= request_escape(date('M j, Y · g:i a', strtotime($event['created_at']))) ?></small>
+                <?php if ($event['message'] !== ''): ?><p class="request-text"><?= request_escape($event['message']) ?></p><?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ol>
+</section>
+</div>
+</div>
+

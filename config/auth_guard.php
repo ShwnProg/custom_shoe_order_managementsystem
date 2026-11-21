@@ -2,12 +2,11 @@
 
 require_once __DIR__ . '/security.php';
 
-function require_authenticated_user(PDO $conn): array
+function authenticated_user(PDO $conn): ?array
 {
     auth_session_start();
     if (empty($_SESSION['loggedin']) || empty($_SESSION['user_id']) || !isset($_SESSION['session_version'])) {
-        header('Location: ' . app_url('views/auth/login.php'));
-        exit;
+        return null;
     }
 
     $statement = $conn->prepare(
@@ -19,10 +18,19 @@ function require_authenticated_user(PDO $conn): array
     if (!$user || (int) $user['session_version'] !== (int) $_SESSION['session_version']) {
         session_unset();
         session_destroy();
+        return null;
+    }
+
+    return $user;
+}
+
+function require_authenticated_user(PDO $conn): array
+{
+    $user = authenticated_user($conn);
+    if ($user === null) {
         header('Location: ' . app_url('views/auth/login.php'));
         exit;
     }
-
     return $user;
 }
 

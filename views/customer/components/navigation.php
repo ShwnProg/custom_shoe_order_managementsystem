@@ -1,12 +1,12 @@
 <?php
 $navigationItems = [
-    ['id' => 'templates', 'label' => 'Shop', 'icon' => 'grid', 'href' => 'views/customer/collection.php'],
+    ['id' => 'templates', 'label' => 'Customize & Shop', 'icon' => 'grid', 'href' => 'views/customer/collection.php'],
     ['id' => 'orders', 'label' => 'My Orders', 'icon' => 'bag', 'href' => 'views/customer/orders.php'],
     ['id' => 'saved', 'label' => 'Saved Designs', 'icon' => 'heart', 'href' => 'views/customer/saved.php'],
     ['id' => 'profile', 'label' => 'Profile', 'icon' => 'user', 'href' => 'views/customer/profile.php'],
 ];
 $mobileNavigationItems = [
-    $navigationItems[0],
+    array_replace($navigationItems[0], ['label' => 'Customize']),
     $navigationItems[1],
     $navigationItems[2],
     ['id' => 'cart', 'label' => 'Cart', 'icon' => 'cart', 'href' => 'views/customer/cart.php'],
@@ -16,7 +16,7 @@ $initials = strtoupper(substr($currentUser['firstname'] ?? 'S', 0, 1) . substr($
 ?>
 <header class="customer-header">
     <div class="customer-container container customer-header__inner">
-        <a class="customer-logo" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>" aria-label="VELTRA shop home">
+        <a class="customer-logo" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>" aria-label="VELTRA customization and shop home">
             <span class="customer-logo__mark"><img src="<?= htmlspecialchars(app_url('assets/brand/veltra-logo.png'), ENT_QUOTES, 'UTF-8') ?>" alt="VELTRA" width="2026" height="327"></span>
         </a>
         <nav class="desktop-nav" aria-label="Customer navigation">
