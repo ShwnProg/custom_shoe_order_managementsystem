@@ -86,6 +86,8 @@ export function validateDesign(config, { forCart = false } = {}) {
   const errors = validateAppearance(config);
   if (errors.length) return errors;
   const template = getTemplate(config.templateId);
+    if(forCart&&template.availableForNew===false)errors.push('This template is archived for new orders. Your saved design is kept.');
+    if(forCart&&config.selections.some(s=>[s.colorOptionId,s.finishOptionId,s.patternOptionId].some(id=>options.find(o=>o.id===id)?.selectable===false)))errors.push('An option is archived for new orders. Choose an available option; your saved copy is kept.');
   if (
     config.size !== null &&
     !template.sizes.some((s) => s.enabled && s.value === config.size)

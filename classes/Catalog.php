@@ -127,8 +127,10 @@ final class Catalog
         return $id;
     }
 
-    public function save(int $id, array $input, ?array $file): int
+    public function save(int $id, array $input, ?array $file, ?int $actor = null): int
     {
+        $ops=AdminOperations::enabled($this->db)?new AdminOperations($this->db):null;
+        if($ops){if(!$actor)throw new DomainException('An authorized inventory administrator is required.');$ops->require($actor,'inventory');}
         $name = is_string($input['name'] ?? null) ? trim($input['name']) : '';
         $description = is_string($input['description'] ?? null) ? trim($input['description']) : '';
         $category = $input['category'] ?? '';
@@ -181,11 +183,13 @@ final class Catalog
                     throw new DomainException('Enter a whole stock quantity from 0 to 99,999.');
                 }
                 if ((int) $quantity === (int) $initial) continue;
+                $reason=$ops?AdminOperations::text($input,'stock_reason',1500,true):'';
                 $updated = $this->query('UPDATE product_variants SET stock_quantity = ? WHERE product_id = ? AND id = ? AND stock_quantity = ?',
                     [$quantity, $id, $variant, $initial]);
                 if ($updated->rowCount() !== 1) {
                     throw new DomainException('Stock changed while you were editing. Reload the product and try again.');
                 }
+                if($ops)$ops->audit($actor,'inventory',$variant,'Stock adjusted',['quantity'=>(int)$initial],['quantity'=>(int)$quantity,'reason'=>$reason,'product'=>$id]);
             }
 
             if ($color !== '') {
@@ -206,6 +210,7 @@ final class Catalog
             if ($cover) {
                 $this->query('REPLACE INTO product_covers (product_id, mime, content) VALUES (?, ?, ?)', [$id, $cover['mime'], $cover['content']]);
             }
+            if($ops)$ops->audit($actor,'product',$id,'Product saved',null,['name'=>$name,'price'=>$price,'published'=>$active]);
             $this->db->commit();
             return $id;
         } catch (Throwable $error) {

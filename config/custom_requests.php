@@ -56,6 +56,6 @@ function request_take_flash(): ?array
 
 function request_money(int $cents): string
 {
-    return '₱' . number_format($cents / 100, 2);
+    return "\u{20B1}" . number_format($cents / 100, 2);
 }
 

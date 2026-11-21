@@ -24,7 +24,7 @@ if (!$id) {
 }
 
 try {
-    if (!(new ReadyPairOrders($conn))->cancel((int) $customer['user_id'], $id)) {
+    if (!(new ReadyPairOrders($conn))->cancel((int) $customer['user_id'], $id,is_string($_POST['reason']??null)?$_POST['reason']:null)) {
         http_response_code(404);
         exit('Order not found.');
     }

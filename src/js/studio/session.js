@@ -21,6 +21,7 @@ export async function enterWorkspace(href) {
       throw Error("This draft belongs to a different design. Choose the correct design from Saved Designs.");
   } else {
     if (mode === "resume") throw Error("Choose a working draft to resume.");
+    if(!id&&!params.has('revisionRequest')&&template.availableForNew===false)throw Error('This template is archived for new designs. Existing saved designs are kept.');
     let config = defaultDesign(template.id);
     if (id) {
       const saved = await repo.getSavedDesign(id);
@@ -30,6 +31,13 @@ export async function enterWorkspace(href) {
       if (!template || config.templateId !== template.id) throw Error("This saved design belongs to another or unavailable template. Return to Saved Designs.");
     } else if (mode === "edit") throw Error("Choose a saved design to edit.");
     state = { sessionId, config, savedId: id, baseline: JSON.stringify(config), updatedAt: new Date().toISOString() };
+    if (params.has('revisionRequest')) {
+      const response = await fetch(new URL('../../../controllers/design_revision.php?request='+encodeURIComponent(params.get('revisionRequest')),import.meta.url),{cache:'no-store'});
+      const revision=await response.json();if(!response.ok)throw Error(revision.error);
+      state.config=revision.config;state.savedId=null;state.baseline=JSON.stringify(revision.config);
+      state.revisionRequestId=revision.request;state.revisionVersion=revision.version;state.revisionSubmissionKey=crypto.randomUUID().replaceAll('-','');
+      template=getTemplate(revision.config.templateId);
+    }
     await repo.persistWorkspace(state);
   }
   if (state.savedId && !(await repo.getSavedDesign(state.savedId)))

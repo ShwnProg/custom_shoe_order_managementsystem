@@ -8,6 +8,7 @@ import {
   finishes,
   patterns,
   asset,
+  root as siteRoot,
   clone,
 } from "./data.js";
 import {
@@ -473,6 +474,7 @@ export async function mountWorkspace(
       savedId,
       config,
       baseline,
+      ...(session.revisionRequestId ? {revisionRequestId:session.revisionRequestId,revisionVersion:session.revisionVersion,revisionSubmissionKey:session.revisionSubmissionKey,revisionNotes:session.revisionNotes||''} : {}),
       updatedAt: new Date().toISOString(),
     });
   }
@@ -610,6 +612,7 @@ export async function mountWorkspace(
         o.componentId === c.id &&
         o.kind === kind &&
         o.enabled &&
+          (o.selectable !== false || o.id === row?.[key]) &&
         (!o.legacyOnly || o.id === row?.[key]),
     );
     const selectedOption = options.find(
@@ -1139,8 +1142,10 @@ export async function mountWorkspace(
       el("strong", "Total " + peso(p.lineCentavos)),
       el("small", peso(p.unitCentavos) + " per pair \u00d7 " + config.quantity),
     );
+    const revisionNotes = el('textarea');revisionNotes.id='revision-notes';revisionNotes.maxLength=1500;revisionNotes.value=session.revisionNotes||'';
+    revisionNotes.addEventListener('input',()=>{session.revisionNotes=revisionNotes.value;run(persist);});
     const add = button(
-      "Add to Cart",
+      session.revisionRequestId ? "Submit revised design" : "Add to Cart",
       async () => {
         add.disabled = true;
         try {
@@ -1148,6 +1153,10 @@ export async function mountWorkspace(
           const errors = validateDesign(config, { forCart: true });
           if (errors.length) throw Error(errors.join(" "));
           await viewer.readyMaterials();
+          if(session.revisionRequestId){
+            const response=await fetch(new URL('../../../controllers/design_revision.php',import.meta.url),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({request:session.revisionRequestId,version:session.revisionVersion,submission_key:session.revisionSubmissionKey,csrf_token:document.body.dataset.studioCsrf,config,preview:viewer.capture(),notes:revisionNotes.value})});
+            const result=await response.json();if(!response.ok)throw Error(result.error);await repo.discardWorkspace(session.sessionId);navigateAway(new URL(result.redirect,siteRoot).href);return;
+          }
           await repo.addDesignToCart(config, viewer.capture());
           await badges();
           const confirmation = el("div", undefined, "workspace-cart-confirm");
@@ -1198,6 +1207,7 @@ export async function mountWorkspace(
         "studio-privacy",
       ),
     );
+    if(session.revisionRequestId){const label=el('label','Explain your revision');label.htmlFor='revision-notes';info.append(label,revisionNotes);qty.disabled=true;}
     const selected = el("details", undefined, "workspace-selection-summary");
     selected.append(el("summary", "All selected parts"));
     for (const c of visibleComponents(template)) {

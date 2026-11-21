@@ -1,4 +1,11 @@
-<?php if ($status === 'under_review'): ?>
+<?php
+if(AdminOperations::enabled($conn)){
+ $permissionOps=new AdminOperations($conn);$permissionActor=(int)$currentUser['user_id'];
+ if($status==='under_review'&&!$permissionOps->can($permissionActor,'review'))return;
+ if(in_array($status,['in_production','quality_check','shipped','ready_for_pickup'],true)&&!$permissionOps->can($permissionActor,'production'))return;
+}
+$quoteDefaults=AdminOperations::enabled($conn)?(new AdminSettings(new AdminOperations($conn)))->get('shop',[]):[];
+if ($status === 'under_review'): ?>
 <section class="request-panel">
     <h2>Review the request</h2>
     <details class="request-admin-form" open>
@@ -11,7 +18,7 @@
                 <div class="request-field"><label for="customization-cost">Customization cost (₱)</label><input id="customization-cost" name="customization_cost" type="number" min="0" max="9999999.99" step=".01" required></div>
                 <div class="request-field"><label for="delivery-cost">Delivery charges (₱)</label><input id="delivery-cost" name="delivery_cost" type="number" min="0" max="9999999.99" step=".01" value="0" required></div>
             </div>
-            <div class="request-field"><label for="payment-instructions">Payment instructions</label><textarea id="payment-instructions" name="payment_instructions" rows="3" maxlength="1500" placeholder="Include the payment method and how to share a payment reference." required></textarea></div>
+            <div class="request-field"><label for="payment-instructions">Payment instructions</label><textarea id="payment-instructions" name="payment_instructions" rows="3" maxlength="1500" placeholder="Include the payment method and how to share a payment reference." required><?= request_escape($quoteDefaults['payment_instructions']??'') ?></textarea></div>
             <?php if ($own): ?><div class="request-field"><label for="shoe-instructions">Shipping or drop-off instructions</label><textarea id="shoe-instructions" name="shoe_instructions" rows="3" maxlength="1500" required></textarea></div><?php endif; ?>
             <div class="request-field"><label for="quote-message">Message to customer <small>(optional)</small></label><textarea id="quote-message" name="message" rows="3" maxlength="1500"></textarea></div>
             <button class="request-primary" name="action" value="quote" data-admin-confirm disabled>Send Quote</button>
@@ -38,7 +45,7 @@
     </ul>
     <div class="request-actions">
         <?php
-        if (!$order['payment_verified']) $buttonForm('verify_payment', 'Verify Payment');
+        if (!$order['payment_verified']&&!AdminOperations::enabled($conn)) $buttonForm('verify_payment', 'Verify Payment');
         if ($own && !$order['shoes_received']) $buttonForm('receive', 'Mark Shoes Received');
         if ($own && $order['shoes_received'] && !$order['shoes_inspected']) $buttonForm('inspect', 'Confirm Inspection');
         if ($order['payment_verified'] && (!$own || ($order['shoes_received'] && $order['shoes_inspected']))) $buttonForm('produce', 'Start Production', true);

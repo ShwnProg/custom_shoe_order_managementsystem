@@ -1,6 +1,5 @@
 <?php if (!$editing): ?>
     <div class="admin-section-heading admin-section-heading--split">
-        <p>Manage the shoes that appear in the shop.</p>
         <a class="request-primary" href="<?= request_escape($catalogUrl . '&product=new') ?>"><?= customer_icon('plus', 'admin-catalog-action-icon') ?>Add Product</a>
     </div>
     <?php if (!$products): ?>
@@ -11,7 +10,7 @@
                 <li class="admin-product-row">
                     <img src="<?= request_escape(app_url(Catalog::coverPath($item))) ?>" alt="" width="72" height="54">
                     <div><strong><?= request_escape($item['name']) ?></strong><small><?= request_escape($item['category']) ?></small></div>
-                    <div><?= request_money((int) round((float) $item['base_price'] * 100)) ?><small><?= (int) $item['total_stock'] ?> in stock</small></div>
+                    <div class="admin-number"><?= request_money((int) round((float) $item['base_price'] * 100)) ?><small><?= (int) $item['total_stock'] ?> in stock</small></div>
                     <span class="request-status" data-status="<?= $item['is_active'] ? 'completed' : 'declined' ?>"><?= $item['is_active'] ? 'Published' : 'Hidden' ?></span>
                     <a class="admin-row-link" href="<?= request_escape($catalogUrl . '&product=' . $item['id']) ?>" aria-label="Edit <?= request_escape($item['name']) ?>">Edit <?= customer_icon('chevron') ?></a>
                 </li>
@@ -62,6 +61,7 @@
         <?php if ($inventory): ?>
             <section class="request-panel">
                 <h2>Stock by color and size</h2>
+                <?php if(AdminOperations::enabled($conn)): ?><div class="request-field"><label for="stock-reason">Reason for stock adjustment</label><textarea id="stock-reason" name="stock_reason" maxlength="1500" placeholder="Required when a stock quantity changes."></textarea></div><?php endif; ?>
                 <div class="admin-inventory">
                     <?php $lastColor = null; foreach ($inventory as $variant): ?>
                         <?php if ($lastColor !== $variant['color']): ?>

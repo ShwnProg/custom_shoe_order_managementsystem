@@ -17,6 +17,7 @@ if (!isset($content, $currentUser, $activePage)) {
     <link rel="icon" type="image/png" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="apple-touch-icon" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/customer.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/operations.css'), ENT_QUOTES, 'UTF-8') ?>">
     <?php foreach (($additionalExternalStyles ?? []) as $stylesheet): ?>
         <!-- Font Awesome can be self-hosted with the application assets later. -->
         <link rel="stylesheet" href="<?= htmlspecialchars($stylesheet, ENT_QUOTES, 'UTF-8') ?>">
@@ -31,5 +32,6 @@ if (!isset($content, $currentUser, $activePage)) {
     <?= $content ?>
     <div class="customer-toast" role="status" aria-live="polite" data-customer-toast hidden></div>
     <script src="<?= htmlspecialchars(app_url('src/js/customer.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+<?php require_once __DIR__.'/../../config/operation_forms.php';operation_recovery_markup(); ?>
 </body>
 </html>

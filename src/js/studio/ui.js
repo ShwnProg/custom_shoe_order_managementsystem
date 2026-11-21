@@ -194,7 +194,7 @@ function confirmChange(title, message, label, action) {
 }
 async function renderTemplates() {
   root.replaceChildren(crumb("Choose a Template"));
-  const templates = (await repo.listTemplates()).filter((t) => t.enabled);
+  const templates = (await repo.listTemplates()).filter((t) => t.enabled && t.availableForNew !== false);
   const intro = el("header", undefined, "studio-intro");
   intro.append(
     el("h1", "Choose Your VELTRA"),
@@ -253,6 +253,7 @@ function templateCard(t) {
       link("Customize", "customize", { mode: "new", template: t.slug }, "studio-primary"),
     );
     card.append(a, body);
+      if(t.componentDefaults)import('./template-preview.js').then(m=>m.refreshTemplatePreview(img,t));
     return card;
 }
 function selectionLabel(s, templateId) {

@@ -48,8 +48,9 @@ final class ReadyPairOrders
 
     public function listForCustomer(int $user): array
     {
+        $work=AdminOperations::enabled($this->db)?"(SELECT fulfillment FROM admin_order_work w WHERE w.order_kind='ready' AND w.order_id=o.id)":"NULL";
         return $this->query(
-            'SELECT o.id, o.status, o.product_snapshot, o.quantity, o.total_centavos, o.created_at,
+            'SELECT o.id, o.status, o.product_snapshot, o.quantity, o.total_centavos, o.created_at, '.$work.' AS fulfillment_status,
                     (SELECT COUNT(*) FROM ready_pair_order_items AS i WHERE i.order_id = o.id) AS item_count
              FROM ready_pair_orders o WHERE o.user_id = ? ORDER BY o.id DESC',
             [$user]
@@ -60,6 +61,41 @@ final class ReadyPairOrders
     {
         return $this->query('SELECT * FROM ready_pair_orders WHERE user_id = ? AND id = ?', [$user, $id])
             ->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    /** Admin callers authorize before using these read-only submitted-order queries. */
+    public function adminQueue(string $status, string $search, int $limit, int $offset = 0, string $stage = ''): array
+    {
+        $ops=AdminOperations::enabled($this->db);$fulfillment=null;
+        if($ops&&str_starts_with($status,'stage_')){$fulfillment=substr($status,6);if(!in_array($fulfillment,['unconfirmed','confirmed','packing','shipped','pickup','completed','dispatch'],true))throw new InvalidArgumentException('Unsupported fulfillment stage.');$status='';}
+        if ($status !== '' && !isset(self::STATUSES[$status])) throw new InvalidArgumentException('Unsupported ready-made status.');
+        if (!in_array($stage,['','fulfillment'],true)) throw new InvalidArgumentException('Unsupported ready-made stage.');
+        $where = '1 = 1'; $params = [];
+        if($fulfillment!==null){$where.=" AND o.status<>'cancelled' AND COALESCE((SELECT fulfillment FROM admin_order_work w WHERE w.order_kind='ready' AND w.order_id=o.id),'unconfirmed')=?";$params[]=$fulfillment;}
+        if($fulfillment==='dispatch'){$params[count($params)-1]='packing';$where.=" AND o.status IN ('paid','cod_pending')";}
+        if ($stage === 'fulfillment') $where .= " AND o.status IN ('cod_pending','paid')";
+        if ($status !== '') { $where .= ' AND o.status = ?'; $params[] = $status; }
+        if ($search !== '') {
+            $where .= " AND (LOCATE(?, CONCAT('VP-', LPAD(o.id, GREATEST(5,CHAR_LENGTH(o.id)), '0'))) > 0 OR LOCATE(?, CONCAT_WS(' ',u.firstname,u.lastname)) > 0)";
+            array_push($params, $search, $search);
+        }
+        $limit=max(1,min(100,$limit)); $offset=max(0,$offset);
+        $work=$ops?"(SELECT fulfillment FROM admin_order_work w WHERE w.order_kind='ready' AND w.order_id=o.id)":"NULL";
+        return $this->query("SELECT o.*, u.firstname, u.lastname, u.email,
+            $work AS fulfillment_status,
+            (SELECT COUNT(*) FROM ready_pair_order_items i WHERE i.order_id=o.id) AS item_count
+            FROM ready_pair_orders o JOIN users u ON u.user_id=o.user_id
+            WHERE $where ORDER BY o.updated_at DESC,o.id DESC LIMIT $limit OFFSET $offset",$params)->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function findForAdmin(int $id): ?array
+    {
+        return $this->query('SELECT o.*,u.firstname,u.lastname,u.email FROM ready_pair_orders o JOIN users u ON u.user_id=o.user_id WHERE o.id=?',[$id])->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function adminCount(): int
+    {
+        return (int) $this->query('SELECT COUNT(*) FROM ready_pair_orders',[])->fetchColumn();
     }
 
     public function create(int $user, int $variantId, int $quantity, array $input, ?int $deliveryFee): int
@@ -156,7 +192,11 @@ final class ReadyPairOrders
                     [$id, $variantId, $this->snapshot($line), $line['quantity'], $line['unit_centavos']]);
                 if ($payment === 'cod') {
                     $this->query('UPDATE product_variants SET stock_quantity = stock_quantity - ? WHERE id = ?', [$line['quantity'], $variantId]);
+                    if(AdminOperations::enabled($this->db))(new AdminOperations($this->db))->audit($user,'inventory',$variantId,'Ready order stock reserved',['quantity'=>(int)$line['stock_quantity']],['quantity'=>(int)$line['stock_quantity']-$line['quantity'],'ready_order'=>$id]);
                 }
+            }
+            if(AdminOperations::enabled($this->db)){
+                $ops=new AdminOperations($this->db);$ops->work('ready',$ops->order('ready',$id),true);$ops->audit($user,'ready',$id,'Ready-made order submitted',null,['quantity'=>array_sum($quantities),'total_centavos'=>$total]);
             }
             if ($ownsTransaction) $this->db->commit();
             return $id;
@@ -171,8 +211,13 @@ final class ReadyPairOrders
         return json_encode(array_intersect_key($line, array_flip(['name', 'slug', 'sku', 'color', 'eu_size'])), JSON_THROW_ON_ERROR);
     }
 
-    public function cancel(int $user, int $id): bool
+    public function cancel(int $user, int $id, ?string $reason = null): bool
     {
+        if(AdminOperations::enabled($this->db)){
+            $r=$this->findForCustomer($user,$id);if(!$r)return false;if($r['status']==='cancelled')return true;
+            if(!$reason)throw new DomainException('Enter a cancellation reason in My Orders.');
+            $ops=new AdminOperations($this->db);$w=$ops->work('ready',$r);$ops->act('ready',$id,$user,false,'cancel',['work_version'=>(string)$w['version'],'reason'=>$reason]);return true;
+        }
         $this->db->beginTransaction();
         try {
             $order = $this->query(

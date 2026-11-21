@@ -29,6 +29,9 @@ $title = $sectionTitle;
 $flash = request_take_flash();
 $error = null;
 $order = null;
+$readyOrder = null;
+$readyOrders = new ReadyPairOrders($conn);
+$readyRows = [];
 $rows = [];
 $page = $context['p'] ?? 1;
 $pageSize = 25;
@@ -39,13 +42,37 @@ try {
         http_response_code(403);
         exit('You do not have access to customization administration.');
     }
+    if (isset($_GET['view']) && (!is_string($_GET['view']) || !isset($sections[$_GET['view']]))) {
+        http_response_code(400); exit('Choose an available admin view.');
+    }
+    if(!admin_section_allowed($conn,(int)$currentUser['user_id'],$section)){http_response_code(403);exit('This staff role cannot access this section.');}
+    if (isset($_GET['status']) && $_GET['status'] !== '' && (!is_string($_GET['status']) || !isset(admin_request_filters($section)[$_GET['status']]))) {
+        http_response_code(400); exit('Choose an available status for this view.');
+    }
 
-    if ($section === 'products') {
+    if(in_array($section,['templates','reports','notifications','audit','settings','staff'],true)) {
+        // Shared operations pages authorize before querying their records.
+    } elseif ($section === 'products') {
         require __DIR__ . '/components/catalog-controller.php';
+    } elseif ($id > 0 && $section === 'ready') {
+        $readyOrder = $readyOrders->findForAdmin($id);
+        if ($readyOrder) { $title = 'Ready-made order details'; $readyItems = $readyOrders->orderItems($readyOrder); }
+        else { http_response_code(404); $error = 'Order not found'; }
     } elseif ($id > 0) {
         $order = $requests->find($id, null);
+        if ($order && !in_array($order['shoe_source'],['own','catalog','studio'],true)) {
+            http_response_code(409); exit('This historical record has an unclassified order source. Review its stored source before processing.');
+        }
+        if ($order && in_array($section,['requests','studio'],true)) {
+            $actualSection = $order['shoe_source'] === 'studio' ? 'studio' : 'requests';
+            if (!isset($_GET['view'])) {
+                $section = $actualSection;
+                $context = admin_request_context(['view'=>$section] + $_GET);
+                $sectionTitle = $sections[$section][0];
+            } elseif ($section !== $actualSection) $order = null;
+        }
         if ($order) {
-            $title = 'Request details';
+            $title = $order['shoe_source'] === 'studio' ? '3D design order details' : 'Request details';
             $events = $requests->history($id);
             $images = $requests->imageKinds($id);
             $quote = $requests->quote($id);
@@ -54,12 +81,25 @@ try {
             $error = 'Request not found';
         }
     } elseif ($section === 'dashboard') {
-        $counts = $requests->adminDashboardCounts();
-        $rows = $requests->adminQueue('requests', '', '', 5);
+        $dashboard=new AdminDashboard($conn,(int)$currentUser['user_id']);
+        $summaries=$dashboard->summaries();$attention=$dashboard->attention();$recent=$dashboard->recent();
+    } elseif ($section==='payments'&&($context['status']??'')==='entries') {
+        $rows=(new AdminDashboard($conn,(int)$currentUser['user_id']))->paymentEntries($context['q']??'',$pageSize+1,($page-1)*$pageSize);
+        $hasNext=count($rows)>$pageSize&&$page<10000;$rows=array_slice($rows,0,$pageSize);
+    } elseif ($section === 'ready') {
+        $rows = $readyOrders->adminQueue($context['status'] ?? '',$context['q'] ?? '',$pageSize+1,($page-1)*$pageSize);
+        $hasNext=count($rows)>$pageSize && $page<10000;
+        $rows=array_slice($rows,0,$pageSize);
     } else {
-        $rows = $requests->adminQueue($section, $context['status'] ?? '', $context['q'] ?? '', $pageSize + 1, ($page - 1) * $pageSize);
+        $source = $section === 'studio' ? 'studio' : ($section === 'requests' ? 'reference' : 'all');
+        $rows = $requests->adminQueue($section === 'studio' ? 'requests' : $section, $context['status'] ?? '', $context['q'] ?? '', $pageSize + 1, ($page - 1) * $pageSize, $source);
         $hasNext = count($rows) > $pageSize && $page < 10000;
         $rows = array_slice($rows, 0, $pageSize);
+        if ($section === 'payments') {
+            $readyRows = $readyOrders->adminQueue(($context['status'] ?? '') === 'verified' ? 'paid' : 'awaiting_payment',$context['q'] ?? '',26);
+        } elseif ($section === 'fulfillment' && empty($context['status'])) {
+            $readyRows = $readyOrders->adminQueue('',$context['q'] ?? '',26,0,'fulfillment');
+        }
     }
 } catch (PDOException $errorDetail) {
     error_log('Admin requests unavailable: ' . $errorDetail->getMessage());
@@ -74,15 +114,30 @@ ob_start();
 <?php endif; ?>
 <?php if ($error): ?>
     <section class="admin-empty"><h2><?= request_escape($error) ?></h2><p><a class="request-link" href="<?= request_escape(admin_request_url($context)) ?>">Back to <?= request_escape($sectionTitle) ?></a></p></section>
+<?php elseif ($readyOrder): ?>
+    <a class="admin-back" href="<?= request_escape(admin_request_url($context)) ?>"><?= customer_icon('arrow') ?>Back to Ready-Made Orders</a>
+    <?php require __DIR__ . '/components/ready-order-detail.php'; ?>
 <?php elseif ($order): ?>
     <a class="admin-back" href="<?= request_escape(admin_request_url($context)) ?>"><?= customer_icon('arrow') ?>Back to <?= request_escape($sectionTitle) ?></a>
     <?php require __DIR__ . '/../customer/components/request-order-detail.php'; ?>
 <?php elseif ($section === 'products'): ?>
     <?php require __DIR__ . '/components/catalog-page.php'; ?>
+<?php elseif (in_array($section,['templates','reports','notifications','audit','settings','staff'],true)): ?>
+    <?php require __DIR__ . '/components/operations-page.php'; ?>
 <?php elseif ($section === 'dashboard'): ?>
     <?php require __DIR__ . '/components/dashboard.php'; ?>
+<?php elseif ($section === 'ready'): ?>
+    <?php require __DIR__ . '/components/ready-queue.php'; ?>
 <?php else: ?>
     <?php require __DIR__ . '/components/request-queue.php'; ?>
+    <?php if (in_array($section,['payments','fulfillment'],true) && ($section === 'payments'&&($context['status']??'')!=='entries' || $section==='fulfillment'&&empty($context['status']))): ?>
+        <section class="admin-activity" aria-label="Related ready-made orders">
+            <h2>Ready-made orders</h2>
+            <p><a href="<?= request_escape(admin_request_url(['view'=>'ready'])) ?>">View all ready-made orders</a></p>
+            <?php if (count($readyRows)>25): ?><p>Showing the 25 most recently updated matching ready-made orders. Open the full ready-made list for pagination.</p><?php endif; ?>
+            <?php $mainRows=$rows; $rows=array_slice($readyRows,0,25); require __DIR__ . '/components/ready-table.php'; $rows=$mainRows; ?>
+        </section>
+    <?php endif; ?>
 <?php endif; ?>
 <?php
 $content = ob_get_clean();

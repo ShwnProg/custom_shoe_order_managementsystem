@@ -19,7 +19,7 @@ if ($productId > 0 && !$product) {
         $productFormError = 'This form expired. Reload the page and try again.';
     } else {
         try {
-            $savedId = $catalog->save($productId, $_POST, $_FILES['cover'] ?? null);
+            $savedId = $catalog->save($productId, $_POST, $_FILES['cover'] ?? null,(int)$currentUser['user_id']);
             request_flash($isNew ? 'Product created. You can now set stock by size.' : 'Product saved.');
             header('Location: ' . $catalogUrl . '&product=' . $savedId, true, 303);
             exit;

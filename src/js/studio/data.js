@@ -1,4 +1,10 @@
-import catalog from "../../../assets/models/studio-catalog.json" with { type: "json" };
+import sourceCatalog from "../../../assets/models/studio-catalog.json" with { type: "json" };
+let catalog = sourceCatalog;
+if (typeof window !== 'undefined') {
+  const response = await fetch(new URL('../../../controllers/studio_catalog.php', import.meta.url), {cache:'no-store'});
+  if (!response.ok) throw Error('The customization catalog is temporarily unavailable. Reload to try again.');
+  catalog = await response.json();
+}
 export const PRESENTATION_VERSION = "pair-v2-surface-v2-attachments-v2";
 export const root = new URL("../../../", import.meta.url);
 export const asset = path => new URL(path, root).href;
@@ -35,9 +41,9 @@ export function activateTemplate(idOrSlug) {
 }
 export const options = templates.flatMap(t => t.components.flatMap(c => [
   ...(t.replaceBaseColor ? [{id:c.id*1000+100,componentId:c.id,kind:"color",colorId:2101,hex:c.originalHex,label:"Original color",preserveSource:true,surchargeCentavos:0,enabled:true}] : []),
-  ...colors.map(color => ({id:c.id*1000+color.id-2000,componentId:c.id,kind:"color",colorId:color.id,surchargeCentavos:0,enabled:color.enabled})),
-  ...finishes.filter(f => f.id<=2202 || c.fabric).map(f => ({id:c.id*1000+f.id-2000,componentId:c.id,kind:"finish",finishId:f.id,surchargeCentavos:f.surchargeCentavos,enabled:f.enabled})),
-  ...patterns.filter(p => p.id===2401 || c.fabric).map(p => ({id:c.id*1000+p.id-2100,componentId:c.id,kind:"pattern",patternId:p.id,surchargeCentavos:p.surchargeCentavos,enabled:p.enabled})),
+  ...colors.map(color => ({id:c.id*1000+color.id-2000,componentId:c.id,kind:"color",colorId:color.id,surchargeCentavos:0,enabled:color.enabled,selectable:color.selectable!==false})),
+  ...finishes.filter(f => f.id<=2202 || c.fabric).map(f => ({id:c.id*1000+f.id-2000,componentId:c.id,kind:"finish",finishId:f.id,surchargeCentavos:f.surchargeCentavos,enabled:f.enabled,selectable:f.selectable!==false})),
+  ...patterns.filter(p => p.id===2401 || c.fabric).map(p => ({id:c.id*1000+p.id-2100,componentId:c.id,kind:"pattern",patternId:p.id,surchargeCentavos:p.surchargeCentavos,enabled:p.enabled,selectable:p.selectable!==false})),
 ]));
 options.push(...catalog.legacyOptions);
 export const optionColorHex = id => {

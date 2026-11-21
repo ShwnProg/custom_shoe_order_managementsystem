@@ -1,5 +1,9 @@
 <?php
 $adminName = trim(($currentUser['firstname'] ?? '') . ' ' . ($currentUser['lastname'] ?? '')) ?: $currentUser['email'];
+$orderMenuView = !empty($readyOrder) ? 'ready' : (!empty($order) ? ($order['shoe_source'] === 'studio' ? 'studio' : 'requests') : $section);
+$orderMenuActive = in_array($orderMenuView, ['studio','ready','requests'], true);
+$operationsAvailable=AdminOperations::enabled($conn);
+$unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->query('SELECT COUNT(*) FROM admin_notifications WHERE user_id=? AND read_at IS NULL',[(int)$currentUser['user_id']])->fetchColumn():0;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -9,11 +13,11 @@ $adminName = trim(($currentUser['firstname'] ?? '') . ' ' . ($currentUser['lastn
     <title><?= request_escape($title) ?> | VELTRA Admin</title>
     <link rel="icon" href="<?= request_escape(app_url('assets/brand/veltra-symbol.png')) ?>">
     <?php foreach (['customer.css', 'custom-request.css', 'admin.css'] as $style): ?>
-        <link rel="stylesheet" href="<?= request_escape(app_url('src/css/' . $style)) ?>">
+        <link rel="stylesheet" href="<?= request_escape(app_url('src/css/' . $style . '?v=admin-minimal-5')) ?>">
     <?php endforeach; ?>
-    <script src="<?= request_escape(app_url('src/js/admin.js')) ?>" defer></script>
+    <script src="<?= request_escape(app_url('src/js/admin.js?v=admin-minimal-5')) ?>" defer></script>
 </head>
-<body class="customer-page admin-page">
+<body class="customer-page admin-page" data-admin-id="<?= (int) $currentUser['user_id'] ?>" data-admin-section="<?= request_escape($section) ?>">
     <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="admin-shell">
         <aside class="admin-sidebar" id="admin-sidebar">
@@ -22,9 +26,7 @@ $adminName = trim(($currentUser['firstname'] ?? '') . ' ' . ($currentUser['lastn
                 <button class="admin-icon-button admin-close" type="button" data-sidebar-close aria-label="Close navigation"><?= customer_icon('x') ?></button>
             </div>
             <nav class="admin-navigation" aria-label="Admin navigation">
-                <?php foreach ($sections as $key => [$label, $icon]): ?>
-                    <a href="<?= request_escape(admin_request_url(['view' => $key])) ?>" <?= $section === $key ? 'aria-current="page"' : '' ?>><?= customer_icon($icon) ?><span><?= request_escape($label) ?></span></a>
-                <?php endforeach; ?>
+                <?php require __DIR__.'/../admin/components/navigation.php'; ?>
             </nav>
         </aside>
         <div class="admin-overlay" data-sidebar-close aria-hidden="true"></div>
@@ -36,8 +38,10 @@ $adminName = trim(($currentUser['firstname'] ?? '') . ' ' . ($currentUser['lastn
                     </button>
                     <h1><?= request_escape($title) ?></h1>
                 </div>
+                <div class="admin-topbar-actions">
+                <?php if($operationsAvailable): ?><a class="admin-notifications" href="<?= request_escape(admin_request_url(['view'=>'notifications'])) ?>" aria-label="Notifications, <?= $unreadNotifications ?> unread" <?= $section==='notifications'?'aria-current="page"':'' ?>><?= customer_icon('bell') ?><?php if($unreadNotifications): ?><span class="admin-unread-count" aria-hidden="true"><?= $unreadNotifications>99?'99+':$unreadNotifications ?></span><?php endif; ?></a><?php endif; ?>
                 <details class="admin-account">
-                    <summary><span class="admin-account-icon"><?= customer_icon('user') ?></span><span><?= request_escape($adminName) ?></span><?= customer_icon('chevron', 'admin-account-chevron') ?></summary>
+                    <summary aria-label="Account: <?= request_escape($adminName) ?>"><span class="admin-account-icon"><?= customer_icon('user') ?></span><span><?= request_escape($adminName) ?></span><?= customer_icon('chevron', 'admin-account-chevron') ?></summary>
                     <div class="admin-account-actions">
                         <p class="admin-account-name"><?= request_escape($adminName) ?></p>
                         <form method="post" action="<?= request_escape(app_url('controllers/logout.php')) ?>">
@@ -46,6 +50,7 @@ $adminName = trim(($currentUser['firstname'] ?? '') . ' ' . ($currentUser['lastn
                         </form>
                     </div>
                 </details>
+                </div>
             </header>
             <main id="main-content" class="admin-content" tabindex="-1"><?= $content ?></main>
         </div>
@@ -58,6 +63,7 @@ $adminName = trim(($currentUser['firstname'] ?? '') . ' ' . ($currentUser['lastn
             <button class="request-primary" type="button" data-confirm-apply>Confirm</button>
         </div>
     </dialog>
+<?php require_once __DIR__.'/../../config/operation_forms.php';operation_recovery_markup(); ?>
 </body>
 </html>
 

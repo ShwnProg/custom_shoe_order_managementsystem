@@ -20,6 +20,8 @@ $fields = static function () use ($id, $order, $adminArea, $context): void {
     <?php endif;
 };
 $buttonForm = static function (string $action, string $label, bool $primary = false) use ($fields, $actionUrl, $adminArea): void {
+    $db=$GLOBALS['conn']??null;$actor=(int)($GLOBALS['currentUser']['user_id']??0);
+    if($adminArea&&$db instanceof PDO&&AdminOperations::enabled($db)&&!(new AdminOperations($db))->can($actor,$action==='verify_payment'?'payments':'production'))return;
     ?>
     <form class="request-inline-form" action="<?= request_escape($actionUrl) ?>" method="post">
         <?php $fields(); ?>
@@ -71,7 +73,10 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <p class="request-text"><?= request_escape($order['notes']) ?></p>
     <?php endif; ?>
     <?php if (!$adminArea && $status === 'changes_requested'): ?>
-        <?php if ($studio): ?>
+        <?php if ($studio && AdminOperations::enabled($conn)): ?>
+            <p><a class="request-primary" href="<?= request_escape(app_url('views/customer/customize.php?template='.$shoe['template_slug'].'&mode=new&revisionRequest='.$id)) ?>">Edit requested revision in 3D</a></p>
+            <p>The original submission is kept. Your revision will be reviewed before a new quote is accepted.</p>
+        <?php elseif ($studio): ?>
             <form method="post" action="<?= request_escape($actionUrl) ?>">
                 <?php $fields(); ?>
                 <div class="request-field"><label for="studio-revision">Describe the changes for VELTRA</label><textarea id="studio-revision" name="notes" maxlength="1500" rows="3" required></textarea></div>
@@ -104,6 +109,8 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
 </section>
 <?php endif; ?>
 <?php if ($adminArea): require __DIR__ . '/request-admin-actions.php'; endif; ?>
+    <?php require __DIR__ . '/order-operations.php'; ?>
+<?php if($adminArea): ?><details class="admin-record-history"><summary>Request history</summary><?php endif; ?>
 <section class="request-panel request-history">
     <h2>Request history</h2>
     <ol class="request-list">
@@ -114,6 +121,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <?php endforeach; ?>
     </ol>
 </section>
+<?php if($adminArea): ?></details><?php endif; ?>
 </div>
 </div>
 

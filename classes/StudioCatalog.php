@@ -5,7 +5,8 @@ final class StudioCatalog
 {
     public static function catalog(): array
     {
-        return json_decode(file_get_contents(__DIR__ . '/../assets/models/studio-catalog.json'), true, flags: JSON_THROW_ON_ERROR);
+        $catalog = json_decode(file_get_contents(__DIR__ . '/../assets/models/studio-catalog.json'), true, flags: JSON_THROW_ON_ERROR);
+        return class_exists('AdminSettings') ? AdminSettings::catalog($catalog,($GLOBALS['conn'] ?? null) instanceof PDO ? $GLOBALS['conn'] : null) : $catalog;
     }
 
     public static function snapshot(array $config, int $quantity, bool $forCart = true): array
@@ -24,6 +25,7 @@ final class StudioCatalog
             || $quantity < 1 || $quantity > $template['maxQuantity']) {
             throw new DomainException('This design needs an available template, size and current configuration. Open it in Design It Yourself.');
         }
+        if($forCart&&($template['availableForNew']??true)===false)throw new DomainException('This template is archived for new orders. Your saved design is kept.');
         $parts = $config['selections'] ?? null;
         $layout = $config['upperLayoutVersion'] ?? 1;
         if (isset($template['upperLayoutVersion']) && (!in_array($layout, [1,2], true) || (array_key_exists('upperLayoutVersion',$config) && !in_array($config['upperLayoutVersion'],[1,2],true)))) throw new DomainException('Choose an available upper layout.');
@@ -63,6 +65,7 @@ final class StudioCatalog
                     }
                 }
                 if (!$choice) throw new DomainException('A customization choice is unavailable for this shoe part.');
+                if($forCart&&empty($component['retired'])&&($choice['selectable']??true)===false)throw new DomainException('A selected option is archived for new orders. Choose an available option; your saved copy is kept.');
                 // Retired IDs remain valid archival selections, never active charges.
                 $cost = !empty($component['retired']) ? 0 : ($choice['surchargeCentavos'] ?? 0);
                 if (!empty($component['pricingGroup']) && $layout === 2) {

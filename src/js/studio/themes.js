@@ -14,7 +14,8 @@ export const streetThemes = [
   palette("blush-ivory", "Blush & Ivory", [2113,2107,2107,2113,2107,2107,2107,2107,2107,2110,2110,2110]),
 ];
 export function themesFor(templateId) {
-  return templateId === 102 ? streetThemes : [];
+  const allowed=getTemplate(templateId)?.allowedThemes;
+  return templateId === 102 ? streetThemes.filter(t=>(!allowed||allowed.includes(t.id))&&Object.values(t.colors).every(id=>colors.find(c=>c.id===id)?.selectable!==false)) : [];
 }
 export function themeSwatches(theme) {
   return [...new Set(Object.values(theme.colors))].map(id => colors.find(c => c.id === id));

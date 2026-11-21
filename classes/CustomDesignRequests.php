@@ -4,6 +4,8 @@ final class CustomDesignRequests
 {
     public const IMAGES = ['reference' => 'Design reference', 'side' => 'Side photo', 'top' => 'Top photo'];
     public const STATUSES = [
+        'cancelled' => 'Cancelled',
+        'rejected' => 'Rejected',
         'under_review' => 'Under Review', 'changes_requested' => 'Changes Requested',
         'quoted' => 'Quote Ready', 'declined' => 'Quote Declined', 'accepted' => 'Quote Accepted',
         'in_production' => 'In Production', 'quality_check' => 'Quality Check',
@@ -72,9 +74,20 @@ final class CustomDesignRequests
         );
     }
 
-    public function adminQueue(string $section, string $filter, string $search, int $limit, int $offset = 0): array
+    public function adminQueue(string $section, string $filter, string $search, int $limit, int $offset = 0, string $source = 'all'): array
     {
-        $condition = self::ADMIN_FILTERS[$section][$filter][1];
+        if (!in_array($source, ['all', 'studio', 'reference'], true)) throw new InvalidArgumentException('Unsupported order source.');
+        $filters = self::ADMIN_FILTERS[$section] ?? [];
+        if($section==='fulfillment')$filters['dispatch']=['Ready to dispatch',AdminDashboard::dispatchCondition($this->db)];
+        if($section==='production'&&AdminOperations::enabled($this->db))$filters['overdue']=['Overdue jobs',"r.status IN ('accepted','in_production','quality_check') AND EXISTS(SELECT 1 FROM admin_order_work w WHERE w.order_kind='request' AND w.order_id=r.id AND w.due_date<CURRENT_DATE())"];
+        if (isset($filters[$filter])) $condition = $filters[$filter][1];
+        elseif ($section === 'requests' && isset(self::STATUSES[$filter])) $condition = "r.status = '" . $filter . "'";
+        else throw new InvalidArgumentException('Unsupported order status.');
+        $condition = '(' . $condition . ')';
+        if ($source === 'studio') $condition .= " AND r.shoe_source = 'studio'";
+        if ($source === 'reference') $condition .= " AND r.shoe_source IN ('own', 'catalog')";
+        $limit = max(1, min(100, $limit));
+        $offset = max(0, $offset);
         $params = [];
         if ($search !== '') {
             $condition .= " AND (LOCATE(?, CONCAT('VR-', LPAD(r.id, GREATEST(5, CHAR_LENGTH(r.id)), '0'))) > 0
@@ -96,7 +109,8 @@ final class CustomDesignRequests
     public function adminDashboardCounts(): array
     {
         $counts = [
-            'review' => self::ADMIN_FILTERS['requests']['review'][1],
+            'review' => "r.status = 'under_review' AND r.shoe_source IN ('own', 'catalog')",
+            'studio_review' => "r.status = 'under_review' AND r.shoe_source = 'studio'",
             'payment' => self::ADMIN_FILTERS['payments'][''][1],
             'inspection' => self::ADMIN_FILTERS['production']['inspection'][1],
             'production' => self::ADMIN_FILTERS['production']['working'][1],
@@ -215,6 +229,7 @@ final class CustomDesignRequests
     private function event(int $id, int $user, string $label, string $message = ''): void
     {
         $this->write('INSERT INTO custom_request_events (request_id, actor_id, label, message) VALUES (?, ?, ?, ?)', [$id, $user, $label, $message]);
+        if(AdminOperations::enabled($this->db))(new AdminOperations($this->db))->audit($user,'request',$id,$label,null,['message'=>$message]);
     }
 
     private function storeImages(int $id, array $images): void
@@ -261,6 +276,16 @@ final class CustomDesignRequests
                 throw new DomainException('This request has changed. Reload it and try again.');
             }
             $status = $request['status'];
+            if($admin && AdminOperations::enabled($this->db)){
+                $ops=new AdminOperations($this->db);
+                $ops->require($actor, in_array($action,['quote','request_changes'],true)?'review':($action==='verify_payment'?'payments':'production'));
+                if($action==='verify_payment'){
+                    $due=$ops->order('request',$id)['due_centavos'];
+                    if(!$due||$ops->totals('request',$id)['received']<(int)$due)throw new DomainException('Record and verify payment entries in the payment section first.');
+                }
+                if(in_array($action,['shipped','ready_for_pickup'],true)&&$ops->work('request',$request)['qc_state']!=='pass')throw new DomainException('Pass the quality-control checklist before fulfillment.');
+                if($action==='inspect'&&trim((string)$ops->work('request',$request)['receipt_notes'])==='')throw new DomainException('Record the received shoe condition and inspection notes first.');
+            }
             $own = $request['shoe_source'] === 'own';
             $catalog = $request['shoe_source'] === 'catalog';
             $payment = (bool) $request['payment_verified'];
@@ -307,6 +332,10 @@ final class CustomDesignRequests
                     $reserve->execute([$request['variant_id']]);
                     if ($reserve->rowCount() !== 1) {
                         throw new DomainException('This size has sold out. Ask VELTRA for a different size or decline this quote.');
+                    }
+                    if(AdminOperations::enabled($this->db)){
+                        $quantity=(int)$this->db->query('SELECT stock_quantity FROM product_variants WHERE id='.(int)$request['variant_id'])->fetchColumn();
+                        (new AdminOperations($this->db))->audit($actor,'inventory',(int)$request['variant_id'],'Customization quote accepted',['quantity'=>$quantity+1],['quantity'=>$quantity,'request_id'=>$id]);
                     }
                 }
                 $status = 'accepted';

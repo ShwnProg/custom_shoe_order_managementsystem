@@ -37,9 +37,7 @@ $initials = strtoupper(substr($currentUser['firstname'] ?? 'S', 0, 1) . substr($
             </button>
         </div>
         <div class="notification-panel" data-notification-panel hidden>
-            <div class="notification-panel__heading"><strong>Notifications</strong><span>2 new</span></div>
-            <a href="<?= htmlspecialchars(app_url('views/customer/orders.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="notification-panel__dot"></span><span><strong>Your order is in production</strong><small>Order SF-1048 moved to the workshop.</small></span></a>
-            <a href="<?= htmlspecialchars(app_url('views/customer/saved.php'), ENT_QUOTES, 'UTF-8') ?>"><span class="notification-panel__dot"></span><span><strong>Your design is waiting</strong><small>Continue Quiet Contrast when you’re ready.</small></span></a>
+            <?php require __DIR__.'/operation-notifications.php'; ?>
         </div>
         <div class="account-menu" id="account-menu" data-account-menu hidden>
             <div><span class="account-chip__avatar"><?= htmlspecialchars($initials, ENT_QUOTES, 'UTF-8') ?></span><p><strong><?= htmlspecialchars(($currentUser['firstname'] ?? '') . ' ' . ($currentUser['lastname'] ?? ''), ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars($currentUser['email'] ?? '', ENT_QUOTES, 'UTF-8') ?></small></p></div>

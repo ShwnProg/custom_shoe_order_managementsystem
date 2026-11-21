@@ -1,22 +1,15 @@
 <?php
-$hints = [
-    'requests' => 'Review designs, send quotes, and respond to revisions.',
-    'payments' => 'Check accepted quotes and confirm payments.',
-    'production' => 'Receive shoes, record inspections, and update workshop progress.',
-    'fulfillment' => 'Manage shipping, pickup, and completed orders.',
-];
-$filters = CustomDesignRequests::ADMIN_FILTERS[$section];
+$filters = admin_request_filters($section);
 ?>
 <section aria-label="<?= request_escape($sectionTitle) ?>">
-    <div class="admin-section-heading"><p><?= request_escape($hints[$section]) ?></p></div>
     <form class="admin-filters" action="<?= request_escape(admin_request_url()) ?>" method="get">
         <?php if ($section !== 'requests'): ?><input type="hidden" name="view" value="<?= request_escape($section) ?>"><?php endif; ?>
         <div class="admin-field">
-            <label for="admin-search">Search requests</label>
+            <label for="admin-search"><?= $section==='payments'&&($context['status']??'')==='entries'?'Search entries':($section === 'studio' ? 'Search orders' : 'Search requests') ?></label>
             <div class="admin-search"><?= customer_icon('search') ?><input id="admin-search" type="search" name="q" value="<?= request_escape($context['q'] ?? '') ?>" placeholder="Request number or customer name" maxlength="100"></div>
         </div>
         <div class="admin-field">
-            <label for="admin-status">Status</label>
+            <label for="admin-status"><?= ['payments'=>'Payment status','production'=>'Production stage','fulfillment'=>'Fulfillment stage'][$section]??'Request status' ?></label>
             <select name="status" id="admin-status">
                 <?php foreach ($filters as $key => [$label]): ?>
                     <option value="<?= request_escape($key) ?>" <?= ($context['status'] ?? '') === $key ? 'selected' : '' ?>><?= request_escape($label) ?></option>
@@ -29,11 +22,11 @@ $filters = CustomDesignRequests::ADMIN_FILTERS[$section];
         </div>
     </form>
     <?php if ($rows): ?>
-        <?php require __DIR__ . '/request-table.php'; ?>
+        <?php require __DIR__ . (($context['status']??'')==='entries'&&$section==='payments'?'/payment-entries.php':'/request-table.php'); ?>
     <?php else: ?>
         <div class="admin-empty">
-            <h2>No matching requests</h2>
-            <p><?= isset($context['q']) || isset($context['status']) ? 'Try another search or status.' : 'Requests will appear here when they reach this stage.' ?></p>
+            <h2><?= $section==='payments'&&($context['status']??'')==='entries'?'No entries to review':($section === 'studio' ? 'No matching 3D design orders' : 'No matching requests') ?></h2>
+            <?php if(isset($context['q'])): ?><p>Try another search.</p><?php endif; ?>
         </div>
     <?php endif; ?>
     <?php if ($page > 1 || $hasNext): ?>
