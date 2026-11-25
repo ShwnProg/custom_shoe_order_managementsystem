@@ -15,7 +15,7 @@ if (!isset($content)) {
     <link rel="icon" type="image/png" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="apple-touch-icon" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/auth.css'), ENT_QUOTES, 'UTF-8') ?>">
-    <script src="https://kit.fontawesome.com/9ce5eb746c.js" crossorigin="anonymous"></script>
+    <?php require __DIR__ . '/components/icons.php'; ?>
 </head>
 <body data-base-url="<?= htmlspecialchars(app_base_url(), ENT_QUOTES, 'UTF-8') ?>">
     <?= $content ?>

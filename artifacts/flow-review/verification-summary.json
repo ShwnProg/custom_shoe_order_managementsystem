@@ -1,0 +1,37 @@
+{
+  "syntax": {
+    "files": 217,
+    "failures": 0
+  },
+  "mainSuite": {
+    "tests": 19,
+    "initialPassed": 18,
+    "correctedAdminNavigationRerun": {
+      "tests": 1,
+      "passed": 1,
+      "failures": 0,
+      "log": "admin-orders-verification.log"
+    }
+  },
+  "responsiveWidths": [
+    1366,
+    768,
+    390,
+    320
+  ],
+  "liveConfiguration": {
+    "paymentInstructions": true,
+    "shopContact": true,
+    "pickupInformation": true,
+    "gcashCheckoutEnabled": true
+  },
+  "externalVerification": [
+    "Live Google account sign-in",
+    "Email delivery"
+  ],
+  "finalResult": {
+    "targetedChecks": 19,
+    "passingLatestResults": 19,
+    "remainingFailures": 0
+  }
+}

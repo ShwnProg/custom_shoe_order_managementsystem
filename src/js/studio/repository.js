@@ -90,7 +90,7 @@ export async function getTemplateOptions(id) {
 export async function listSavedDesigns() {
   const local = all().filter(d => d.customerId === customerId);
   const { designs } = csrf ? await savedApi() : {designs:[]};
-  const result = [...designs, ...local.filter(d => !designs.some(r => r.id === d.id))];
+  const result = [...designs.map(d=>({...d,savedToAccount:true})), ...local.filter(d => !d.savedToAccount && !designs.some(r => r.id === d.id))];
   if (globalThis.document?.createElement) for (const row of result) {
     if (!getTemplate(row.config.templateId)?.presentationVersion || row.previewPresentationVersion === presentationVersion(row.config) || validateAppearance(row.config).length) continue;
     try {
@@ -106,11 +106,15 @@ export async function listSavedDesigns() {
 export async function getSavedDesign(id) {
   if (csrf) {
     const { design } = await savedApi({ id });
-    if (design) return clone(design);
+    if (design) return clone({...design,savedToAccount:true});
   }
   return clone(
-    all().find((d) => d.id === id && d.customerId === customerId) || null,
+    all().find((d) => d.id === id && d.customerId === customerId && (!csrf || !d.savedToAccount)) || null,
   );
+}
+export async function deleteDesign(id) {
+  if (csrf) await savedApi({body:{action:'delete',id}});
+  write(key, all().filter(d => d.id !== id || d.customerId !== customerId));
 }
 export async function saveDesign({ id = null, config, preview = null }) {
   const errors = validateDesign(config);
@@ -136,7 +140,7 @@ export async function saveDesign({ id = null, config, preview = null }) {
       createdAt: existing?.createdAt || stamp,
       updatedAt: stamp,
     };
-  if (csrf) Object.assign(row, (await savedApi({ body: row })).design);
+  if (csrf) { Object.assign(row, (await savedApi({ body: row })).design); row.savedToAccount=true; }
   if (localExisting) rows[rows.indexOf(localExisting)] = row;
   else rows.push(row);
   write(key, rows);
@@ -199,6 +203,16 @@ export async function listWorkspaceDrafts() {
         JSON.stringify(draft.config) !== draft.baseline) drafts.push(clone(draft));
   }
   return drafts.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+}
+export async function recoverCartDesign(itemKey) {
+  const row=(await getCart()).find(r => (r.cartItemId || r.variantId || r.id) === itemKey && r.type === 'custom_design' && r.customerId === customerId);
+  if(!row)throw Error('This custom design is unavailable for this account.');
+  const config={...clone(row.configuration),quantity:row.quantity};
+  const template=getTemplate(config.templateId);
+  if(!template)throw Error('This template is unavailable. Your design is kept in the cart.');
+  const sessionId=uuid();
+  await persistWorkspace({sessionId,config,savedId:null,baseline:'',legacyCartKey:itemKey,updatedAt:new Date().toISOString()});
+  return {sessionId,slug:template.slug};
 }
 export async function addDesignToCart(config, preview) {
   const template = getTemplate(config?.templateId);

@@ -15,7 +15,7 @@ test('upper upgrade is explicit, survives reload, preserves old saves and allows
   });
   await page.goto(server.url+'/index.php?page=customize&template=veltra-street&design='+seed.id);
   const update=page.getByRole('button',{name:'Update design',exact:true});await update.waitFor();
-  assert(await page.getByRole('button',{name:'Finish Editing',exact:true}).isDisabled());assert.deepEqual(await config(),seed.old);
+  assert(await page.getByRole('button',{name:'Review Design',exact:true}).isDisabled());assert.deepEqual(await config(),seed.old);
   await page.reload();await update.waitFor();assert.deepEqual(await config(),seed.old);assert(!dialogs.includes('beforeunload'),'unapproved migration is not an unsaved customer edit');
   await update.click();await ready();const adopted=await config();assert.equal(adopted.upperLayoutVersion,2);assert.equal(adopted.selections.length,10);assert.equal(adopted.selections.find(s=>s.componentId===2213).colorOptionId,2213105);
   assert.equal(await page.locator('.workspace-live-price').innerText(),'₱2,950');
@@ -28,7 +28,7 @@ test('upper upgrade is explicit, survives reload, preserves old saves and allows
   await page.getByRole('button',{name:'More',exact:true}).click();await page.getByRole('menuitem',{name:'Save as New',exact:true}).click();
   const dialog=page.getByRole('dialog',{name:'Save as New',exact:true});await dialog.getByLabel('Design name').fill('Independent toe copy');await dialog.getByRole('button',{name:'Save design',exact:true}).click();await dialog.waitFor({state:'hidden'});
   const saved=await page.evaluate(()=>JSON.parse(localStorage.soleform_custom_designs_v1));assert.deepEqual(saved.find(r=>r.id===seed.id).config.selections,seed.old.selections);assert.deepEqual(saved.find(r=>r.id===seed.id).pricingSnapshot,seed.price);
-  await page.getByRole('button',{name:'Finish Editing',exact:true}).click();await page.getByRole('button',{name:'Add to Cart',exact:true}).click();
+  await page.getByRole('button',{name:'Review Design',exact:true}).click();await page.getByRole('button',{name:'Add to Cart',exact:true}).click();
   const cart=await page.evaluate(async()=> (await (await import('/src/js/studio/repository.js')).getCart())[0]);assert.equal(cart.configuration.upperLayoutVersion,2);assert.equal(cart.selectionSnapshot.length,10);assert.equal(cart.unitPriceCentavos,295000);assert(cart.selectionSnapshot.some(s=>s.componentId===2213&&s.color==='Blush'));
   await page.goto(server.url+'/index.php?page=customize&template=veltra-street&mode=new&session=legacy-upper-draft');await update.waitFor();assert.deepEqual(await config(),seed.old);await update.click();await ready();assert.equal((await config()).upperLayoutVersion,2);
   assert.deepEqual(errors,[]);

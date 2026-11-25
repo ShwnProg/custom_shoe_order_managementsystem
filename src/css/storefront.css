@@ -47,7 +47,7 @@ a {
 }
 
 img,
-svg {
+:is(svg, .system-icon) {
     display: block;
     max-width: 100%;
 }
@@ -208,8 +208,8 @@ input:focus-visible {
     background: var(--bg);
 }
 
-.icon-button svg,
-.mobile-nav svg {
+.icon-button :is(svg, .system-icon),
+.mobile-nav :is(svg, .system-icon) {
     width: 20px;
     fill: none;
     stroke: currentColor;
@@ -1066,7 +1066,7 @@ input:focus-visible {
         content: "";
     }
 
-    .mobile-nav svg {
+    .mobile-nav :is(svg, .system-icon) {
         width: 20px;
         height: 20px;
     }

@@ -194,7 +194,7 @@ test(
         "₱3,100",
       );
       await page
-        .getByRole("button", { name: "Save Design", exact: true })
+        .getByRole("button", { name: "Save Draft", exact: true })
         .click();
       await page
         .locator("dialog[open]")
@@ -263,7 +263,7 @@ test(
       );
       assert.equal(
         await failure
-          .getByRole("button", { name: "Finish Editing", exact: true })
+          .getByRole("button", { name: "Review Design", exact: true })
           .isEnabled(),
         true,
       );
@@ -334,7 +334,7 @@ test(
       );
       assert.equal(
         await page
-          .getByRole("button", { name: "Finish Editing", exact: true })
+          .getByRole("button", { name: "Review Design", exact: true })
           .isDisabled(),
         true,
       );

@@ -50,7 +50,11 @@ try {
         http_response_code(400); exit('Choose an available status for this view.');
     }
 
-    if(in_array($section,['templates','reports','notifications','audit','settings','staff'],true)) {
+    if ($section === 'orders') {
+        $orderCards=OrderFlow::listing($conn,null);
+    } elseif ($section==='payments' && !$id && ($context['status']??'')!=='entries') {
+        $orderCards=OrderFlow::listing($conn,null);
+    } elseif(in_array($section,['templates','reports','notifications','audit','settings','staff'],true)) {
         // Shared operations pages authorize before querying their records.
     } elseif ($section === 'products') {
         require __DIR__ . '/components/catalog-controller.php';
@@ -95,10 +99,10 @@ try {
         $rows = $requests->adminQueue($section === 'studio' ? 'requests' : $section, $context['status'] ?? '', $context['q'] ?? '', $pageSize + 1, ($page - 1) * $pageSize, $source);
         $hasNext = count($rows) > $pageSize && $page < 10000;
         $rows = array_slice($rows, 0, $pageSize);
-        if ($section === 'payments') {
-            $readyRows = $readyOrders->adminQueue(($context['status'] ?? '') === 'verified' ? 'paid' : 'awaiting_payment',$context['q'] ?? '',26);
-        } elseif ($section === 'fulfillment' && empty($context['status'])) {
-            $readyRows = $readyOrders->adminQueue('',$context['q'] ?? '',26,0,'fulfillment');
+        if (in_array($section,['production','fulfillment'],true)) {
+            $status=$context['status']??'';
+            $readyStatus=$section==='fulfillment'?(['dispatch'=>'stage_dispatch','shipped'=>'stage_shipped','pickup'=>'stage_pickup','completed'=>'stage_completed','quality'=>'stage_packing'][$status]??''):'';
+            if($status===''||$section==='fulfillment')$readyRows=$readyOrders->adminQueue($readyStatus,$context['q']??'',26,0,$section==='production'?'preparation':'fulfillment');
         }
     }
 } catch (PDOException $errorDetail) {
@@ -120,6 +124,10 @@ ob_start();
 <?php elseif ($order): ?>
     <a class="admin-back" href="<?= request_escape(admin_request_url($context)) ?>"><?= customer_icon('arrow') ?>Back to <?= request_escape($sectionTitle) ?></a>
     <?php require __DIR__ . '/../customer/components/request-order-detail.php'; ?>
+<?php elseif ($section === 'orders'): ?>
+    <?php $adminList=true; require __DIR__ . '/../customer/components/unified-orders-list.php'; ?>
+<?php elseif ($section === 'payments' && ($context['status']??'')!=='entries'): ?>
+    <?php require __DIR__ . '/components/payments-page.php'; ?>
 <?php elseif ($section === 'products'): ?>
     <?php require __DIR__ . '/components/catalog-page.php'; ?>
 <?php elseif (in_array($section,['templates','reports','notifications','audit','settings','staff'],true)): ?>
@@ -129,11 +137,12 @@ ob_start();
 <?php elseif ($section === 'ready'): ?>
     <?php require __DIR__ . '/components/ready-queue.php'; ?>
 <?php else: ?>
+    <?php if(in_array($section,['production','fulfillment'],true)): ?><nav class="admin-filter-tabs" aria-label="Production and fulfillment"><a href="<?= request_escape(admin_request_url(['view'=>'production'])) ?>" <?= $section==='production'?'aria-current="page"':'' ?>>Production</a><a href="<?= request_escape(admin_request_url(['view'=>'fulfillment'])) ?>" <?= $section==='fulfillment'?'aria-current="page"':'' ?>>Fulfillment</a></nav><?php endif; ?>
     <?php require __DIR__ . '/components/request-queue.php'; ?>
-    <?php if (in_array($section,['payments','fulfillment'],true) && ($section === 'payments'&&($context['status']??'')!=='entries' || $section==='fulfillment'&&empty($context['status']))): ?>
+    <?php if (in_array($section,['production','fulfillment'],true) && ($readyRows || empty($context['status']))): ?>
         <section class="admin-activity" aria-label="Related ready-made orders">
-            <h2>Ready-made orders</h2>
-            <p><a href="<?= request_escape(admin_request_url(['view'=>'ready'])) ?>">View all ready-made orders</a></p>
+            <div class="admin-section-heading"><h2>Ready-made fulfillment</h2><p>Confirm paid and cash-on-delivery purchases, then prepare them for dispatch or pickup.</p></div>
+            <p><a class="request-secondary" href="<?= request_escape(admin_request_url(['view'=>'ready'])) ?>">View all ready-made orders</a></p>
             <?php if (count($readyRows)>25): ?><p>Showing the 25 most recently updated matching ready-made orders. Open the full ready-made list for pagination.</p><?php endif; ?>
             <?php $mainRows=$rows; $rows=array_slice($readyRows,0,25); require __DIR__ . '/components/ready-table.php'; $rows=$mainRows; ?>
         </section>

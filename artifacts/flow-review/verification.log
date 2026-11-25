@@ -1,0 +1,38 @@
+Γ£ö operations browser: customer 3D revisions, payment proof, admin pages, reports, stock and responsive layouts (24628.6575ms)
+Γ£ö operations transactions: partial payments, rejection, refund, QC/rework, COD, stock, settings and permissions (2624.7006ms)
+Γ£û admin source menus, scoped pagination, immutable submissions, mixed ready lines and accessible mobile navigation (12965.5432ms)
+Γ£ö custom requests, both studio templates and ready pairs complete their workflows with private data and verified transitions (80674.3511ms)
+Γ£ö simplified flow: persistent account, private designs, direct requests, quotes, payments, revisions and completion (57539.9569ms)
+Γ£ö Google ID tokens require a valid signature, audience, issuer, expiry and verified email (384.974ms)
+Γ£ö Google endpoint rejects untrusted and malformed requests with JSON (381.3272ms)
+Γ£ö Google accounts are created, reused and linked without overwriting local passwords (663.3768ms)
+Γ£ö Google popup uses the real origin, preserves drafts, and recovers after errors (4546.2247ms)
+Γ£ö allowlisted public routing, GET forms, encoding, reloads and safe 404 recovery (11955.413ms)
+Γ£ö detailed GLB maps 11 real parts and preserves all original triangles and UV/normal attributes (51.2992ms)
+Γ£ö valid compatibility, pattern prices, integer centavos and repeat clicks (34.0288ms)
+Γ£ö explicit migration maps legacy parts, preserves old IDs/source and paid upgrade once (6.699ms)
+Γ£ö save without size, restore pricing, owned update, immutable cart and storage failures (22.0665ms)
+Γ£ö versioned SQL catalog seeds agree with frontend and retain historical rows (10.0905ms)
+Γ£ö pair preview refresh changes only derived imagery, preserves prices/configuration/timestamps and ignores stale tabs (7.5791ms)
+Γ£ö editable carts reprice base and upgrades once per pair, flag invalid rows and preserve saved/history snapshots (8.7156ms)
+Γ£ö subdirectory hosting preserves public shopping, customization and guarded PHP routes (43318.8493ms)
+Γ£ö explicit sessions isolate new, saved, resumed and migrated work without changing snapshots (72.9265ms)
+Γä╣ tests 19
+Γä╣ suites 0
+Γä╣ pass 18
+Γä╣ fail 1
+Γä╣ cancelled 0
+Γä╣ skipped 0
+Γä╣ todo 0
+Γä╣ duration_ms 253785.8364
+
+Γ£û failing tests:
+
+test at tests\admin-orders-browser.test.cjs:5:1
+Γ£û admin source menus, scoped pagination, immutable submissions, mixed ready lines and accessible mobile navigation (12965.5432ms)
+  ReferenceError: submenu is not defined
+      at TestContext.<anonymous> (C:\Users\Administrator\OneDrive\Desktop\custom_shoe_order_managementsystem\tests\admin-orders-browser.test.cjs:59:93)
+      at runNextTicks (node:internal/process/task_queues:64:5)
+      at process.processImmediate (node:internal/timers:472:9)
+      at async Test.run (node:internal/test_runner/test:1113:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)

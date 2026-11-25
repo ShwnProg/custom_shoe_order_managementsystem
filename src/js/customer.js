@@ -175,6 +175,11 @@ function renderCart() {
         const edition = document.createElement("p");
         edition.textContent = item.type === "custom_design" ? (item.templateName || "Custom design") + " / Size " + item.configuration.size + " / Business review required" : item.variantId ? item.color + " / " + item.size : "Standard collection edition";
         details.append(category, name, edition);
+        if(item.type === 'custom_design') {
+          const recover=document.createElement('button');recover.type='button';recover.className='text-link';recover.textContent='Continue customization';
+          recover.addEventListener('click',async()=>{try{const recovered=await (await customerCartRepository).recoverCartDesign(item.cartItemId || item.variantId || item.id);const target=new URL((document.body.dataset.baseUrl || '') + '/views/customer/customize.php',location.href);target.search=new URLSearchParams({mode:'resume',session:recovered.sessionId,template:recovered.slug});location.href=target.href;}catch(e){showCustomerToast(e.message);}});
+          details.append(recover);
+        }
         for (const selection of (item.accessorySnapshot?.selections || []).filter(o => o.applicable)) {
             const line = document.createElement("p");
             line.textContent = selection.label;
@@ -228,7 +233,7 @@ function renderCart() {
     if (cartEmpty) cartEmpty.hidden = cart.length !== 0;
     if (cartSummary) cartSummary.classList.toggle("is-empty", cart.length === 0);
     const checkout = document.querySelector("[data-cart-checkout]");
-    if (checkout) checkout.disabled = cart.length === 0 || cart.some(item => item.pricingError);
+    if (checkout) checkout.disabled = !cart.some(item => item.type !== "custom_design") || cart.some(item => item.pricingError);
     updateCartBadges(cart);
 }
 
@@ -256,7 +261,7 @@ cartCheckoutForm?.addEventListener("submit", async event => {
     button.disabled = true;
     try {
         await (await customerCartRepository).getCart();
-        const cart = readCart();
+        const cart = readCart().filter(item=>item.type !== "custom_design");
         if (!cart.length || cart.some(item => item.pricingError)) {
             throw new Error("Review the unavailable items before continuing.");
         }
@@ -571,28 +576,6 @@ document.querySelectorAll("[data-edit-profile]").forEach(function (button) {
 document.querySelectorAll("[data-cancel-profile]").forEach(function (button) {
     button.addEventListener("click", function () {
         setProfileEditing(button.dataset.cancelProfile || "personal", false, true);
-    });
-});
-
-profileForms.forEach(function (form) {
-    form.addEventListener("submit", function (event) {
-        event.preventDefault();
-        if (!form.checkValidity()) {
-            form.reportValidity();
-            return;
-        }
-
-        const section = form.dataset.profileForm || "personal";
-        const inputs = Array.from(form.querySelectorAll("input"));
-        profileOriginalValues.set(form, inputs.map(function (input) { return input.value; }));
-        setProfileEditing(section, false, false);
-        showCustomerToast("Changes saved in this preview. Backend sync can be connected next.");
-    });
-});
-
-document.querySelectorAll(".toggle-row input").forEach(function (toggle) {
-    toggle.addEventListener("change", function () {
-        showCustomerToast("Preference updated in this preview.");
     });
 });
 

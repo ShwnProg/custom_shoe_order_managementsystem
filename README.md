@@ -69,10 +69,14 @@ Apply `database/migrations/014_manage_catalog.sql` after the earlier migrations 
 
 ## Ready-pair checkout
 
-Apply `database/migrations/015_ready_pair_orders.sql` and `database/migrations/016_ready_pair_payment_methods.sql` in order. Set `READY_PAIR_DELIVERY_CENTAVOS` to the delivery charge in centavos to enable delivery and Cash on Delivery (COD). Store pickup supports GCash and credit/debit card selections. Both online choices save an order as `awaiting_payment` until payment collection is integrated, without reserving inventory. COD orders reserve stock and start as `cod_pending`. Customers can cancel their own orders from either pending status in **My Orders**. Cancelling a COD order releases its stock. Use the saved order ID, `payment_method`, and `total_centavos` as inputs when adding the payment integration.
+Apply `database/migrations/015_ready_pair_orders.sql` and `database/migrations/016_ready_pair_payment_methods.sql`, followed by 021 and 022. Customer payment choices are credit/debit card and delivery COD. Selecting Card opens Stripe's secure fields inside checkout; Pay now prepares and pays the order. COD uses Place order and requires configured delivery. Configure both Stripe test keys in .env; see the [Stripe setup guide](docs/STRIPE_SETUP.md). GCash and customer proof uploads are not offered. Historical records remain readable. Pending card payments must be closed before cancellation; cancelling a COD order releases reserved stock.
 
 Run `node --test tests/custom-request-browser.test.cjs` with the browser test dependencies described above. The test copies the account table definition into a temporary MySQL database, exercises both request paths, and removes that database afterward. The test connection needs permission to create and drop that temporary database.
 
 ## Design It Yourself templates
 
 VELTRA Court and VELTRA Street share a template-aware editor and the catalog in `assets/models/studio-catalog.json`. Apply `database/migrations/017_cart_checkout.sql` and `database/migrations/018_studio_saved_designs.sql` after the earlier migrations to enable complete studio request snapshots and account-owned saved designs. Street's configurable PHP 2,400 base price is provisional. See the [Street template handover](docs/STREET_TEMPLATE.md) for model provenance, geometry limitations, maintenance and verification.
+
+## Simplified project workflow
+
+See [Project flow and presentation guide](docs/PROJECT_FLOW.md) for direct customization submissions, manual GCash verification, unified order tracking, account management, and the complete regression command. Custom designs submit directly for review; cart checkout is reserved for ready-made pairs. Existing custom cart rows remain recoverable through Continue customization.

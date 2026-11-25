@@ -15,7 +15,7 @@ unset($_SESSION['cart_checkout_receipt']);
 $id = filter_var($_GET['request'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 $readyId = filter_var($_GET['ready'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 $activePage = 'orders';
-$additionalStyles = ['src/css/custom-request.css', 'src/css/my-orders.css'];
+$additionalStyles = ['src/css/custom-request.css', 'src/css/my-orders.css', 'src/css/flow.css'];
 $title = 'My Orders';
 $flash = request_take_flash();
 $missing = $unavailable = false;
@@ -25,6 +25,9 @@ $readyOrder = null;
 $readyOrders = [];
 $isRequestAdmin = false;
 try {
+    $orderCards = OrderFlow::listing($conn, $userId);
+    $customerStage = null;
+    foreach ($orderCards as $card) if (($readyId > 0 && $card['kind']==='ready' && (int)$card['id']===$readyId) || ($id > 0 && $card['kind']==='request' && (int)$card['id']===$id)) $customerStage=$card['stage'];
     if ($readyId > 0) {
         $readyService = new ReadyPairOrders($conn);
         $readyOrder = $readyService->findForCustomer($userId, $readyId);
@@ -55,14 +58,18 @@ try {
 }
 
 ob_start();
+$isOrderDetail=(!$missing&&!$unavailable&&($readyOrder||$order));
+if($isOrderDetail){$title='Order '.($readyOrder?ready_order_number((int)$readyOrder['id']):request_number((int)$order['id']));$additionalStyles[]='src/css/order-detail.css?v=1';}
+else $additionalStyles[]='src/css/orders-overview.css?v=1';
 ?>
-<main id="main-content" class="inner-page orders-page my-orders">
+<main id="main-content" class="inner-page orders-page my-orders<?= $isOrderDetail?' order-detail-page':' orders-overview' ?>">
     <?php if (($cartReceipt['user'] ?? null) === $userId): ?>
         <span hidden data-checked-out-cart="<?= request_escape(json_encode($cartReceipt['items'], JSON_FORCE_OBJECT)) ?>"></span>
     <?php endif; ?>
-    <?php render_customer_page_header('VELTRA / ORDERS', $title, 'Track your purchases, custom design requests, and quotes.'); ?>
+    <?php if($isOrderDetail):require __DIR__.'/customer-order-header.php';else:render_customer_page_header('VELTRA / ORDERS', $title, 'Track your purchases, custom design requests, and quotes.');endif; ?>
     <div class="customer-container request-shell">
-        <?php if ($flash): ?><p class="request-notice" role="<?= $flash['error'] ? 'alert' : 'status' ?>"><?= request_escape($flash['message']) ?></p><?php endif; ?>
+        <?php if ($flash): ?><p class="request-notice<?= $isOrderDetail?' order-feedback'.($flash['error']?' order-feedback--error':''):'' ?>" role="<?= $flash['error'] ? 'alert' : 'status' ?>"><?php if($isOrderDetail)echo customer_icon($flash['error']?'x':'check'); ?><?= request_escape($flash['message']) ?></p><?php endif; ?>
+        <?php if ($customerStage&&$isOrderDetail):require __DIR__.'/customer-order-status.php';endif; ?>
         <?php if ($unavailable): ?>
             <section class="request-panel"><h2>Requests are temporarily unavailable</h2><p>Please try again shortly.</p></section>
         <?php elseif ($missing): ?>
@@ -70,11 +77,9 @@ ob_start();
         <?php elseif ($readyOrder): ?>
             <?php require __DIR__ . '/ready-order-detail.php'; ?>
         <?php elseif ($order): ?>
-            <p class="my-orders-back"><a class="request-link" href="<?= request_escape(request_order_url()) ?>"><?= customer_icon('arrow') ?>Back to My Orders</a></p>
             <?php require __DIR__ . '/request-order-detail.php'; ?>
         <?php else: ?>
-            <?php if ($readyOrders) require __DIR__ . '/ready-orders-list.php'; ?>
-            <?php require __DIR__ . '/my-orders-list.php'; ?>
+            <?php $adminList=false; require __DIR__ . '/unified-orders-list.php'; ?>
         <?php endif; ?>
     </div>
 </main>

@@ -16,17 +16,18 @@ if (!isset($content, $currentUser, $activePage)) {
     <title><?= htmlspecialchars($title ?? 'VELTRA', ENT_QUOTES, 'UTF-8') ?> | VELTRA</title>
     <link rel="icon" type="image/png" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="apple-touch-icon" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
-    <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/customer.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/customer.css?v=icons-1'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/operations.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/flow.css?v=1'), ENT_QUOTES, 'UTF-8') ?>">
     <?php foreach (($additionalExternalStyles ?? []) as $stylesheet): ?>
-        <!-- Font Awesome can be self-hosted with the application assets later. -->
         <link rel="stylesheet" href="<?= htmlspecialchars($stylesheet, ENT_QUOTES, 'UTF-8') ?>">
     <?php endforeach; ?>
     <?php foreach (($additionalStyles ?? []) as $stylesheet): ?>
         <link rel="stylesheet" href="<?= htmlspecialchars(app_url($stylesheet), ENT_QUOTES, 'UTF-8') ?>">
     <?php endforeach; ?>
+    <?php require __DIR__ . '/components/icons.php'; ?>
 </head>
-<body class="customer-page" data-base-url="<?= htmlspecialchars(app_base_url(), ENT_QUOTES, 'UTF-8') ?>" data-studio-customer-id="<?= htmlspecialchars('customer-' . $currentUser['user_id'], ENT_QUOTES, 'UTF-8') ?>" data-studio-csrf="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
+<body data-contact-name="<?= htmlspecialchars(trim($currentUser['firstname'] . ' ' . $currentUser['lastname']), ENT_QUOTES, 'UTF-8') ?>" data-contact-phone="<?= htmlspecialchars($currentUser['contact'] ?? '', ENT_QUOTES, 'UTF-8') ?>" class="customer-page" data-base-url="<?= htmlspecialchars(app_base_url(), ENT_QUOTES, 'UTF-8') ?>" data-studio-customer-id="<?= htmlspecialchars('customer-' . $currentUser['user_id'], ENT_QUOTES, 'UTF-8') ?>" data-studio-csrf="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
     <a class="skip-link" href="#main-content">Skip to content</a>
     <?php require __DIR__ . '/../customer/components/navigation.php'; ?>
     <?= $content ?>

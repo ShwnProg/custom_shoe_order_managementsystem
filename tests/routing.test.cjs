@@ -21,6 +21,7 @@ test(
       try {
         browser = await chromium.launch({ channel: "msedge", headless: true });
         const context = await browser.newContext({ javaScriptEnabled: false });
+        await context.route('**/*', r => r.request().url().startsWith(server.url) ? r.continue() : r.abort());
         const page = await context.newPage();
         const query = 'Studio & Navy / ?#= + "';
         await page.goto(
@@ -50,7 +51,7 @@ test(
           page
             .locator(".product-card__cart button:not([disabled])")
             .first()
-            .click(),
+            .press("Enter"),
         ]);
         url = new URL(page.url());
         assert.deepEqual(url.searchParams.getAll("page"), ["product"]);
@@ -59,21 +60,23 @@ test(
 
         // The normal JS filters must also retain the route and survive a reload.
         const live = await browser.newPage();
+        await live.route('**/*', r => r.request().url().startsWith(server.url) ? r.continue() : r.abort());
         const errors = [];
         live.on("pageerror", (error) => errors.push(error.message));
         await live.goto(server.url + "/index.php?page=shop");
-        await live.locator('[name="q"]').fill("Studio");
+        const highTopName = await live.locator('.product-card[data-category="high-top"] .product-card__name').first().innerText();
+        await live.locator('[name="q"]').fill(highTopName);
         await live.locator('[data-category-filter="high-top"]').click();
         url = new URL(live.url());
         assert.equal(url.searchParams.get("page"), "shop");
         assert.equal(url.searchParams.get("category"), "high-top");
-        assert.equal(url.searchParams.get("q"), "Studio");
+        assert.equal(url.searchParams.get("q"), highTopName);
         await live.reload();
         assert.equal(
           await live.locator(".product-card:not([hidden])").count(),
           1,
         );
-        assert.equal(await live.locator('[name="q"]').inputValue(), "Studio");
+        assert.equal(await live.locator('[name="q"]').inputValue(), highTopName);
         assert.deepEqual(errors, []);
 
         for (const query of [
@@ -114,7 +117,7 @@ test(
         }
         const landing = await fetch(server.url + "/");
         assert.equal(landing.status, 200);
-        assert.match(await landing.text(), /Your vision/);
+        assert.match(await landing.text(), /VELTRA: Custom Shoe Order Management System/);
       } finally {
         await browser?.close();
         await server.close();

@@ -37,6 +37,9 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <?php render_request_status($status); ?>
     </div>
     <?php if ($adminArea): ?><p class="request-text"><strong><?= request_escape(trim($order['firstname'] . ' ' . $order['lastname'])) ?></strong><br><?= request_escape($order['email']) ?></p><?php endif; ?>
+    <?php if (!empty($shoe['request_details'])): $requestContact=$shoe['request_details']; ?>
+        <p><strong>Contact & fulfillment</strong><br><?= request_escape($requestContact['contact_name'].' · '.$requestContact['contact_phone']) ?><br><?= request_escape(ucfirst($requestContact['fulfillment']).' '.$requestContact['delivery_address']) ?></p>
+    <?php endif; ?>
     <?php if ($studio): ?>
         <p><strong><?= request_escape($shoe['name']) ?></strong><br><?= request_escape($shoe['template_name']) ?> &middot; EU <?= (int) $shoe['eu_size'] ?> &middot; Qty <?= (int) $shoe['quantity'] ?></p>
         <details>
@@ -73,6 +76,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <p class="request-text"><?= request_escape($order['notes']) ?></p>
     <?php endif; ?>
     <?php if (!$adminArea && $status === 'changes_requested'): ?>
+        <?php $revisionFeedback = $events[0]['message'] ?? ''; if ($revisionFeedback !== ''): ?><div class="request-notice" data-revision-feedback><strong>Changes requested</strong><p><?= request_escape($revisionFeedback) ?></p></div><?php endif; ?>
         <?php if ($studio && AdminOperations::enabled($conn)): ?>
             <p><a class="request-primary" href="<?= request_escape(app_url('views/customer/customize.php?template='.$shoe['template_slug'].'&mode=new&revisionRequest='.$id)) ?>">Edit requested revision in 3D</a></p>
             <p>The original submission is kept. Your revision will be reviewed before a new quote is accepted.</p>
@@ -92,18 +96,18 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
 <section class="request-panel">
     <h2>Quote</h2>
     <dl class="request-pricing">
-        <div><dt>Customization</dt><dd><?= request_money((int) $quote['customization_centavos']) ?></dd></div>
+        <div><dt><?= $studio ? 'Shoe and customization ('.(int)$shoe['quantity'].' pairs)' : 'Customization' ?></dt><dd><?= request_money((int) $quote['customization_centavos']) ?></dd></div>
         <?php if ($catalog): ?><div><dt>VELTRA shoe</dt><dd><?= request_money((int) $quote['shoe_centavos']) ?></dd></div><?php endif; ?>
         <div><dt>Delivery</dt><dd><?= request_money((int) $quote['delivery_centavos']) ?></dd></div>
         <div><dt>Total</dt><dd><?= request_money((int) $quote['customization_centavos'] + (int) $quote['shoe_centavos'] + (int) $quote['delivery_centavos']) ?></dd></div>
     </dl>
     <?php if ($quote['message'] !== ''): ?><p class="request-text"><?= request_escape($quote['message']) ?></p><?php endif; ?>
     <?php if (!$adminArea && $status === 'quoted'): ?>
-        <div class="request-actions"><?php $buttonForm('decline', 'Decline Quote'); $buttonForm('accept', 'Accept Quote', true); ?></div>
+        <div class="request-actions"><?php $buttonForm('accept', 'Accept Quote', true); $buttonForm('decline', 'Decline Quote'); ?></div>
     <?php endif; ?>
     <?php if ($adminArea || in_array($status, ['accepted', 'in_production', 'quality_check', 'shipped', 'ready_for_pickup', 'completed'], true)): ?>
         <h3><?= $order['payment_verified'] ? 'Payment verified' : 'Payment instructions' ?></h3>
-        <?php if (!$order['payment_verified'] || $adminArea): ?><p class="request-text"><?= request_escape($quote['payment_instructions']) ?></p><?php endif; ?>
+        <?php if($adminArea): ?><p class="request-text"><?= request_escape($quote['payment_instructions']) ?></p><?php elseif(!$order['payment_verified']): ?><p>Complete your card payment in Payments below.</p><?php endif; ?>
         <?php if ($own): ?><h3>Shipping or drop-off instructions</h3><p class="request-text"><?= request_escape($quote['shoe_instructions']) ?></p><?php endif; ?>
     <?php endif; ?>
 </section>
@@ -111,7 +115,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
 <?php if ($adminArea): require __DIR__ . '/request-admin-actions.php'; endif; ?>
     <?php require __DIR__ . '/order-operations.php'; ?>
 <?php if($adminArea): ?><details class="admin-record-history"><summary>Request history</summary><?php endif; ?>
-<section class="request-panel request-history">
+<details class="request-panel request-history"><summary>Request history</summary>
     <h2>Request history</h2>
     <ol class="request-list">
         <?php foreach ($events as $event): ?>
@@ -120,7 +124,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
             </li>
         <?php endforeach; ?>
     </ol>
-</section>
+</details>
 <?php if($adminArea): ?></details><?php endif; ?>
 </div>
 </div>

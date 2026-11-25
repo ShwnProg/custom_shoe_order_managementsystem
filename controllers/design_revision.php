@@ -20,7 +20,7 @@ try{
     if($r['shoe_source']!=='studio'||$r['status']!=='changes_requested'||(int)$r['version']!==($in['version']??null))throw new DomainException('This request changed. Reopen the current revision from My Orders.');
     $old=json_decode($r['shoe_snapshot'],true);$config=$in['config']??[];
     if(($config['templateId']??null)!==$old['configuration']['templateId']||($config['quantity']??null)!==$old['quantity'])throw new DomainException('Keep the submitted template and quantity for this revision.');
-    $shoe=StudioCatalog::snapshot($config,(int)$old['quantity']);$preview=$in['preview']??'';
+    $shoe=StudioCatalog::snapshot($config,(int)$old['quantity']); if(isset($old['request_details']))$shoe['request_details']=$old['request_details'];$preview=$in['preview']??'';
     if(!is_string($preview)||strlen($preview)>1350000||!preg_match('~^data:image/(png|jpeg|webp);base64,(.+)$~sD',$preview,$m))throw new DomainException('A rendered revision preview is required.');
     $bytes=base64_decode($m[2],true);$info=$bytes?@getimagesizefromstring($bytes):false;
     if(!$info||$info['mime']!=='image/'.$m[1]||$info[0]>2000||$info[1]>2000)throw new DomainException('Invalid revision preview.');

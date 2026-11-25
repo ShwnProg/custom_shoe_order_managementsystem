@@ -760,6 +760,10 @@
     min-height: 0;
     padding-block: 28px;
 }
+.template-page > .studio-page {
+    min-height: 0;
+    padding-top: 32px;
+}
 .studio-page button {
     scroll-margin-block: 100px 84px;
 }

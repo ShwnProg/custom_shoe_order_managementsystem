@@ -66,7 +66,10 @@ document.addEventListener("keydown", event => {
     if (sidebarToggle.getAttribute("aria-expanded") === "true") {
         if (event.key === "Escape") setSidebar(false);
         if (event.key === "Tab") {
-            const links = [...sidebar.querySelectorAll("button, a")].filter(n => !n.disabled && n.getClientRects().length);
+            const closedGroups = [...sidebar.querySelectorAll('details:not([open])')];
+            const links = [...sidebar.querySelectorAll("button, a, summary, [tabindex]")].filter(n =>
+                !n.disabled && n.tabIndex >= 0 && n.getClientRects().length &&
+                !closedGroups.some(group => group.contains(n) && group.querySelector(':scope > summary') !== n));
             const first = links[0];
             const last = links[links.length - 1];
             if (event.shiftKey && document.activeElement === first) {
@@ -104,6 +107,9 @@ const confirmations = {
     shipped: "Mark this order as shipped?",
     ready_for_pickup: "Mark this order as ready for pickup?",
     complete: "Mark this order as completed?",
+    staff_permissions: "Apply this access level to the account entered? Removing admin access prevents that account from opening the admin panel. Keep at least one full administrator.",
+    qc_pass: "Confirm that the recorded checks passed quality control?",
+    qc_fail: "Record this quality check as failed? Include findings so staff can complete the rework.",
 };
 let pending = null;
 let confirmed = false;
@@ -114,6 +120,8 @@ document.addEventListener("submit", event => {
     if (!message || confirmed) return;
     event.preventDefault();
     pending = { form: event.target, button };
+    dialog.querySelector('h2').textContent = button.textContent.trim();
+    dialog.querySelector('[data-confirm-apply]').textContent = button.textContent.trim();
     dialog.querySelector("p").textContent = message;
     dialog.showModal();
 });
@@ -130,4 +138,114 @@ dialog.addEventListener("close", () => {
     pending = null;
 });
 document.querySelectorAll("[data-admin-confirm]").forEach(button => { button.disabled = false; });
+
+// Preserve list position when opening a record and returning to its filtered queue.
+const scrollKey = 'veltra_admin_scroll:' + document.body.dataset.adminId + ':' + location.pathname + location.search;
+document.querySelectorAll('.admin-queue a, .admin-product-list a').forEach(link => {
+    link.addEventListener('click', () => { try { sessionStorage.setItem(scrollKey, String(scrollY)); } catch {} });
+});
+try {
+    const saved = sessionStorage.getItem(scrollKey);
+    if (saved !== null) {
+        requestAnimationFrame(() => window.scrollTo(0, Number(saved) || 0));
+        sessionStorage.removeItem(scrollKey);
+    }
+} catch {}
+
+// Keep wide tables navigable by keyboard without widening the page.
+document.querySelectorAll('.ops-table-wrap').forEach(wrapper => {
+    wrapper.tabIndex = 0;
+    wrapper.setAttribute('role', 'region');
+    wrapper.setAttribute('aria-label', wrapper.querySelector('caption')?.textContent.trim() || 'Records. Scroll horizontally for more columns.');
+});
+
+// Native validation remains authoritative; add persistent feedback next to the field.
+document.querySelectorAll('form[method="post"]').forEach(form => {
+    const required = [...form.querySelectorAll('[required]:not([type="hidden"])')];
+    required.forEach(field => {
+        const label = field.id && [...form.querySelectorAll('label[for]')].find(label => label.htmlFor === field.id);
+        if (label && !/optional|required/i.test(label.textContent)) {
+            // Keep the field's established accessible name stable as a visual hint is added.
+            if (!field.hasAttribute('aria-label') && !field.hasAttribute('aria-labelledby')) field.setAttribute('aria-label', label.textContent.trim());
+            const mark = document.createElement('span');
+            mark.className = 'admin-required-mark';
+            mark.setAttribute('aria-hidden', 'true');
+            mark.textContent = '(required)';
+            label.append(mark);
+        }
+    });
+    form.addEventListener('invalid', event => {
+        const field = event.target;
+        field.closest('details')?.setAttribute('open', '');
+        field.setAttribute('aria-invalid', 'true');
+        if (!field.id) return;
+        const errorId = field.id + '-error';
+        let error = document.getElementById(errorId);
+        if (!error) {
+            error = document.createElement('span'); error.id = errorId; error.className = 'admin-field-error';
+            field.insertAdjacentElement('afterend', error);
+        }
+        error.textContent = field.validationMessage;
+        const descriptions = new Set((field.getAttribute('aria-describedby') || '').split(' ').filter(Boolean));
+        descriptions.add(errorId); field.setAttribute('aria-describedby', [...descriptions].join(' '));
+    }, true);
+    form.addEventListener('input', event => {
+        const field = event.target;
+        if (field.validity?.valid) {
+            field.removeAttribute('aria-invalid');
+            const error = field.id && document.getElementById(field.id + '-error');
+            if (error) error.textContent = '';
+        }
+    });
+});
+document.addEventListener('submit', event => {
+    if (event.defaultPrevented || event.target.method.toLowerCase() !== 'post') return;
+    const form = event.target;
+    if (form.getAttribute('aria-busy') === 'true') { event.preventDefault(); return; }
+    form.setAttribute('aria-busy', 'true');
+    // Keep name/value submitters enabled so PHP receives the intended action.
+    form.querySelectorAll('button[type="submit"], button:not([type])').forEach(button => button.setAttribute('aria-disabled', 'true'));
+    if (event.submitter) event.submitter.textContent = 'Saving…';
+});
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+
+// Inspect proof and reference images without leaving an order.
+const imageDialog = document.querySelector('.admin-image-dialog');
+if (imageDialog) {
+    let imageTrigger;
+    document.querySelectorAll('.request-review-images a:has(img), a:has(img[src*="operation_image.php"]), a[href*="controllers/operation_image.php"]').forEach(link => {
+        link.addEventListener('click', event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            imageTrigger = link;
+            const img = imageDialog.querySelector('img');
+            img.src = link.href; img.alt = link.querySelector('img')?.alt || link.textContent.trim() || 'Order attachment';
+            imageDialog.querySelector('h2').textContent = img.alt;
+            imageDialog.showModal();
+        });
+    });
+    imageDialog.querySelector('button').addEventListener('click', () => imageDialog.close());
+    imageDialog.addEventListener('close', () => { imageDialog.querySelector('img').removeAttribute('src'); imageTrigger?.focus(); });
+}
+
+// Search small, fully loaded catalogs and logs; server queues retain their own filters.
+document.querySelectorAll('[data-admin-local-search]').forEach(input => {
+    const scope = document.getElementById(input.dataset.adminLocalSearch);
+    if (!scope) return;
+    const rows = [...scope.querySelectorAll('[data-search-row]')];
+    const output = document.getElementById(input.getAttribute('aria-describedby'));
+    const empty = document.getElementById(input.dataset.empty);
+    const update = () => {
+        const term = input.value.trim().toLocaleLowerCase();
+        let count = 0;
+        rows.forEach(row => { row.hidden = !row.textContent.toLocaleLowerCase().includes(term); if (!row.hidden) count++; });
+        if (output) output.textContent = count + ' of ' + rows.length + ' records';
+        if (empty) empty.hidden = count > 0;
+    };
+    input.addEventListener('input', update);
+    document.querySelectorAll('[data-search-reset]').forEach(button => {
+        if (button.dataset.searchReset === input.id) button.addEventListener('click', () => { input.value = ''; update(); input.focus(); });
+    });
+    update();
+});
 

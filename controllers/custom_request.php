@@ -52,14 +52,18 @@ try {
         }
         $existing = request_draft($key)['design']['images'] ?? [];
         $design = $requests->validateDesign($_POST, $_FILES, $existing);
+        // Keep validated uploads recoverable if contact validation fails.
+        $_SESSION['custom_request_draft'] = ['key'=>$key, 'design'=>$design, 'expires'=>time()+3600, 'owner'=>$owner];
+        $return = request_form_url(['draft'=>$key]);
+        $details = RequestDetails::validate($_POST, $user);
+        $design['shoe'] = ($design['shoe'] ?? []) + ['request_details'=>$details];
+        $_SESSION['custom_request_draft']['design'] = $design;
         if ($owner === null) {
             $_SESSION['custom_request_draft'] = ['key' => $key, 'design' => $design, 'expires' => time() + 3600, 'owner' => null];
             finish_request(app_url('views/auth/login.php') . '?request_draft=' . $key);
         }
         $submitted = $requests->submit($owner, $key, $design);
-        if ($existing) {
-            unset($_SESSION['custom_request_draft']);
-        }
+        unset($_SESSION['custom_request_draft']);
         finish_request(request_form_url(['submitted' => $submitted]));
     }
 
@@ -83,6 +87,7 @@ try {
         }
         $existing = array_fill_keys($requests->imageKinds($id), null);
         $design = $requests->validateDesign($_POST, $_FILES, $existing);
+        $design['shoe'] = ($design['shoe'] ?? []) + ['request_details'=>RequestDetails::validate($_POST, $user)];
     }
     $requests->change($id, $owner, $admin, $version, $action, $_POST, $design);
     request_flash($action === 'revise' ? 'Your revised design was submitted.' : 'Request updated.');

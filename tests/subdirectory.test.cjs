@@ -96,9 +96,9 @@ test(
         await ready();
         if (configured) {
           await page.getByRole("button", { name: "More", exact: true }).click();
-          await page.getByRole("menuitem", { name: "Save Design", exact: true }).click();
+          await page.getByRole("menuitem", { name: "Save Draft", exact: true }).click();
         } else {
-          await page.getByRole("button", { name: "Save Design", exact: true }).click();
+          await page.getByRole("button", { name: "Save Draft", exact: true }).click();
         }
         await page.locator("#workspace-name").fill("Subdirectory pair");
         await page
@@ -119,30 +119,23 @@ test(
           "true",
         );
         await page
-          .getByRole("button", { name: "Finish Editing", exact: true })
+          .getByRole("button", { name: "Review Design", exact: true })
           .click();
         await page
           .getByRole("button", { name: "Size 38", exact: true })
           .click();
-        await page
-          .getByRole("button", { name: "Add to Cart", exact: true })
-          .click();
-        await page
-          .getByRole("link", { name: "View Cart", exact: true })
-          .click();
-        assert.equal(new URL(page.url()).pathname, prefix + "/index.php");
-        assert.equal(new URL(page.url()).searchParams.get("page"), "cart");
-        await page
-          .getByRole("heading", { name: "Subdirectory pair", exact: true })
-          .waitFor();
-        const snapshot = await page.evaluate(() =>
-          JSON.parse(localStorage.soleform_cart).find(
-            (row) => row.type === "custom_design",
-          ),
-        );
-        assert.equal(snapshot.pricingSnapshot.unitCentavos, 295000);
-        assert.equal(snapshot.quantity, 1);
-        assert(snapshot.image.startsWith("data:image/"));
+        await page.getByLabel('Full contact name').fill('Subdirectory Customer');
+        await page.getByLabel('Contact number', {exact:true}).fill('09123456789');
+        const request = page.waitForRequest(r => r.url().includes('/controllers/studio_request.php'));
+        await page.getByRole('button', {name:'Submit for Review',exact:true}).click();
+        const submission = await request;
+        await page.waitForURL('**/views/auth/login.php');
+        assert.equal(new URL(page.url()).pathname, prefix + '/views/auth/login.php');
+        const snapshot=JSON.parse(submission.postData());
+        assert.equal(snapshot.config.name,'Subdirectory pair');
+        assert.equal(snapshot.config.quantity,1);
+        assert.equal(snapshot.config.size,38);
+        assert(snapshot.preview.startsWith('data:image/'));
         assert(
           !(await page.evaluate(
             () => document.documentElement.scrollWidth > innerWidth,

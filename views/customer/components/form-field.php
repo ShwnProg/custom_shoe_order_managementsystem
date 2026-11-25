@@ -14,6 +14,8 @@ function render_profile_field(array $field): void
             placeholder="<?= htmlspecialchars($field['placeholder'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
             autocomplete="<?= htmlspecialchars($field['autocomplete'] ?? 'off', ENT_QUOTES, 'UTF-8') ?>"
             <?= !empty($field['required']) ? 'required' : '' ?>
+            <?= !empty($field['readonly']) ? 'readonly' : '' ?>
+            maxlength="<?= (int) ($field['maxLength'] ?? 200) ?>"
             disabled>
         <?php if (!empty($field['hint'])): ?><small><?= htmlspecialchars($field['hint'], ENT_QUOTES, 'UTF-8') ?></small><?php endif; ?>
     </label>

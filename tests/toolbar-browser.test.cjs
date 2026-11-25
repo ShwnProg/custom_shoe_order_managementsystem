@@ -37,7 +37,7 @@ test('workspace toolbar: responsive actions, anchored accessible menu and preser
     await page.keyboard.press('ArrowUp');
     assert.equal(await page.locator(':focus').textContent(), 'Reset design');
     await page.keyboard.press('Home');
-    assert.equal(await page.locator(':focus').textContent(), width <= 900 ? 'Save Design' : 'Reset design');
+    assert.equal(await page.locator(':focus').textContent(), width <= 900 ? 'Save Draft' : 'Reset design');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('End');
     assert.equal(await page.locator(':focus').textContent(), 'Reset design');

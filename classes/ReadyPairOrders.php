@@ -13,6 +13,19 @@ final class ReadyPairOrders
         'gcash' => 'GCash',
         'card' => 'Credit or debit card',
     ];
+    public const CHECKOUT_METHODS = ['card'=>'Credit or debit card', 'cod'=>'Cash on Delivery (COD)'];
+
+    public static function checkoutMethods(PDO $db): array
+    {
+        return StripeCardPayments::available($db)?self::CHECKOUT_METHODS:['cod'=>self::CHECKOUT_METHODS['cod']];
+    }
+
+    public static function gcashAvailable(PDO $db): bool
+    {
+        if (!AdminOperations::enabled($db)) return true;
+        $shop=(new AdminSettings(new AdminOperations($db)))->get('shop',[]);
+        return trim((string)($shop['payment_instructions']??''))!=='';
+    }
 
     public static function canCancel(string $status): bool
     {
@@ -69,11 +82,12 @@ final class ReadyPairOrders
         $ops=AdminOperations::enabled($this->db);$fulfillment=null;
         if($ops&&str_starts_with($status,'stage_')){$fulfillment=substr($status,6);if(!in_array($fulfillment,['unconfirmed','confirmed','packing','shipped','pickup','completed','dispatch'],true))throw new InvalidArgumentException('Unsupported fulfillment stage.');$status='';}
         if ($status !== '' && !isset(self::STATUSES[$status])) throw new InvalidArgumentException('Unsupported ready-made status.');
-        if (!in_array($stage,['','fulfillment'],true)) throw new InvalidArgumentException('Unsupported ready-made stage.');
+        if (!in_array($stage,['','fulfillment','preparation'],true)) throw new InvalidArgumentException('Unsupported ready-made stage.');
         $where = '1 = 1'; $params = [];
         if($fulfillment!==null){$where.=" AND o.status<>'cancelled' AND COALESCE((SELECT fulfillment FROM admin_order_work w WHERE w.order_kind='ready' AND w.order_id=o.id),'unconfirmed')=?";$params[]=$fulfillment;}
         if($fulfillment==='dispatch'){$params[count($params)-1]='packing';$where.=" AND o.status IN ('paid','cod_pending')";}
-        if ($stage === 'fulfillment') $where .= " AND o.status IN ('cod_pending','paid')";
+        if (in_array($stage,['fulfillment','preparation'],true)) $where .= " AND o.status IN ('cod_pending','paid')";
+        if ($stage === 'preparation' && $ops) $where .= " AND COALESCE((SELECT fulfillment FROM admin_order_work w WHERE w.order_kind='ready' AND w.order_id=o.id),'unconfirmed') IN ('unconfirmed','confirmed','packing')";
         if ($status !== '') { $where .= ' AND o.status = ?'; $params[] = $status; }
         if ($search !== '') {
             $where .= " AND (LOCATE(?, CONCAT('VP-', LPAD(o.id, GREATEST(5,CHAR_LENGTH(o.id)), '0'))) > 0 OR LOCATE(?, CONCAT_WS(' ',u.firstname,u.lastname)) > 0)";
@@ -151,9 +165,10 @@ final class ReadyPairOrders
                 throw new DomainException('Choose an available fulfillment method.');
             }
             $payment = $input['payment_method'] ?? null;
-            if (!is_string($payment) || !isset(self::PAYMENT_METHODS[$payment])) {
+            if (!is_string($payment) || !isset(self::checkoutMethods($this->db)[$payment])) {
                 throw new DomainException('Choose a valid payment method.');
             }
+            if ($payment==='gcash' && !self::gcashAvailable($this->db)) throw new DomainException('GCash ordering is temporarily unavailable. Please contact VELTRA.');
             if ($payment === 'cod' && $method !== 'delivery') {
                 throw new DomainException('Choose delivery to use Cash on Delivery.');
             }

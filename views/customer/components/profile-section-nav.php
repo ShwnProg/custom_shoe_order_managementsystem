@@ -2,8 +2,6 @@
 $profileNavigation = [
     ['id' => 'personal', 'label' => 'Personal information', 'icon' => 'user'],
     ['id' => 'security', 'label' => 'Password & security', 'icon' => 'shield'],
-    ['id' => 'preferences', 'label' => 'Preferences', 'icon' => 'settings'],
-    ['id' => 'delivery', 'label' => 'Delivery details', 'icon' => 'location'],
 ];
 ?>
 <nav class="profile-section-nav" aria-label="Profile settings sections">

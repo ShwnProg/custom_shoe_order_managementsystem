@@ -1,0 +1,38 @@
+/* Font Awesome Free, shared across the storefront, accounts and admin. */
+.system-icon {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:1.125rem;
+    height:1.125rem;
+    flex:0 0 auto;
+    font-size:1rem;
+    line-height:1;
+    vertical-align:-.125em;
+    text-decoration:none;
+    text-align:center;
+    pointer-events:none;
+}
+body.customer-page .system-icon { display:inline-flex; }
+.system-icon::before { line-height:1; }
+.admin-page .admin-navigation .system-icon { font-size:16px; width:18px; height:18px; }
+.admin-page .admin-order-submenu .system-icon { width:16px; height:16px; font-size:14px; }
+.admin-page .admin-order-submenu a { gap:10px; }
+.admin-page .admin-order-chevron,.admin-page .admin-account-chevron { font-size:11px; }
+.admin-page .admin-summary-links .system-icon,.admin-page .admin-queue-links summary .system-icon { font-size:10px; }
+.admin-page .admin-row-link .system-icon { font-size:11px; }
+.admin-page .admin-search .system-icon { font-size:14px; }
+.admin-page .admin-account-icon .system-icon { font-size:14px; }
+.admin-page .admin-notifications .system-icon { font-size:17px; }
+.admin-page .admin-icon-button .system-icon { font-size:17px; }
+.admin-page .admin-catalog-action-icon { margin-right:0; }
+.admin-page .request-primary:has(.system-icon),.admin-page .request-secondary:has(.system-icon) { gap:8px; }
+.customer-page .icon-button .system-icon { font-size:18px; }
+.customer-page .mobile-nav .system-icon { display:inline-flex; font-size:18px; }
+.customer-page .search-field .system-icon,.customer-page .orders-search .system-icon { font-size:15px; }
+.customer-page .my-orders-thumbnail .system-icon { font-size:21px; }
+.customer-page .profile-section-nav .system-icon { font-size:16px; }
+.customer-page .template-card__save.is-saved .system-icon { font-weight:900; font-family:'Font Awesome 6 Free'; }
+.feature-card__top .system-icon { font-size:24px; }
+.workspace-bar .workspace-back .system-icon { transform:none; font-size:16px; }
+.password-toggle .fa-solid { width:18px; font-size:16px; text-align:center; }

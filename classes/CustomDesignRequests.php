@@ -267,6 +267,20 @@ final class CustomDesignRequests
         }
     }
 
+    private function archiveReference(array $request, int $actor): void
+    {
+        if (!AdminOperations::enabled($this->db)) return;
+        $images = [];
+        foreach ($this->rows('SELECT kind,mime,content FROM custom_request_images WHERE request_id=?', [$request['id']]) as $image) {
+            $images[$image['kind']] = ['mime'=>$image['mime'], 'base64'=>base64_encode($image['content'])];
+        }
+        $last = $this->rows('SELECT MAX(revision) AS last_revision FROM admin_design_revisions WHERE request_id=?', [$request['id']])[0]['last_revision'];
+        $revision = $last === null ? 0 : (int)$last + 1;
+        $snapshot=['type'=>'reference','source'=>$request['shoe_source'],'shoe'=>json_decode($request['shoe_snapshot']??'null',true),'notes'=>$request['notes'],'images'=>$images];
+        $preview=isset($images['reference'])?base64_decode($images['reference']['base64'],true):null;
+        $this->write('INSERT INTO admin_design_revisions(request_id,revision,configuration_snapshot,preview_mime,preview,notes,actor_id) VALUES(?,?,?,?,?,?,?)', [$request['id'],$revision,json_encode($snapshot),$images['reference']['mime']??null,$preview,$request['notes'],$actor]);
+    }
+
     public function change(int $id, int $actor, bool $admin, int $version, string $action, array $input, ?array $design = null): void
     {
         $this->db->beginTransaction();
@@ -298,9 +312,14 @@ final class CustomDesignRequests
                 $status = 'changes_requested';
                 $message = $this->message($input, 'message', true);
             } elseif (!$admin && $status === 'changes_requested' && $action === 'revise' && $design !== null) {
+                if (!empty(json_decode($request['shoe_snapshot']??'null',true)['request_details']) && empty($design['shoe']['request_details'])) {
+                    $design['shoe']=($design['shoe']??[])+['request_details'=>json_decode($request['shoe_snapshot'],true)['request_details']];
+                }
+                if (AdminOperations::enabled($this->db) && !$this->rows('SELECT 1 FROM admin_design_revisions WHERE request_id=? LIMIT 1',[$id])) $this->archiveReference($request,$actor);
                 $this->write('UPDATE custom_design_requests SET shoe_source = ?, variant_id = ?, shoe_snapshot = ?, notes = ? WHERE id = ?',
                     [$design['source'], $design['shoe']['id'] ?? null, json_encode($design['shoe']), $design['notes'], $id]);
                 $this->storeImages($id, $design['images']);
+                $this->archiveReference(['id'=>$id,'shoe_source'=>$design['source'],'shoe_snapshot'=>json_encode($design['shoe']),'notes'=>$design['notes']],$actor);
                 $status = 'under_review';
                 $label = 'Revised design submitted';
             } elseif (!$admin && $status === 'changes_requested' && $action === 'revise_studio' && $request['shoe_source'] === 'studio') {
@@ -317,6 +336,9 @@ final class CustomDesignRequests
                 $custom = $this->money($input, 'customization_cost');
                 $shoe = $this->money(['shoe_price' => $catalogPrice], 'shoe_price');
                 $delivery = $this->money($input, 'delivery_cost');
+                $snapshot = json_decode($request['shoe_snapshot'] ?? 'null', true);
+                if (($snapshot['request_details']['fulfillment'] ?? null) === 'pickup' && $delivery > 0) throw new DomainException('Store pickup must not include a delivery charge.');
+                if ($request['shoe_source'] === 'studio' && isset($snapshot['pricing']['lineCentavos']) && $custom !== (int)$snapshot['pricing']['lineCentavos'] && $message === '') throw new DomainException('Explain why the final quote differs from the design estimate.');
                 if ($custom + $shoe + $delivery === 0) {
                     throw new DomainException('Enter a quote amount greater than zero.');
                 }
@@ -355,6 +377,9 @@ final class CustomDesignRequests
             } elseif ($admin && $status === 'in_production' && $action === 'quality_check') {
                 $status = 'quality_check';
             } elseif ($admin && $status === 'quality_check' && in_array($action, ['shipped', 'ready_for_pickup'], true)) {
+                $snapshot = json_decode($request['shoe_snapshot'] ?? 'null', true);
+                $fulfillment = $snapshot['request_details']['fulfillment'] ?? null;
+                if (($fulfillment === 'pickup' && $action === 'shipped') || ($fulfillment === 'delivery' && $action === 'ready_for_pickup')) throw new DomainException('Use the fulfillment method selected by the customer.');
                 $status = $action;
                 $message = $this->message($input, 'message');
             } elseif ($admin && in_array($status, ['shipped', 'ready_for_pickup'], true) && $action === 'complete') {

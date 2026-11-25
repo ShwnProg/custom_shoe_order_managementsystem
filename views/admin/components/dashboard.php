@@ -15,21 +15,25 @@ if($canWork){
     }
 }
 $viewQueues=static function(array $links,string $label):void{ ?>
-<details class="admin-queue-links"><summary><?= request_escape($label) ?></summary><div><?php foreach($links as $link): ?><a href="<?= request_escape(admin_request_url($link['context'])) ?>"><?= request_escape($link['label']) ?></a><?php endforeach; ?></div></details>
+<details class="admin-queue-links"><summary><?= request_escape($label) ?><?= customer_icon('chevron') ?></summary><div><?php foreach($links as $link): ?><a href="<?= request_escape(admin_request_url($link['context'])) ?>"><?= request_escape($link['label']) ?></a><?php endforeach; ?></div></details>
 <?php };
 ?>
+<?php if($dashboardOps && $dashboardOps->can((int)$currentUser['user_id'],'full')): $setupShop=(new AdminSettings($dashboardOps))->get('shop',[]);if(empty($setupShop['payment_instructions'])||empty($setupShop['contact'])||empty($setupShop['pickup'])): ?>
+<p class="request-notice" role="status">Complete the shop's payment instructions, contact details, and pickup information before accepting real transactions. <a href="<?= request_escape(admin_request_url(['view'=>'settings'])) ?>">Open Settings</a></p>
+<?php endif;endif; ?>
 <?php if($summaries): ?>
 <section class="admin-summary" aria-label="Order summary">
 <?php foreach($summaries as $summary): ?>
     <article data-summary="<?= $summary['key'] ?>">
         <h2><?= request_escape($summary['label']) ?></h2>
         <p><strong><?= $summary['count'] ?></strong> <span><?= $summary['unit'] ?></span></p>
-        <div class="admin-summary-links"><?php foreach($summary['links'] as $link): ?><a href="<?= request_escape(admin_request_url($link['context'])) ?>"><?= request_escape($link['label']) ?><?= isset($link['count'])?' '.$link['count']:'' ?></a><?php endforeach; ?></div>
+        <div class="admin-summary-links"><?php foreach($summary['links'] as $link): ?><a href="<?= request_escape(admin_request_url($link['context'])) ?>"><?= request_escape($link['label']) ?><?= isset($link['count'])?' '.$link['count']:'' ?><?= customer_icon('chevron') ?></a><?php endforeach; ?></div>
     </article>
 <?php endforeach; ?>
 </section>
+<div class="admin-dashboard-columns">
 <section class="admin-dashboard-section" aria-labelledby="attention-title">
-    <header class="admin-section-heading admin-section-heading--split"><h2 id="attention-title">Needs attention</h2><?php $viewQueues($queues,'View all'); ?></header>
+    <header class="admin-section-heading admin-section-heading--split"><h2 id="attention-title">Needs attention</h2><?php $viewQueues($queues,'View queues'); ?></header>
     <?php if(!$attention): ?><p class="admin-caught-up">You’re all caught up.</p><?php else: ?>
     <div class="admin-attention-list">
     <?php foreach($attention as $item): ?>
@@ -42,6 +46,7 @@ $viewQueues=static function(array $links,string $label):void{ ?>
     </div><?php endif; ?>
 </section>
 <?php else: ?>
+<div class="admin-dashboard-columns">
 <p><a class="request-link" href="<?= request_escape(admin_request_url(['view'=>'products'])) ?>">Manage products and stock</a></p>
 <?php endif; ?>
 <?php if(admin_section_allowed($conn,(int)$currentUser['user_id'],'requests')): ?>
@@ -50,7 +55,7 @@ $viewQueues=static function(array $links,string $label):void{ ?>
         ['label'=>'3D Design Orders','context'=>['view'=>'studio']],
         ['label'=>'Ready-Made Orders','context'=>['view'=>'ready']],
         ['label'=>'Customization Requests','context'=>['view'=>'requests']],
-    ],'View all'); ?></header>
+    ],'View queues'); ?></header>
     <?php if(!$recent): ?><p class="admin-caught-up">No orders yet.</p><?php else: ?>
     <div class="ops-table-wrap"><table class="ops-table admin-recent-table" role="table"><caption class="sr-only">Five most recently updated orders across all sources</caption><thead><tr><th id="recent-order" scope="col">Order</th><th id="recent-customer" scope="col">Customer</th><th id="recent-status" scope="col">Status</th><th id="recent-updated" scope="col">Updated</th></tr></thead><tbody>
     <?php foreach($recent as $item): ?>
@@ -58,3 +63,4 @@ $viewQueues=static function(array $links,string $label):void{ ?>
     <?php endforeach; ?></tbody></table></div><?php endif; ?>
 </section>
 <?php endif; ?>
+</div>

@@ -1,9 +1,8 @@
 <?php
 
-require_once __DIR__ . '/../autoload.php';
 require_once __DIR__ . '/../config/security.php';
 require_once __DIR__ . '/../config/google.php';
-require_once __DIR__ . '/../config/admin_requests.php';
+require_once __DIR__ . '/../classes/GoogleTokenVerifier.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_response(false, 'Unable to sign in with Google. Please try again.', [], 405);
@@ -13,7 +12,7 @@ if (strcasecmp((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''), 'XMLHttpReque
     json_response(false, 'Unable to sign in with Google. Please try again.', [], 403);
 }
 
-if (!csrf_is_valid($_POST['csrf_token'] ?? null)) {
+if (!csrf_is_valid(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {
     json_response(false, 'Your sign-in request expired. Please refresh the page and try again.', [], 403);
 }
 
@@ -21,15 +20,10 @@ if (!google_oauth_is_configured()) {
     json_response(false, 'Google sign-in is not available right now.', [], 503);
 }
 
-$code = trim((string) ($_POST['code'] ?? ''));
-$redirectUri = rtrim(trim((string) ($_POST['redirect_uri'] ?? '')), '/');
+$code = is_string($_POST['code'] ?? null) ? trim($_POST['code']) : '';
+$redirectUri = is_string($_POST['redirect_uri'] ?? null) ? trim($_POST['redirect_uri']) : '';
 
 if ($code === '' || strlen($code) > 4096) {
-    json_response(false, 'Unable to sign in with Google. Please try again.', [], 400);
-}
-
-$configuredRedirectUri = google_redirect_uri();
-if ($configuredRedirectUri !== '' && !hash_equals($configuredRedirectUri, $redirectUri)) {
     json_response(false, 'Unable to sign in with Google. Please try again.', [], 400);
 }
 
@@ -39,8 +33,17 @@ if (!is_array($redirectParts)
     || !isset($redirectParts['scheme'], $redirectParts['host'])
     || (!hash_equals('https', strtolower($redirectParts['scheme'])) && !($isLocalhost && hash_equals('http', strtolower($redirectParts['scheme']))))
     || isset($redirectParts['path']) && !in_array($redirectParts['path'], ['', '/'], true)
-    || isset($redirectParts['query']) || isset($redirectParts['fragment'])) {
+    || isset($redirectParts['query']) || isset($redirectParts['fragment'])
+    || isset($redirectParts['user']) || isset($redirectParts['pass'])) {
     json_response(false, 'Unable to sign in with Google. Please try again.', [], 400);
+}
+
+// Google's popup ignores configured redirect URIs and binds the code to the
+// calling page's origin. Check the browser's Origin header as well as CSRF;
+// never substitute a stale deployment/local-development origin here.
+$requestOrigin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+if ($requestOrigin === '' || !hash_equals($requestOrigin, $redirectUri)) {
+    json_response(false, 'Your sign-in request could not be verified. Please refresh the page and try again.', [], 403);
 }
 
 $identityVerified = false;
@@ -69,7 +72,13 @@ try {
     }
     $body = curl_exec($curl);
     $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+    $curlError = curl_errno($curl);
     curl_close($curl);
+
+    if ($body === false || $status === 0) {
+        error_log('Google token exchange connection failed (cURL ' . $curlError . ').');
+        json_response(false, 'Google sign-in is temporarily unavailable. Please try again shortly or sign in with your email.', [], 503);
+    }
 
     $tokenResponse = is_string($body) ? json_decode($body, true) : null;
     if ($status !== 200 || !is_array($tokenResponse) || empty($tokenResponse['id_token'])) {
@@ -77,7 +86,10 @@ try {
             ? preg_replace('/[^a-z0-9_.-]/i', '', $tokenResponse['error'])
             : 'invalid_response';
         error_log('Google token exchange rejected (' . $status . '): ' . $googleError);
-        json_response(false, 'Unable to sign in with Google. Please try again.', [], 401);
+        if (in_array($googleError, ['invalid_client', 'unauthorized_client', 'redirect_uri_mismatch'], true)) {
+            json_response(false, 'Google sign-in needs a configuration update. Please sign in with your email for now.', [], 503);
+        }
+        json_response(false, 'Google could not complete this sign-in. Please select your account and try again.', [], 401);
     }
 
     // The popup code flow returns this token directly from Google's HTTPS token endpoint.
@@ -88,6 +100,12 @@ try {
         json_response(false, 'Unable to sign in with Google. Please try again.', [], 401);
     }
     $identityVerified = true;
+
+    require_once __DIR__ . '/../autoload.php';
+    require_once __DIR__ . '/../config/admin_requests.php';
+    if (!$conn instanceof PDO) {
+        throw new RuntimeException('Google sign-in database connection is unavailable.');
+    }
 
     $email = strtolower((string) $claims['email']);
     $googleId = (string) $claims['sub'];
@@ -142,8 +160,8 @@ try {
         false,
         $identityVerified
             ? 'Something went wrong creating your account.'
-            : 'Unable to sign in with Google. Please try again.',
+            : 'Google sign-in is temporarily unavailable. Please try again shortly or sign in with your email.',
         [],
-        500
+        $identityVerified ? 500 : 503
     );
 }

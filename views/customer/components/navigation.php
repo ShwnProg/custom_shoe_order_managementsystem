@@ -1,6 +1,6 @@
 <?php
 $navigationItems = [
-    ['id' => 'templates', 'label' => 'Customize & Shop', 'icon' => 'grid', 'href' => 'views/customer/collection.php'],
+    ['id' => 'templates', 'label' => 'Customize', 'icon' => 'customize', 'href' => 'views/customer/collection.php'],
     ['id' => 'orders', 'label' => 'My Orders', 'icon' => 'bag', 'href' => 'views/customer/orders.php'],
     ['id' => 'saved', 'label' => 'Saved Designs', 'icon' => 'heart', 'href' => 'views/customer/saved.php'],
     ['id' => 'profile', 'label' => 'Profile', 'icon' => 'user', 'href' => 'views/customer/profile.php'],

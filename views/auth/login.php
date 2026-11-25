@@ -64,8 +64,7 @@ $registerUrl = app_url('views/auth/register.php')
 
                 <button class="google-sign-in" type="button" data-google-sign-in
                     data-client-id="<?= htmlspecialchars($googleClientId, ENT_QUOTES, 'UTF-8') ?>"
-                    data-csrf-token="<?= htmlspecialchars($googleCsrfToken, ENT_QUOTES, 'UTF-8') ?>"
-                    data-redirect-uri="<?= htmlspecialchars(google_redirect_uri(), ENT_QUOTES, 'UTF-8') ?>">
+                    data-csrf-token="<?= htmlspecialchars($googleCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
                     <svg class="google-sign-in__icon" viewBox="0 0 18 18" aria-hidden="true">
                         <path fill="#4285F4"
                             d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 0 1-1.797 2.715v2.259h2.909c1.703-1.568 2.684-3.878 2.684-6.614Z" />

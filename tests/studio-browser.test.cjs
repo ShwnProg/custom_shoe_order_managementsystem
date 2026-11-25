@@ -27,7 +27,7 @@ test(
       page.on("dialog", (d) => d.accept());
       const ready = () =>
         page
-          .getByRole("button", { name: "Finish Editing", exact: true })
+          .getByRole("button", { name: "Review Design", exact: true })
           .waitFor()
           .then(() =>
             page.waitForFunction(
@@ -348,7 +348,7 @@ test(
         );
       await page.emulateMedia({ reducedMotion: "no-preference" });
       await page
-        .getByRole("button", { name: "Save Design", exact: true })
+        .getByRole("button", { name: "Save Draft", exact: true })
         .click();
       await page.locator("#workspace-name").fill("Forest woven pair");
       await page.locator("#workspace-name").press("Tab");
@@ -374,10 +374,10 @@ test(
         /Forest woven pair/,
       );
       await page
-        .getByRole("button", { name: "Finish Editing", exact: true })
+        .getByRole("button", { name: "Review Design", exact: true })
         .click();
       await page
-        .getByRole("button", { name: "Add to Cart", exact: true })
+        .getByRole("button", { name: "Submit for Review", exact: true })
         .click();
       assert.match(
         await page.locator("#review-error").innerText(),
@@ -395,12 +395,12 @@ test(
         path: path.join(dir, "workspace-review.png"),
         fullPage: true,
       });
-      await page
-        .getByRole("button", { name: "Add to Cart", exact: true })
-        .click();
-      await page
-        .getByRole("link", { name: "View Cart", exact: true })
-        .waitFor();
+      // Preserve coverage for older cart snapshots without using the retired custom checkout UI.
+      await page.evaluate(async()=>{
+        const repo=await import('/src/js/studio/repository.js');
+        const state=await repo.loadWorkspace(new URL(location.href).searchParams.get('session'));
+        await repo.addDesignToCart(state.config,document.querySelector('.workspace-review-image').src);
+      });
       const snapshot = await page.evaluate(
         () => JSON.parse(localStorage.soleform_cart)[0],
       );
@@ -409,7 +409,7 @@ test(
       assert.equal(snapshot.pricingSnapshot.lineCentavos, 590000);
       assert.equal(snapshot.selectionSnapshot[0].pattern, "Pinstripe");
       await page
-        .getByRole("button", { name: "Continue editing", exact: true })
+        .getByRole("button", { name: "Back to Edit", exact: true })
         .click();
       await page.getByRole("tab", { name: "Color", exact: true }).click();
       await page.locator('[data-option-id="1201102"]').click();
@@ -490,7 +490,7 @@ test(
         .waitFor();
       assert.equal(
         await page
-          .getByRole("button", { name: "Finish Editing", exact: true })
+          .getByRole("button", { name: "Review Design", exact: true })
           .isDisabled(),
         true,
       );
@@ -519,7 +519,7 @@ test(
         1,
       );
       await page
-        .getByRole("button", { name: "Save Design", exact: true })
+        .getByRole("button", { name: "Save Draft", exact: true })
         .click();
       await page
         .locator("dialog[open]")
@@ -560,7 +560,7 @@ test(
       );
       assert.equal(
         await page
-          .getByRole("button", { name: "Finish Editing", exact: true })
+          .getByRole("button", { name: "Review Design", exact: true })
           .isDisabled(),
         true,
       );
@@ -606,7 +606,7 @@ test(
         .waitFor();
       assert.equal(
         await page
-          .getByRole("button", { name: "Finish Editing", exact: true })
+          .getByRole("button", { name: "Review Design", exact: true })
           .isDisabled(),
         true,
       );

@@ -1,21 +1,28 @@
 <?php if (!$editing): ?>
     <div class="admin-section-heading admin-section-heading--split">
+        <div><h2>Product catalog</h2><p>Manage shop listings, prices, and stock by size.</p></div>
         <a class="request-primary" href="<?= request_escape($catalogUrl . '&product=new') ?>"><?= customer_icon('plus', 'admin-catalog-action-icon') ?>Add Product</a>
     </div>
     <?php if (!$products): ?>
         <div class="admin-empty"><h2>No products yet</h2><p>Add a product to start building the shop catalog.</p></div>
     <?php else: ?>
-        <ul class="admin-product-list">
+        <div class="admin-toolbar">
+            <div class="admin-field"><label for="product-search">Search products</label><input id="product-search" type="search" placeholder="Product, category or visibility" data-admin-local-search="product-records" data-empty="product-empty" aria-describedby="product-count"></div>
+            <button class="request-secondary" type="button" data-search-reset="product-search">Reset search</button>
+        </div>
+        <p class="admin-results-bar" id="product-count" role="status"><?= count($products) ?> records</p>
+        <ul class="admin-product-list" id="product-records">
             <?php foreach ($products as $item): ?>
-                <li class="admin-product-row">
+                <li class="admin-product-row" data-search-row>
                     <img src="<?= request_escape(app_url(Catalog::coverPath($item))) ?>" alt="" width="72" height="54">
                     <div><strong><?= request_escape($item['name']) ?></strong><small><?= request_escape($item['category']) ?></small></div>
                     <div class="admin-number"><?= request_money((int) round((float) $item['base_price'] * 100)) ?><small><?= (int) $item['total_stock'] ?> in stock</small></div>
                     <span class="request-status" data-status="<?= $item['is_active'] ? 'completed' : 'declined' ?>"><?= $item['is_active'] ? 'Published' : 'Hidden' ?></span>
-                    <a class="admin-row-link" href="<?= request_escape($catalogUrl . '&product=' . $item['id']) ?>" aria-label="Edit <?= request_escape($item['name']) ?>">Edit <?= customer_icon('chevron') ?></a>
+                    <a class="admin-row-link" href="<?= request_escape($catalogUrl . '&product=' . $item['id']) ?>" aria-label="Edit <?= request_escape($item['name']) ?>"><?= customer_icon('edit') ?>Edit</a>
                 </li>
             <?php endforeach; ?>
         </ul>
+        <div class="admin-empty" id="product-empty" hidden><h2>No matching products</h2><p>Try another name, category or visibility, or reset the search.</p></div>
     <?php endif; ?>
 <?php else:
     $formValue = static function (string $field, string $default = '') use ($productFormError): string {
@@ -80,7 +87,7 @@
                 </div>
             </section>
         <?php endif; ?>
-        <button class="request-primary" type="submit"><?= $isNew ? 'Create Product' : 'Save Product' ?></button>
+        <div class="admin-form-actions"><button class="request-primary" type="submit"><?= $isNew ? 'Create Product' : 'Save Product' ?></button><a class="request-secondary" href="<?= request_escape($catalogUrl) ?>">Cancel</a></div>
     </form>
 <?php endif; ?>
 

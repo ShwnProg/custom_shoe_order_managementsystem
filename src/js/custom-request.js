@@ -193,13 +193,16 @@ if (wizard) {
             if (!validStep(number)) return;
         }
         showStep(3, false);
+        const contactFields=[...wizard.querySelectorAll('[name="contact_name"], [name="contact_phone"], [name="fulfillment"], [name="delivery_address"]')];
+        wizard.elements.delivery_address.required=wizard.elements.fulfillment.value==='delivery';
+        for(const field of contactFields) if(!field.checkValidity()) {field.reportValidity();return;}
         const data = new FormData(wizard);
         busy = true;
         submit.disabled = back.disabled = true;
         submit.textContent = "Submitting…";
         try {
             const response = await fetch(wizard.getAttribute("action"), {
-                method: "POST", body: data, headers: { Accept: "application/json" }
+                method: "POST", body: data, headers: { Accept: "application/json" }, signal: AbortSignal.timeout(30000)
             });
             if (!response.headers.get("content-type")?.includes("application/json")) {
                 setError(response.status === 413

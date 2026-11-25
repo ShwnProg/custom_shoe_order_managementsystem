@@ -1,0 +1,25 @@
+.flow-order-filters { display:flex; flex-wrap:wrap; align-items:end; gap:16px; margin-bottom:24px; }
+.flow-order-filters label { display:grid; gap:6px; font-size:13px; font-weight:600; flex:1 1 160px; }
+.flow-order-filters :is(input,select) { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--line,#dedede); border-radius:0; background:#fff; color:#191919; font:inherit; }
+.flow-orders { list-style:none; margin:0; padding:0; }
+.flow-order { display:grid; grid-template-columns:1.1fr 1.2fr 1fr; align-items:center; gap:24px; padding:24px 0; border-top:1px solid var(--line,#dedede); }
+.flow-order h2 { font-size:19px; margin:6px 0; }
+.flow-order p { margin:6px 0 12px; font-size:14px; }
+.flow-order, .flow-next { overflow-wrap:anywhere; }
+.flow-order-type { font-size:11px; letter-spacing:.07em; text-transform:uppercase; color:#62625e; }
+.flow-order small { color:#62625e; }
+.flow-order-identity { display:flex; align-items:center; gap:16px; min-width:0; }
+.flow-order-preview { flex:0 0 88px; width:88px; height:66px; object-fit:contain; background:#f1efe9; }
+.shop-page.customize-home .shop-layout { grid-template-columns:minmax(0,1fr); gap:32px; }
+.shop-page.customize-home .shop-options__grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.shop-page.customize-home .shop-options__header { margin-bottom:20px; }
+.shop-page.customize-home .option-card { height:100%; min-height:100px; }
+.admin-nav-group > summary { cursor:pointer; color:#62625e; font-size:12px; font-weight:600; padding:10px 12px; }
+.flow-next { padding:20px; margin-bottom:24px; background:#f1efe9; border-left:3px solid #191919; }
+.flow-next h2 { margin:0 0 6px; font-size:20px; }
+.flow-next p { margin:0; }
+.workspace-request-fields { display:grid; gap:8px; margin:20px 0; }
+.workspace-request-fields label { margin-top:8px; }
+.workspace-request-fields :is(input,select) { width:100%; padding:12px; min-height:44px; border:1px solid #dedede; background:#fff; color:#191919; font:inherit; border-radius:0; }
+@media(max-width:760px) { .flow-order { grid-template-columns:1fr; gap:14px; } .flow-order-filters { gap:12px; } .flow-order-filters label { flex-basis:100%; } }
+@media(max-width:600px) { .shop-page.customize-home .shop-options__grid { grid-template-columns:1fr; } }

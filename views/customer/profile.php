@@ -3,6 +3,7 @@ require_once __DIR__ . '/../../autoload.php';
 require_once __DIR__ . '/../../config/auth_guard.php';
 require_once __DIR__ . '/components/icon.php';
 require_once __DIR__ . '/components/form-field.php';
+require_once __DIR__ . '/../../config/custom_requests.php';
 require_once __DIR__ . '/components/page-header.php';
 $currentUser = require_authenticated_user($conn);
 $profileData = [
@@ -12,30 +13,26 @@ $profileData = [
     'initials' => strtoupper(substr($currentUser['firstname'], 0, 1) . substr($currentUser['lastname'], 0, 1)),
     'email' => $currentUser['email'],
     'phone' => $currentUser['contact'] ?: '',
-    'preferences' => [
-        'orderUpdates' => true,
-        'designReminders' => true,
-        'newReleases' => false,
-        'marketingEmails' => false,
-    ],
-    'delivery' => [
-        'addressLine' => '',
-        'city' => '',
-        'province' => '',
-        'postalCode' => '',
-    ],
+
 ];
+$profileInput = $_SESSION['profile_input'] ?? []; unset($_SESSION['profile_input']);
+foreach (['firstName','lastName','phone'] as $field) if (is_string($profileInput[$field] ?? null)) $profileData[$field] = $profileInput[$field];
+$flash = request_take_flash();
+$passwordQuery = $conn->prepare('SELECT password FROM users WHERE user_id=?'); $passwordQuery->execute([$currentUser['user_id']]);
+$hasLocalPassword = is_string($storedPassword = $passwordQuery->fetchColumn()) && $storedPassword !== '';
 $activePage = 'profile';
 $title = 'Profile Settings';
+$additionalStyles = ['src/css/custom-request.css'];
 ob_start();
 ?>
 <main id="main-content" class="inner-page profile-page">
     <?php render_customer_page_header(
         'VELTRA / PROFILE',
         'Profile',
-        'Manage your personal details, account security, and delivery information.'
+        'Manage your personal details and account password.'
     ); ?>
     <section class="profile-content">
+        <?php if ($flash): ?><p class="customer-container request-notice" role="<?= $flash['error'] ? 'alert' : 'status' ?>"><?= request_escape($flash['message']) ?></p><?php endif; ?>
         <div class="customer-container profile-shell">
             <aside class="profile-rail">
                 <?php require __DIR__ . '/components/profile-summary-card.php'; ?>
@@ -44,8 +41,8 @@ ob_start();
             <div class="profile-sections">
                 <?php require __DIR__ . '/components/personal-info-section.php'; ?>
                 <?php require __DIR__ . '/components/security-section.php'; ?>
-                <?php require __DIR__ . '/components/preferences-section.php'; ?>
-                <?php require __DIR__ . '/components/delivery-details-section.php'; ?>
+
+
             </div>
         </div>
     </section>

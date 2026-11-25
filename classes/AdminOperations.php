@@ -77,6 +77,7 @@ final class AdminOperations
         $this->db->beginTransaction();
         try{
             $order=$this->order($kind,$id,$admin?null:$actor,true);$work=$this->work($kind,$order,true);
+            if(in_array($action,['payment_entry','payment_verify','cancel','reject'],true))StripePayments::guardManual($this->db,$kind,$id);
             if($admin&&!$this->query("SELECT 1 FROM users WHERE user_id=? AND role='admin'",[$actor])->fetchColumn())throw new DomainException('Administrator access required.');
             if($action==='payment_entry'&&preg_match('/^[a-f0-9]{32}$/D',(string)($in['submission_key']??''))&&$this->query('SELECT 1 FROM admin_payments WHERE submission_key=?',[$in['submission_key']])->fetchColumn()){$this->db->commit();return;}
             if((string)$work['version']!==($in['work_version']??null))throw new DomainException('This order changed. Reload before continuing.');
@@ -140,6 +141,7 @@ final class AdminOperations
     }
     private function entry(string $kind,array $order,int $actor,bool $admin,array $in,?array $proof): void
     {
+        if (!$admin) throw new DomainException('Pay by card from your order details. Cash on Delivery is available for delivery orders.');
         if(!in_array($in['entry_kind']??'payment',['payment','refund'],true))throw new DomainException('Choose an available entry type.');
         $refund=($in['entry_kind']??'payment')==='refund';if($admin)$this->require($actor,'payments');elseif($refund)throw new DomainException('Only staff can record a refund request.');
         if($refund&&!in_array($order['status'],['cancelled','completed'],true)&&$this->work($kind,$order)['fulfillment']!=='completed')throw new DomainException('Refunds require a cancelled or completed order and a recorded reason.');
@@ -149,10 +151,14 @@ final class AdminOperations
         if($amount<1||($refund&&$amount>$t['received']-$t['refunded']-$t['refund_pending']))throw new DomainException('Enter a valid amount within the refundable balance.');
         if(!$refund&&$amount>(int)$order['due_centavos']-$t['received'])throw new DomainException('This payment exceeds the outstanding balance.');
         $method=self::text($in,'method',40,true);if(!in_array($method,['cash','cod','gcash','card','bank'],true))throw new DomainException('Choose an available payment method.');
+        if (!$admin && $method !== 'gcash') throw new DomainException('Customer payment submissions use GCash. Contact the shop about other methods.');
+        if (!$admin && !ReadyPairOrders::gcashAvailable($this->db)) throw new DomainException('GCash instructions are unavailable. Contact VELTRA before transferring money.');
+        if (!$admin && $this->query("SELECT 1 FROM admin_payments WHERE order_kind=? AND order_id=? AND entry_kind='payment' AND status='pending'",[$kind,$order['id']])->fetchColumn()) throw new DomainException('Your payment is already awaiting verification.');
         $ref=self::text($in,'reference',120,!$refund&&!in_array($method,['cash','cod'],true));
         $date=$refund?null:self::text($in,'payment_date',10,true);if(!$refund&&(!self::validDate($date)||$date>date('Y-m-d')))throw new DomainException('Choose a valid payment date, not a future date.');
         $key=$in['submission_key']??'';if(!is_string($key)||!preg_match('/^[a-f0-9]{32}$/D',$key))throw new DomainException('Reopen the payment form.');
         if(!$admin&&!$proof)throw new DomainException('Attach an image of your payment proof.');
+        if(!$admin && $this->work($kind,$order)['legacy_verified']) throw new DomainException('This payment was already verified. Contact VELTRA for its receipt details.');
         $hash=$ref!==''?hash('sha256',($refund?'refund':'payment').':'.$method.':'.mb_strtolower(preg_replace('/\s+/u','',$ref))):null;
         try{$this->query('INSERT INTO admin_payments(order_kind,order_id,entry_kind,amount_centavos,method,reference,reference_key,payment_date,submitted_by,reason,proof_mime,proof,submission_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',[$kind,$order['id'],$refund?'refund':'payment',$amount,$method,$ref,$hash,$date,$actor,self::text($in,'reason',1500,$refund),$proof['mime']??null,$proof['content']??null,$key]);}
         catch(PDOException $e){if($e->getCode()==='23000')throw new DomainException('That payment reference was already submitted.');throw $e;}

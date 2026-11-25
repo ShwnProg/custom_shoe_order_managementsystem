@@ -1,0 +1,75 @@
+(() => {
+    let stripeScript;
+    function loadStripe() {
+        if (window.Stripe) return Promise.resolve();
+        if (!stripeScript) stripeScript = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://js.stripe.com/v3/'; script.async = true;
+            const timer = setTimeout(() => reject(new Error('Unable to load secure card fields. Check your connection and reload.')), 15000);
+            script.onload = () => { clearTimeout(timer); resolve(); };
+            script.onerror = () => { clearTimeout(timer); reject(new Error('Unable to load secure card fields. Check your connection and reload.')); };
+            document.head.append(script);
+        });
+        return stripeScript;
+    }
+    window.VeltraCardFields = class {
+        constructor(form, amount) { this.form = form; this.amount = amount; this.error = form.querySelector('[data-card-error]'); }
+        message(text) { this.error.textContent = text || ''; this.error.hidden = !text; }
+        async mount() {
+            if (this.elements) return;
+            if (this.mounting) return this.mounting;
+            this.mounting = (async () => {
+                if (!this.form.dataset.stripeKey) throw new Error('Card payments are temporarily unavailable.');
+                await loadStripe();
+                this.stripe = window.Stripe(this.form.dataset.stripeKey);
+                this.elements = this.stripe.elements({ mode: 'payment', amount: this.amount, currency: 'php', paymentMethodTypes: ['card'],
+                    appearance: { theme: 'stripe', variables: { colorPrimary: '#191919', colorText: '#191919', colorBackground: '#ffffff', borderRadius: '0px', fontFamily: 'Arial, sans-serif', spacingUnit: '4px' } } });
+                this.element = this.elements.create('payment', { layout: 'tabs', wallets: { applePay: 'never', googlePay: 'never' } });
+                this.element.on?.('loaderror', () => this.message('Secure card fields could not be loaded. Check your connection and reload.'));
+                this.element.mount(this.form.querySelector('[data-card-element]'));
+            })();
+            try { await this.mounting; } catch (error) { this.element?.destroy?.(); this.element = null; this.mounting = null; this.elements = null; this.message(error.message); throw error; }
+        }
+        update(amount) { this.amount = amount; if (this.elements) this.elements.update({ amount }); }
+        async pay(data, endpoint) {
+            if (this.busy) return;
+            this.busy = true; this.message('');
+            const button = this.form.querySelector('[type="submit"]'); const label = button.textContent;
+            button.disabled = true; button.textContent = 'Processing payment...';
+            let locked = false;
+            try {
+                await this.mount();
+                const validation = await this.elements.submit();
+                if (validation.error) throw new Error(validation.error.message);
+                this.form.querySelectorAll('[name]').forEach(input => { input.inert = true; });
+                const response = await fetch(endpoint, { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json' } });
+                const result = await response.json();
+                locked = Boolean(result.order_url);
+                this.orderUrl = result.order_url;
+                if (!response.ok || result.error) throw new Error(result.error || 'Payment could not be prepared. Please retry.');
+                this.form.querySelectorAll('[name]').forEach(input => { input.inert = true; });
+                const confirmation = await this.stripe.confirmPayment({ elements: this.elements, clientSecret: result.client_secret,
+                    confirmParams: { return_url: result.return_url }, redirect: 'if_required' });
+                if (confirmation.error) throw new Error(confirmation.error.message);
+                window.location.assign(result.return_url);
+            } catch (error) {
+                this.message(error.message || 'Payment could not be completed. Please retry.');
+                if (this.orderUrl && new URL(this.orderUrl, location.href).origin === location.origin) {
+                    const link = document.createElement('a'); link.href = this.orderUrl; link.textContent = 'Open your order';
+                    this.error.append(document.createTextNode(' '), link);
+                }
+            }
+            finally { if (!locked) this.form.querySelectorAll('[name]').forEach(input => { input.inert = false; }); button.disabled = false; button.textContent = label; this.busy = false; }
+        }
+    };
+    document.querySelectorAll('[data-order-card-form]').forEach(form => {
+        const fields = new window.VeltraCardFields(form, Number(form.dataset.amount));
+        const opener = form.querySelector('[data-open-card]');
+        opener.addEventListener('click', async () => {
+            form.querySelector('[data-card-fields]').hidden = false; opener.hidden = true;
+            form.querySelector('[type="submit"]').hidden = false;
+            try { await fields.mount(); } catch { opener.hidden = false; }
+        });
+        form.addEventListener('submit', event => { event.preventDefault(); fields.pay(new FormData(form), form.action); });
+    });
+})();

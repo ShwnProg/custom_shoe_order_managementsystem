@@ -6,25 +6,27 @@ require_once __DIR__ . '/ready_orders.php';
 function admin_request_sections(): array
 {
     return [
-        'dashboard' => ['Dashboard', 'grid'],
-        'requests' => ['Customization Requests', 'bag'],
-        'studio' => ['3D Design Orders', 'bag'],
-        'ready' => ['Ready-Made Orders', 'bag'],
-        'payments' => ['Payment Verification', 'shield'],
-        'production' => ['Production', 'settings'],
-        'fulfillment' => ['Fulfillment', 'location'],
-        'products' => ['Products', 'grid'],
-        'templates' => ['Templates & Options', 'settings'],
-        'reports' => ['Reports', 'grid'],
-        'notifications' => ['Notifications', 'bag'],
-        'audit' => ['Activity Log', 'shield'],
+        'dashboard' => ['Dashboard', 'dashboard'],
+        'orders' => ['Orders', 'orders'],
+        'requests' => ['Customization Requests', 'request'],
+        'studio' => ['3D Design Orders', 'studio'],
+        'ready' => ['Ready-Made Orders', 'ready'],
+        'payments' => ['Payments', 'payments'],
+        'production' => ['Production & Fulfillment', 'production'],
+        'fulfillment' => ['Fulfillment', 'fulfillment'],
+        'products' => ['Products', 'products'],
+        'templates' => ['Templates & Options', 'templates'],
+        'reports' => ['Reports', 'reports'],
+        'notifications' => ['Notifications', 'bell'],
+        'audit' => ['Activity Log', 'audit'],
         'settings' => ['Settings', 'settings'],
-        'staff' => ['Staff Permissions', 'user'],
+        'staff' => ['Staff Permissions', 'staff'],
     ];
 }
 
 function admin_request_filters(string $view): array
 {
+    if ($view === 'payments') return [''=>['All payment orders','1=1'],'awaiting'=>['Awaiting payment','1=1'],'verified'=>['Paid orders','1=1'],'cod'=>['Cash on delivery','1=1'],'entries'=>['Entries needing review','1=1']];
     if ($view === 'ready') {
         $filters = ['' => ['All ready-made orders', '1 = 1']];
         foreach (ReadyPairOrders::STATUSES as $status => $label) $filters[$status] = [$label, $status];
@@ -33,7 +35,6 @@ function admin_request_filters(string $view): array
         return $filters;
     }
     $filters = CustomDesignRequests::ADMIN_FILTERS[$view === 'studio' ? 'requests' : $view] ?? [];
-    if($view==='payments'&&($GLOBALS['conn']??null) instanceof PDO&&AdminOperations::enabled($GLOBALS['conn']))$filters['entries']=['Submitted entries','1=1'];
     if($view==='fulfillment')$filters['dispatch']=['Ready to dispatch',AdminDashboard::dispatchCondition($GLOBALS['conn'])];
     if ($view === 'production' && ($GLOBALS['conn']??null) instanceof PDO && AdminOperations::enabled($GLOBALS['conn'])) $filters['overdue']=['Overdue jobs',"r.status IN ('accepted','in_production','quality_check') AND EXISTS(SELECT 1 FROM admin_order_work w WHERE w.order_kind='request' AND w.order_id=r.id AND w.due_date<CURRENT_DATE())"];
     if ($view === 'studio') $filters[''][0] = 'All 3D design orders';
@@ -50,7 +51,7 @@ function admin_request_context(array $input): array
     $view = $input['view'] ?? '';
     $view = is_string($view) && isset(admin_request_sections()[$view]) ? $view : 'requests';
     $context = $view === 'requests' ? [] : ['view' => $view];
-    if (in_array($view,['dashboard','products','templates','reports','notifications','audit','settings','staff'],true)) {
+    if (in_array($view,['dashboard','orders','products','templates','reports','notifications','audit','settings','staff'],true)) {
         return $context;
     }
 
@@ -91,6 +92,9 @@ function admin_section_allowed(PDO $db,int $actor,string $view): bool
 
 function request_login_destination(PDO $conn, int $user, mixed $draftKey): string
 {
+    $studio = $_SESSION['studio_submission'] ?? null;
+    if (isset($_SESSION['studio_login_return']) && is_array($studio) && $studio['expires'] >= time()
+        && ($studio['owner'] === null || $studio['owner'] === $user)) return app_url('views/customer/submit-design.php');
     $pending = $_SESSION['admin_login_return'] ?? null;
     $checkout = $_SESSION['ready_checkout_return'] ?? null;
     $cart = $_SESSION['cart_login_return'] ?? false;

@@ -31,6 +31,11 @@ final class GoogleTokenVerifier
         }
 
         $certificates = $this->getCertificates();
+        // Google rotates signing keys. A fresh token may use a key introduced
+        // after this server cached the certificate set.
+        if (!isset($certificates[$keyId])) {
+            $certificates = $this->getCertificates(true);
+        }
         if (!isset($certificates[$keyId])
             || openssl_verify($parts[0] . '.' . $parts[1], $signature, $certificates[$keyId], OPENSSL_ALGO_SHA256) !== 1) {
             return null;
@@ -66,10 +71,10 @@ final class GoogleTokenVerifier
         return $claims;
     }
 
-    private function getCertificates(): array
+    private function getCertificates(bool $refresh = false): array
     {
         $cacheFile = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'soleform-google-certs.json';
-        if (is_file($cacheFile) && filemtime($cacheFile) !== false && filemtime($cacheFile) > time() - 3600) {
+        if (!$refresh && is_readable($cacheFile) && filemtime($cacheFile) !== false && filemtime($cacheFile) > time() - 3600) {
             $cached = json_decode((string) file_get_contents($cacheFile), true);
             if (is_array($cached)) {
                 return $cached;
@@ -89,11 +94,12 @@ final class GoogleTokenVerifier
         }
         $body = curl_exec($curl);
         $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        $curlError = curl_errno($curl);
         curl_close($curl);
 
         $certificates = is_string($body) && $status === 200 ? json_decode($body, true) : null;
         if (!is_array($certificates) || $certificates === []) {
-            throw new RuntimeException('Google signing certificates are unavailable.');
+            throw new RuntimeException('Google signing certificates are unavailable (HTTP ' . $status . ', cURL ' . $curlError . ').');
         }
 
         @file_put_contents($cacheFile, json_encode($certificates), LOCK_EX);

@@ -19,7 +19,7 @@
 }
 
 .ready-back:hover { text-decoration: underline; }
-.ready-back svg { width: 16px; height: 16px; transform: rotate(180deg); }
+.ready-back :is(svg, .system-icon) { width: 16px; height: 16px; transform: rotate(180deg); }
 
 .ready-checkout-grid {
     display: grid;
@@ -50,6 +50,10 @@
 .ready-payment-methods small { display: block; }
 .ready-payment-methods label:has(input:checked) { background: var(--soft); border-color: var(--ink); }
 .ready-payment-methods label:has(input:disabled) { color: var(--muted); cursor: default; }
+.ready-card-fields { margin-top: 18px; min-width: 0; }
+.ready-card-fields h3 { margin: 0 0 12px; font-size: 1rem; }
+[data-card-fields][hidden], [data-card-error][hidden] { display: none !important; }
+[data-card-element] { min-width: 0; }
 .ready-checkout :is(a, button, textarea, input, select):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 @media (max-width: 760px) {

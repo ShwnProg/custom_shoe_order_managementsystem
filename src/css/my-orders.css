@@ -66,8 +66,8 @@
     font-size: .875rem;
 }
 
-.my-orders-new svg,
-.my-orders-back svg {
+.my-orders-new :is(svg, .system-icon),
+.my-orders-back :is(svg, .system-icon) {
     width: 16px;
     height: 16px;
 }
@@ -128,7 +128,7 @@
     object-fit: contain;
 }
 
-.my-orders-thumbnail svg {
+.my-orders-thumbnail :is(svg, .system-icon) {
     width: 23px;
     height: 23px;
 }
@@ -230,7 +230,7 @@
     text-decoration: underline;
 }
 
-.my-orders-back svg {
+.my-orders-back :is(svg, .system-icon) {
     transform: rotate(180deg);
 }
 

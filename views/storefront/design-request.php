@@ -27,6 +27,7 @@ $catalog = [];
 $request = null;
 $existing = [];
 $shoe = $draft['design']['shoe'] ?? null;
+$requestContact = $draft['design']['shoe']['request_details'] ?? [];
 $source = $draft['design']['source'] ?? 'catalog';
 $notes = $draft['design']['notes'] ?? '';
 $product = is_string($_GET['product'] ?? null) ? $_GET['product'] : '';
@@ -49,6 +50,7 @@ try {
             $shoe = json_decode($request['shoe_snapshot'] ?? 'null', true);
             $source = $request['shoe_source'];
             $notes = $request['notes'];
+            $requestContact = $shoe['request_details'] ?? [];
             $existing = $requests->imageKinds($revision);
             $events = $requests->history($revision);
         }
@@ -114,7 +116,7 @@ ob_start();
             </section>
         <?php else: ?>
             <?php if ($revision): ?><p class="request-notice"><strong>Changes for <?= request_number($revision) ?></strong><br><?= request_escape($events[0]['message'] ?? '') ?></p><?php endif; ?>
-            <form class="request-panel request-wizard" data-request-wizard data-start="<?= $draft && $owner !== null ? '3' : '1' ?>" action="<?= request_escape(app_url('controllers/custom_request.php')) ?>" method="post" enctype="multipart/form-data">
+            <form class="request-panel request-wizard" novalidate data-request-wizard data-start="<?= $draft && $owner !== null ? '3' : '1' ?>" action="<?= request_escape(app_url('controllers/custom_request.php')) ?>" method="post" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
                 <input type="hidden" name="action" value="<?= $revision ? 'revise' : 'submit' ?>">
                 <input type="hidden" name="submission_key" value="<?= request_escape($draft ? $draftKey : bin2hex(random_bytes(16))) ?>">
@@ -174,6 +176,7 @@ ob_start();
                 <div data-step="3">
                     <h2 tabindex="-1">Review your request</h2>
                     <section class="request-review" data-review></section>
+                    <?php require __DIR__ . '/../customer/components/request-contact-fields.php'; ?>
                     <p>VELTRA will review your design and send a quote before you pay.</p>
                     <?php if ($owner === null): ?><p>You’ll sign in before sending your request.</p><?php endif; ?>
                 </div>

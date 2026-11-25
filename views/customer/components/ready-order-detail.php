@@ -1,12 +1,13 @@
 <?php
 $status = $readyOrder['status'];
+if(empty($adminArea)&&AdminOperations::enabled($conn)){require __DIR__.'/customer-ready-order.php';return;}
 ?>
 <?php if (empty($adminArea)): ?><p class="my-orders-back"><a class="request-link" href="<?= request_escape(request_order_url()) ?>"><?= customer_icon('arrow') ?>Back to My Orders</a></p><?php endif; ?>
 <div class="request-details-layout">
     <section class="request-panel request-details-overview">
         <div class="request-summary">
             <h2><?= request_escape(ready_order_number((int) $readyOrder['id'])) ?></h2>
-            <span class="request-status" data-status="<?= ReadyPairOrders::canCancel($status) ? 'quoted' : ($status === 'paid' ? 'completed' : 'declined') ?>"><?= request_escape(ReadyPairOrders::STATUSES[$status]) ?></span>
+            <span class="request-status" data-status="<?= ReadyPairOrders::canCancel($status) ? 'quoted' : ($status === 'paid' ? 'completed' : 'declined') ?>"><?= request_escape($customerStage['label'] ?? ReadyPairOrders::STATUSES[$status]) ?></span>
         </div>
         <?php if (!empty($adminArea)): ?><p><strong><?= request_escape(trim($readyOrder['firstname'].' '.$readyOrder['lastname'])) ?></strong><br><?= request_escape($readyOrder['email']) ?></p><?php endif; ?>
         <?php foreach ($readyItems as $item): $pair = json_decode($item['product_snapshot'], true, flags: JSON_THROW_ON_ERROR); ?>
@@ -31,7 +32,7 @@ $status = $readyOrder['status'];
             <div><dt>Delivery</dt><dd><?= request_money((int) $readyOrder['delivery_centavos']) ?></dd></div>
             <div><dt>Total</dt><dd><?= request_money((int) $readyOrder['total_centavos']) ?></dd></div>
         </dl>
-        <?php if ($status === 'awaiting_payment'): ?><p>Online payment is currently unavailable. You have not been charged.</p><?php endif; ?>
+        <?php if ($status === 'awaiting_payment'): ?><p>Complete your card payment in Payments below.</p><?php endif; ?>
         <?php if ($status === 'cod_pending'): ?><p>Pay in cash when your order is delivered.</p><?php endif; ?>
     </section>
 </div>

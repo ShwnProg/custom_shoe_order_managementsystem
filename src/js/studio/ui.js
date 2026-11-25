@@ -202,7 +202,8 @@ async function renderTemplates() {
       ? "Three silhouettes. Your colors. Your details."
       : "Choose a silhouette. Make it yours."),
   );
-  root.append(intro);
+  // Customer pages render the shared branded header on the server.
+  if (!host.querySelector(".customer-page-header")) root.append(intro);
   await renderDraftRecovery();
   const grid = el("div", undefined, "studio-grid template-selection");
   grid.id = "template-list";
@@ -302,7 +303,7 @@ async function renderSaved() {
     const body = el("div", undefined, "studio-card-body"),
       h = el("h2", d.config.name);
     body.append(
-      el("p", "SAVED DESIGN", "studio-eyebrow"),
+      el("p", d.savedToAccount ? "SAVED TO ACCOUNT" : "SAVED ON THIS DEVICE", "studio-eyebrow"),
       h,
       el("p", template.name + " · Size " + (d.config.size ?? "not selected")),
       el("p", "Saved " + new Date(d.updatedAt).toLocaleDateString("en-PH")),
@@ -336,6 +337,11 @@ async function renderSaved() {
         "studio-primary",
       ),
     );
+    body.append(button('Delete design', async () => {
+      if (!window.confirm('Delete this saved design? Submitted requests are kept.')) return;
+      await repo.deleteDesign(d.id);
+      await renderSaved();
+    }));
     card.append(a, body);
     grid.append(card);
   }
@@ -438,7 +444,7 @@ async function renderCart() {
   }
 }
 if (!php) {
-  document.querySelector(".account-chip")?.addEventListener("click", () => {
+  document.querySelector("button.account-chip")?.addEventListener("click", () => {
     location.href = new URL("views/customer/profile.php", siteRoot).href;
   });
   document
@@ -446,7 +452,7 @@ if (!php) {
     ?.addEventListener("click", () => {
       let n = document.getElementById("studio-notification");
       if (!n) {
-        n = el("p", "No new notifications.");
+        n = el("p", "Sign in to view your order updates.");
         n.id = "studio-notification";
         n.setAttribute("role", "status");
         n.className = "studio-header-notification";

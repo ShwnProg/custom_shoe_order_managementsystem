@@ -29,12 +29,11 @@ test('admin UI hierarchy, grouped navigation, header notifications, permissions 
   await admin.setViewportSize({width:390,height:844});await checkPage('dashboard');await admin.screenshot({path:directory+'/dashboard-mobile.png'});await admin.getByRole('button',{name:'Open navigation',exact:true}).click();await admin.screenshot({path:directory+'/navigation-mobile.png'});await admin.keyboard.press('Escape');
   await checkPage('requests','&request=2');await admin.screenshot({path:directory+'/detail-mobile.png'});
   if(stage==='after'){
-   await admin.setViewportSize({width:1366,height:900});await checkPage('studio','&request=1');assert.equal(await admin.locator('.admin-order-toggle').getAttribute('aria-expanded'),'true');assert.equal(await admin.locator('#admin-order-submenu [aria-current="page"]').innerText(),'3D Design Orders');
-   assert.deepEqual(await admin.locator('.admin-nav-group-label').allTextContents(),['Overview','Order operations','Catalog','Administration']);
+   await admin.setViewportSize({width:1366,height:900});await checkPage('studio','&request=1');assert.equal(await admin.locator('.admin-navigation [aria-current="page"]').innerText(),'Orders');
+   assert.deepEqual(await admin.locator('.admin-nav-group-label').allTextContents(),['Overview','Order operations','Catalog','Reports']);
    assert.equal(await admin.locator('.admin-navigation a').filter({hasText:'Notifications'}).count(),0);
    assert.equal(await admin.getByRole('link',{name:/Notifications.*unread/}).count(),1);
-   await admin.locator('.admin-order-toggle').focus();await admin.keyboard.press('Enter');assert.equal(await admin.locator('#admin-order-submenu').isVisible(),false);await admin.keyboard.press('Tab');assert.equal(await admin.evaluate(()=>document.activeElement.textContent.trim()),'Payment Verification');
-   await admin.reload();assert.equal(await admin.locator('.admin-order-toggle').getAttribute('aria-expanded'),'true');
+   await admin.getByRole('link',{name:'Orders',exact:true}).focus();await Promise.all([admin.waitForURL('**/customization-requests.php?view=orders'),admin.keyboard.press('Enter')]);assert(new URL(admin.url()).searchParams.get('view')==='orders');
    await admin.getByRole('link',{name:/Notifications.*unread/}).click();await admin.getByRole('button',{name:'Mark as read',exact:true}).first().click();await admin.waitForLoadState('load');
    await checkPage('ready');await admin.getByLabel('Search orders',{exact:true}).fill('not-found-unique');await admin.getByRole('button',{name:'Apply',exact:true}).click();await admin.getByRole('heading',{name:'No matching ready-made orders',exact:true}).waitFor();await admin.getByRole('link',{name:'Clear filters',exact:true}).click();
    for(const width of [768,390]){await admin.setViewportSize({width,height:844});await checkPage('reports');await admin.getByRole('button',{name:'Open navigation',exact:true}).click();assert.equal(await admin.locator('.admin-workspace').evaluate(n=>n.inert),true);await admin.keyboard.press('Escape');assert.equal(await admin.getByRole('button',{name:'Open navigation',exact:true}).evaluate(n=>n===document.activeElement),true);}
@@ -43,6 +42,35 @@ test('admin UI hierarchy, grouped navigation, header notifications, permissions 
    php("require 'autoload.php';$conn->exec('USE '.getenv('OPS_UI_DB'));$conn->exec(\"UPDATE users SET firstname='Alexandria-Margaret',lastname='De la Cruz-Santiago' WHERE email='customer@example.test'\");$conn->exec(\"UPDATE products SET name='Urban High-Top Sneaker with Canvas Panels and Contrasting Neutral Details'\");");
    for(const width of [1366,390,320]){await admin.setViewportSize({width,height:900});await checkPage('requests');await checkPage('products');if(width===390)await admin.screenshot({path:directory+'/long-values-mobile.png'});}
    await admin.setViewportSize({width:1366,height:900});
+   await checkPage('products');
+   await admin.getByLabel('Search products',{exact:true}).fill('no-such-product-ux');
+   assert.equal(await admin.locator('#product-records [data-search-row]:visible').count(),0);
+   assert.equal(await admin.locator('#product-empty').isVisible(),true);
+   await admin.getByRole('button',{name:'Reset search',exact:true}).click();
+   assert((await admin.locator('#product-records [data-search-row]:visible').count())>0);
+   await checkPage('audit');
+   await admin.getByLabel('Search activity',{exact:true}).fill('no-such-event-ux');
+   assert.equal(await admin.locator('#audit-empty').isVisible(),true);
+   await admin.getByRole('button',{name:'Reset search',exact:true}).click();
+   await admin.screenshot({path:directory+'/audit-desktop.png'});
+   await checkPage('staff');
+   await admin.getByRole('button',{name:'Save staff permissions',exact:true}).click();
+   assert.equal(await admin.locator('#staff-email').getAttribute('aria-invalid'),'true');
+   assert((await admin.locator('#staff-email-error').innerText()).length>0);
+   await admin.getByLabel('Existing account email',{exact:true}).fill('admin@example.test');
+   await admin.getByRole('button',{name:'Save staff permissions',exact:true}).click();
+   assert.equal(await admin.locator('.admin-confirm').isVisible(),true);
+   await admin.keyboard.press('Escape');
+   assert.equal(await admin.getByRole('button',{name:'Save staff permissions',exact:true}).evaluate(n=>n===document.activeElement),true);
+   await admin.screenshot({path:directory+'/staff-desktop.png'});
+   await checkPage('requests','&request=2');
+   assert((await admin.locator('.admin-back .system-icon').boundingBox()).width<=20,'Back icon must stay compact');
+   const imageLink=admin.locator('.request-review-images a').first();
+   await imageLink.click();
+   assert.equal(await admin.locator('.admin-image-dialog').isVisible(),true);
+   await admin.waitForFunction(()=>{const image=document.querySelector('.admin-image-dialog img');return image.complete&&image.naturalWidth>0;});
+   await admin.keyboard.press('Escape');
+   assert.equal(await imageLink.evaluate(n=>n===document.activeElement),true);
    php("require 'autoload.php';$conn->exec('USE '.getenv('OPS_UI_DB'));$conn->exec(\"INSERT INTO admin_staff_permissions(user_id,role_key) SELECT user_id,'inventory' FROM users WHERE email='admin@example.test'\");");await checkPage('dashboard');assert.deepEqual((await admin.locator('.admin-navigation a').allTextContents()).map(s=>s.trim()),['Dashboard','Products']);assert.equal((await admin.request.get(url('payments'))).status(),403);
   }
   assert.deepEqual(errors,[]);

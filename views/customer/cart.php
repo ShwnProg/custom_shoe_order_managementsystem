@@ -43,7 +43,7 @@ ob_start();
                     <input type="hidden" name="cart_payload">
                     <button class="button button--dark" type="submit" data-cart-checkout>Continue to checkout <?= customer_icon('arrow') ?></button>
                 </form>
-                <p>VELTRA reviews custom designs before sending a quote.</p>
+                <p>Checkout is for ready-made pairs. For an older custom design in this cart, choose Continue customization to submit it for review.</p>
                 <a class="text-link" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>">Continue shopping <?= customer_icon('arrow') ?></a>
             </aside>
         </div>

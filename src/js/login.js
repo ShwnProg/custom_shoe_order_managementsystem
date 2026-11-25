@@ -7,7 +7,7 @@ let googleCodeClient = null;
 if (loginForm) {
     loginForm.addEventListener("submit", async function (event) {
         event.preventDefault();
-        if (loginBusy) {
+        if (loginBusy || googleBusy) {
             return;
         }
 
@@ -33,8 +33,8 @@ if (loginForm) {
 
         const result = await sendLoginRequest(formData);
         password.value = "";
-        button.disabled = false;
-        loginBusy = false;
+        button.disabled = result.success;
+        loginBusy = result.success;
         hideAuthLoading();
         showLoginResult(result);
     });
@@ -70,7 +70,7 @@ window.initializeGoogleSignIn();
 
 if (googleButton) {
     googleButton.addEventListener("click", function () {
-        if (googleBusy) {
+        if (googleBusy || loginBusy) {
             return;
         }
 
@@ -110,12 +110,13 @@ async function handleGoogleAuthorization(response) {
     const formData = new FormData();
     formData.set("code", response.code);
     formData.set("csrf_token", googleButton.dataset.csrfToken);
-    formData.set("redirect_uri", googleButton.dataset.redirectUri || window.location.origin);
+    // Popup codes are bound to the page's actual origin, including its port.
+    formData.set("redirect_uri", window.location.origin);
     const draft = loginForm?.elements.namedItem("request_draft");
     if (draft) formData.set("request_draft", draft.value);
 
     const result = await sendGoogleLoginRequest(formData);
-    resetGoogleButton();
+    if (!result.success) resetGoogleButton();
     hideAuthLoading();
     showLoginResult(result);
 }
@@ -126,7 +127,8 @@ async function sendGoogleLoginRequest(formData) {
             method: "POST",
             body: formData,
             credentials: "same-origin",
-            headers: { "X-Requested-With": "XMLHttpRequest" }
+            headers: { "X-Requested-With": "XMLHttpRequest" },
+            signal: AbortSignal.timeout(30000)
         });
         const result = await response.json();
         if (!result || typeof result.success !== "boolean" || typeof result.message !== "string") {
@@ -134,7 +136,7 @@ async function sendGoogleLoginRequest(formData) {
         }
         return result;
     } catch (error) {
-        return { success: false, message: "Unable to sign in with Google. Please try again." };
+        return { success: false, message: "The sign-in connection was interrupted. Please try again." };
     }
 }
 
@@ -197,6 +199,10 @@ function showLoginResult(result) {
 }
 
 function showLoginError(title, message) {
+    if (!window.Swal) {
+        window.alert(`${title}: ${message}`);
+        return;
+    }
     Swal.fire({
         toast: true,
         icon: "error",

@@ -99,13 +99,9 @@ export async function mountWorkspace(
   logo.append(logoImage);
   const back = el("a", "Back", "workspace-back");
   back.href = url("templates");
-  // Reuse the customer icon library's arrow path and stroke treatment.
-  const backIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  backIcon.setAttribute("viewBox", "0 0 24 24");
-  backIcon.setAttribute("aria-hidden", "true");
-  const arrow = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  arrow.setAttribute("d", "M5 12h14M13 6l6 6-6 6");
-  backIcon.append(arrow);
+  const backIcon = document.createElement('i');
+  backIcon.className = 'system-icon fa-solid fa-arrow-left';
+  backIcon.setAttribute('aria-hidden', 'true');
   back.prepend(backIcon);
   navigation.append(logo, back);
   const meta = el("div", undefined, "workspace-meta"),
@@ -144,11 +140,11 @@ export async function mountWorkspace(
     b.addEventListener("click", () => run(fn));
     return b;
   }
-  const save = button("Save Design", () => openSave()),
-    finish = button("Finish Editing", () => openReview(), "studio-primary");
-  save.setAttribute("aria-label", "Save Design");
+  const save = button("Save Draft", () => openSave()),
+    finish = button("Review Design", () => openReview(), "studio-primary");
+  save.setAttribute("aria-label", "Save Draft");
   save.replaceChildren(
-    el("span", "Save Design", "workspace-save-full"),
+    el("span", "Save Draft", "workspace-save-full"),
     el("span", "Save", "workspace-save-short"),
   );
   actions.append(save, finish);
@@ -303,7 +299,7 @@ export async function mountWorkspace(
   moreTrigger.setAttribute("aria-haspopup", "menu");
   moreTrigger.setAttribute("aria-expanded", "false");
   moreTrigger.setAttribute("aria-controls", menuPanel.id);
-  const menuSave = button("Save Design", () => openSave(), "workspace-menu-save");
+  const menuSave = button("Save Draft", () => openSave(), "workspace-menu-save");
   const menuPrice = button("Price details", () => {
     priceDialogContent.replaceChildren(...Array.from(priceDetails.childNodes, n => n.cloneNode(true)));
     priceDialog.showModal();
@@ -474,6 +470,9 @@ export async function mountWorkspace(
       savedId,
       config,
       baseline,
+      requestDetails: session.requestDetails || {},
+      submissionKey: session.submissionKey,
+      legacyCartKey: session.legacyCartKey,
       ...(session.revisionRequestId ? {revisionRequestId:session.revisionRequestId,revisionVersion:session.revisionVersion,revisionSubmissionKey:session.revisionSubmissionKey,revisionNotes:session.revisionNotes||''} : {}),
       updatedAt: new Date().toISOString(),
     });
@@ -1068,13 +1067,13 @@ export async function mountWorkspace(
       : null;
     const reviewHeader = el("div", undefined, "workspace-review-header");
     reviewHeader.append(
-      button("Back to Editing", () => {
+      button("Back to Edit", () => {
         review.hidden = true;
         editor.hidden = false;
         renderPriceAndStatus();
         window.scrollTo(0, 0);
       }),
-      el("h1", "Your design, considered."),
+      el("h1", "Review your design"),
     );
     const image = el("img");
     image.src = viewer.capture();
@@ -1139,13 +1138,35 @@ export async function mountWorkspace(
     bill.append(
       el("p", "Base pair " + peso(p.baseCentavos)),
       ...p.upgrades.map((x) => el("p", x.label + " +" + peso(x.centavos))),
-      el("strong", "Total " + peso(p.lineCentavos)),
+      el("strong", "Design estimate " + peso(p.lineCentavos)),
       el("small", peso(p.unitCentavos) + " per pair \u00d7 " + config.quantity),
     );
     const revisionNotes = el('textarea');revisionNotes.id='revision-notes';revisionNotes.maxLength=1500;revisionNotes.value=session.revisionNotes||'';
     revisionNotes.addEventListener('input',()=>{session.revisionNotes=revisionNotes.value;run(persist);});
+    const contactFields = el('div', undefined, 'workspace-request-fields');
+    session.requestDetails ||= {};
+    const details = session.requestDetails;
+    function requestField(labelText, name, initial = '', type = 'text') {
+      const label = el('label', labelText), field = el('input');
+      field.id = 'request-' + name; field.name = name; field.type = type;
+      field.value = details[name] ?? initial; field.maxLength = name === 'notes' ? 1500 : name === 'delivery_address' ? 400 : name === 'contact_name' ? 120 : 32;
+      label.htmlFor = field.id;
+      field.autocomplete = name === 'contact_name' ? 'name' : name === 'contact_phone' ? 'tel' : name === 'delivery_address' ? 'street-address' : 'off';
+      field.addEventListener('input', () => { details[name] = field.value; run(persist); });
+      contactFields.append(label,field); return field;
+    }
+    requestField('Full contact name', 'contact_name', document.body.dataset.contactName || '');
+    requestField('Contact number', 'contact_phone', document.body.dataset.contactPhone || '', 'tel');
+    const methodLabel = el('label', 'Pickup or delivery'), method = el('select');
+    method.id='request-fulfillment';methodLabel.htmlFor=method.id;
+    for(const [value,text] of [['pickup','Store pickup'],['delivery','Delivery — fee confirmed in quote']]) { const option=el('option',text);option.value=value;method.append(option); }
+    method.value=details.fulfillment || 'pickup';
+    method.addEventListener('change',()=>{details.fulfillment=method.value;run(persist);});
+    contactFields.append(methodLabel,method);
+    requestField('Delivery address (required for delivery)', 'delivery_address');
+    requestField('Design notes (optional)', 'notes');
     const add = button(
-      session.revisionRequestId ? "Submit revised design" : "Add to Cart",
+      session.revisionRequestId ? "Submit revised design" : "Submit for Review",
       async () => {
         add.disabled = true;
         try {
@@ -1157,29 +1178,22 @@ export async function mountWorkspace(
             const response=await fetch(new URL('../../../controllers/design_revision.php',import.meta.url),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({request:session.revisionRequestId,version:session.revisionVersion,submission_key:session.revisionSubmissionKey,csrf_token:document.body.dataset.studioCsrf,config,preview:viewer.capture(),notes:revisionNotes.value})});
             const result=await response.json();if(!response.ok)throw Error(result.error);await repo.discardWorkspace(session.sessionId);navigateAway(new URL(result.redirect,siteRoot).href);return;
           }
-          await repo.addDesignToCart(config, viewer.capture());
-          await badges();
-          const confirmation = el("div", undefined, "workspace-cart-confirm");
-          confirmation.setAttribute("role", "status");
-          const cartLink = el("a", "View Cart", "studio-primary");
-          cartLink.href = url("cart");
-          // The cart already holds a complete snapshot. Keep the working draft
-          // for later, and allow this explicit next step without a leave prompt.
-          cartLink.addEventListener("click", event => {
-            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            event.preventDefault();
-            navigateAway(cartLink.href);
+          session.submissionKey ||= crypto.randomUUID().replaceAll('-', '');
+          for(const field of contactFields.querySelectorAll('input')) details[field.name]=field.value;
+          details.fulfillment=method.value;
+          await persist();
+          const response=await fetch(new URL('../../../controllers/studio_request.php',import.meta.url), {
+            method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({...details,config,preview:viewer.capture(),submission_key:session.submissionKey,csrf_token:document.body.dataset.studioCsrf || document.body.dataset.requestCsrf}),
+            signal:AbortSignal.timeout(30000)
           });
-          confirmation.append(
-            el("p", "Your custom pair was added to the cart."),
-            cartLink,
-            button("Continue editing", () => {
-              review.hidden = true;
-              editor.hidden = false;
-              renderPriceAndStatus();
-            }),
-          );
-          add.replaceWith(confirmation);
+          const result=await response.json();
+          if(!response.ok || !result.success)throw Error(result.message || 'Your request could not be submitted.');
+          if(document.body.dataset.studioCsrf) {
+            if(session.legacyCartKey) await repo.removeCartItem(session.legacyCartKey);
+            await repo.discardWorkspace(session.sessionId);
+          }
+          navigateAway(new URL(result.redirect,siteRoot).href);
         } catch (e) {
           reviewError.textContent = e.message;
           add.disabled = false;
@@ -1195,9 +1209,10 @@ export async function mountWorkspace(
       qtyLabel,
       qty,
       bill,
+      ...(session.revisionRequestId ? [] : [contactFields]),
       reviewError,
       add,
-      button("Save Design", () => {
+      button("Save Draft", () => {
         config.name = designName.value.trim();
         openSave();
       }),

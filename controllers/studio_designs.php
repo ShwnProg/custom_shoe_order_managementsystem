@@ -34,6 +34,12 @@ try {
     $raw = file_get_contents('php://input', false, null, 0, 2_000_001);
     if (strlen($raw) > 2_000_000) throw new DomainException('This design preview is too large. Try saving it again.');
     $input = json_decode($raw, true);
+    if (($input['action'] ?? '') === 'delete') {
+        $deleteId = $input['id'] ?? null;
+        if (!is_string($deleteId) || !preg_match('/^[a-f0-9-]{36}$/D', $deleteId)) throw new DomainException('Choose a saved design.');
+        $delete = $conn->prepare('DELETE FROM studio_saved_designs WHERE id=? AND user_id=?'); $delete->execute([$deleteId, $owner]);
+        $respond(200, ['deleted' => true]);
+    }
     $id = $input['id'] ?? null; $config = $input['config'] ?? null; $preview = $input['preview'] ?? null;
     if (!is_string($id) || !preg_match('/^[a-f0-9-]{36}$/D', $id) || !is_array($config)) throw new DomainException('This design could not be saved. Reopen your working draft.');
     if (!is_int($config['quantity'] ?? null)) throw new DomainException('Choose an available quantity.');

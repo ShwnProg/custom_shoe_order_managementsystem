@@ -17,6 +17,7 @@ require_once __DIR__ . '/../../config/paths.php';
     <link rel="apple-touch-icon" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/landing.css'), ENT_QUOTES, 'UTF-8') ?>">
     <script>document.documentElement.classList.add('js-enabled');</script>
+    <?php require __DIR__ . '/../layouts/components/icons.php'; ?>
 </head>
 <body class="landing-page">
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -74,19 +75,19 @@ require_once __DIR__ . '/../../config/paths.php';
                 </div>
                 <div class="feature-grid">
                     <article class="feature-card">
-                        <div class="feature-card__top"><span class="feature-card__number">01 / PERSONALIZE</span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4v24M16 4v24M26 4v24"/><path d="M2 11h8M12 22h8M22 12h8"/></svg></div>
+                        <div class="feature-card__top"><span class="feature-card__number">01 / PERSONALIZE</span><?= customer_icon('customize') ?></div>
                         <h3>Made to match you.</h3>
                         <p>Choose colors, materials, and patterns for each part. See your choices come together on a matching pair in 3D.</p>
                         <div class="feature-card__detail" aria-hidden="true"><span class="feature-swatch feature-swatch--white"></span><span class="feature-swatch feature-swatch--sand"></span><span class="feature-swatch feature-swatch--gray"></span><span class="feature-swatch feature-swatch--black"></span><span>Your palette. Your pair.</span></div>
                     </article>
                     <article class="feature-card">
-                        <div class="feature-card__top"><span class="feature-card__number">02 / SAVE</span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16v24l-8-6-8 6V4Z"/><path d="M12 11h8M12 15h5"/></svg></div>
+                        <div class="feature-card__top"><span class="feature-card__number">02 / SAVE</span><?= customer_icon('bookmark') ?></div>
                         <h3>Good ideas, kept.</h3>
                         <p>Save your designs, compare your ideas, and come back when you’re ready. Your next favorite pair starts with a little inspiration.</p>
                         <p class="feature-card__detail">Design now. Make it yours later.</p>
                     </article>
                     <article class="feature-card">
-                        <div class="feature-card__top"><span class="feature-card__number">03 / FOLLOW</span><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m4 9 12-5 12 5v15l-12 5-12-5V9Z"/><path d="m4 9 12 5 12-5M16 14v15M10 6.5l12 5V17"/></svg></div>
+                        <div class="feature-card__top"><span class="feature-card__number">03 / FOLLOW</span><?= customer_icon('tracking') ?></div>
                         <h3>Your order, in view.</h3>
                         <p>Keep your pair’s details close. View your order summary and production status without losing track of what you chose.</p>
                         <p class="feature-card__detail">Every detail, in one place.</p>

@@ -33,7 +33,7 @@
                 <?php endif; ?>
             </div>
             <time class="admin-queue-date" datetime="<?= request_escape($updated->format(DateTimeInterface::ATOM)) ?>"><span class="sr-only">Last update </span><?= request_escape($updated->format('M j, Y')) ?></time>
-            <a class="admin-row-link" href="<?= request_escape($requestUrl) ?>" aria-label="View <?= $section === 'studio' ? 'order' : 'request' ?> <?= request_escape($requestNumber) ?>"><?= $section === 'studio' ? 'View Order' : 'View Request' ?> <?= customer_icon('chevron') ?></a>
+            <a class="admin-row-link" href="<?= request_escape($requestUrl) ?>" aria-label="View <?= $section === 'studio' ? 'order' : 'request' ?> <?= request_escape($requestNumber) ?>"><?= customer_icon('eye') ?>View</a>
         </li>
         <?php endforeach; ?>
     </ul>

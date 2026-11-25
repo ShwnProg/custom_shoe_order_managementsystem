@@ -7,6 +7,7 @@
     <link rel="icon" href="<?= request_escape(app_url('assets/brand/veltra-symbol.png')) ?>">
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/customer.css')) ?>">
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/custom-request.css')) ?>">
+    <?php require __DIR__ . '/components/icons.php'; ?>
 </head>
 <body class="customer-page">
     <a class="skip-link" href="#main-content">Skip to content</a>

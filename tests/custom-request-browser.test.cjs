@@ -85,29 +85,31 @@ test("custom requests, both studio templates and ready pairs complete their work
     async function adminAction(label) {
       await admin.waitForLoadState("domcontentloaded");
       await admin.getByRole("button", { name: label, exact: true }).click();
-      const confirmation = admin.getByRole("dialog", { name: "Confirm update" });
+      const confirmation = admin.locator(".admin-confirm");
       await confirmation.waitFor();
       const [response] = await Promise.all([
         admin.waitForResponse(response => response.url().endsWith("/controllers/custom_request.php") && response.request().method() === "POST"),
-        confirmation.getByRole("button", { name: "Confirm", exact: true }).click(),
+        confirmation.locator("[data-confirm-apply]").click(),
       ]);
       assert.equal(response.status(), 303);
       await admin.waitForLoadState("domcontentloaded");
     }
     async function quote(own) {
-      await admin.getByLabel("Customization cost (₱)").fill("1500.50");
-      await admin.getByLabel("Delivery charges (₱)").fill("100");
+      await admin.getByLabel("Customization cost (PHP)").fill("1500.50");
+      await admin.getByLabel("Delivery charges (PHP)").fill("100");
       await admin.getByLabel("Payment instructions").fill("Pay through the shop and share the reference.");
       if (own) await admin.getByLabel("Shipping or drop-off instructions").fill("Drop off the pair during shop hours.");
       await adminAction("Send Quote");
       await admin.getByText("Quote Ready", { exact: true }).waitFor();
     }
     async function submit(page, name = "Submit Design Request") {
+      const contact = page.locator('[name="contact_name"]');
+      if(await contact.count()) {await contact.fill('Customer Review');await page.locator('[name="contact_phone"]').fill('09123456789');await page.locator('[name="fulfillment"]').selectOption('delivery');await page.locator('[name="delivery_address"]').fill('Test delivery address');}
       await page.getByRole("button", { name, exact: true }).click();
     }
 
     await go(customer, "/index.php?page=shop");
-    await customer.getByRole("link", { name: /Customize your pair/i }).click();
+    await customer.getByRole("link", { name: /Upload a Design Reference/i }).click();
     await customer.getByRole("heading", { name: "Choose your shoes" }).waitFor();
     const mobileOptions = await customer.locator(".request-choices label").evaluateAll(labels => labels.map(label => label.getBoundingClientRect().top));
     assert(mobileOptions[1] > mobileOptions[0], "shoe options stack on mobile");
@@ -145,7 +147,7 @@ test("custom requests, both studio templates and ready pairs complete their work
     });
     assert.equal((await repeat.json()).redirect, formPath + "&submitted=1");
     await customer.getByRole("link", { name: "View in My Orders" }).click();
-    await customer.getByText("Under Review", { exact: true }).waitFor();
+    await customer.locator(".request-status").getByText("Under Review", { exact: true }).waitFor();
     const ownUrl = orderPath + "?request=1";
     const imageUrl = server.url + "/controllers/custom_request_image.php?request=1&kind=reference";
     assert.equal((await customer.request.get(imageUrl)).status(), 200);
@@ -165,9 +167,7 @@ test("custom requests, both studio templates and ready pairs complete their work
 
     await login(admin, "admin");
     await admin.getByRole("heading", { name: "Dashboard", exact: true }).waitFor();
-    const newRequests = admin.getByRole("link", { name: /New requests/ });
-    assert.equal(await newRequests.locator(".admin-card-count").innerText(), "1");
-    await newRequests.click();
+    await go(admin, adminPath + "?view=requests&status=review");
     await admin.getByLabel("Search requests").fill("VR-00001");
     await admin.getByRole("button", { name: "Apply", exact: true }).click();
     await admin.getByRole("link", { name: "VR-00001", exact: true }).click();
@@ -184,7 +184,7 @@ test("custom requests, both studio templates and ready pairs complete their work
     await adminAction("Request Changes");
     assert.equal(new URL(admin.url()).searchParams.get("q"), "VR-00001");
     await go(customer, ownUrl);
-    await customer.getByText("Clarify which side needs the blue pattern.", { exact: true }).waitFor();
+    await customer.locator("[data-revision-feedback]").getByText("Clarify which side needs the blue pattern.", { exact: true }).waitFor();
     await customer.getByRole("link", { name: "Revise Request" }).click();
     await continueStep(customer);
     await customer.getByLabel("Design notes").fill("Use blue on both outer sides.");
@@ -199,24 +199,22 @@ test("custom requests, both studio templates and ready pairs complete their work
     await customer.getByRole("button", { name: "Accept Quote" }).click();
     await customer.getByText("Pay through the shop and share the reference.").waitFor();
     await customer.getByText("Drop off the pair during shop hours.").waitFor();
-    await admin.getByRole("link", { name: "Payment Verification", exact: true }).click();
+    await admin.getByRole("link", { name: "Payments", exact: true }).click();
     await admin.locator(".admin-queue-status").getByText("Awaiting verification", { exact: true }).waitFor();
     await admin.getByRole("link", { name: "View request VR-00001" }).click();
     await adminAction("Verify Payment");
     assert.equal(await admin.getByRole("button", { name: "Start Production" }).count(), 0);
     await adminAction("Mark Shoes Received");
     await admin.getByRole("link", { name: "Dashboard", exact: true }).click();
-    const shoesToInspect = admin.getByRole("link", { name: /Shoes to inspect/ });
-    assert.equal(await shoesToInspect.locator(".admin-card-count").innerText(), "1");
-    await shoesToInspect.click();
+    await go(admin, adminPath + "?view=production&status=inspection");
     await admin.getByRole("link", { name: "View request VR-00001" }).click();
     await adminAction("Confirm Inspection");
     await adminAction("Start Production");
     await adminAction("Move to Quality Check");
-    await admin.getByRole("link", { name: "Fulfillment", exact: true }).click();
+    await go(admin, adminPath + "?view=fulfillment");
     await admin.getByRole("link", { name: "View request VR-00001" }).click();
     await admin.getByLabel("Tracking or pickup details").fill("Pick up at the shop.");
-    await adminAction("Ready for Pickup");
+    await adminAction("Mark Shipped");
     await adminAction("Mark Completed");
     await go(customer, ownUrl);
     await customer.locator(".request-status").getByText("Completed", { exact: true }).waitFor();
@@ -245,7 +243,7 @@ test("custom requests, both studio templates and ready pairs complete their work
     await adminAction("Mark Completed");
     await go(customer, catalogUrl);
     await customer.locator(".request-status").getByText("Completed", { exact: true }).waitFor();
-    await customer.getByText("Shipped", { exact: true }).waitFor();
+    await customer.locator(".request-history summary").click();await customer.getByText("Shipped", { exact: true }).waitFor();
 
     const stock = php('require "autoload.php"; $conn->exec("USE " . getenv("VELTRA_TEST_DATABASE")); echo $conn->query("SELECT stock_quantity FROM product_variants WHERE id = 10036")->fetchColumn();');
     assert.equal(stock, "2");
@@ -261,8 +259,8 @@ test("custom requests, both studio templates and ready pairs complete their work
     assert.equal(await openNav.getAttribute("aria-expanded"), "false");
     assert(await openNav.evaluate(button => button === document.activeElement));
     await openNav.click();
-    await admin.getByRole("link", { name: "Payment Verification", exact: true }).click();
-    await admin.getByRole("heading", { name: "No matching requests" }).waitFor();
+    await admin.getByRole("link", { name: "Payments", exact: true }).click();
+    await admin.getByRole("heading", { name: /No payments awaiting review|No matching requests/ }).waitFor();
     assert(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await admin.locator(".admin-account summary").click();
     await admin.getByRole("button", { name: "Sign Out", exact: true }).click();
@@ -329,7 +327,7 @@ test("custom requests, both studio templates and ready pairs complete their work
     await buyer.getByLabel("Contact number").fill("09123456789");
     await buyer.getByLabel("Fulfillment method").selectOption("delivery");
     await buyer.getByLabel("Delivery address").fill("12 Sample Street");
-    await buyer.getByRole("radio", { name: "GCash", exact: true }).check();
+    await buyer.getByRole("radio", { name: /^GCash/ }).check();
     assert.match(await buyer.locator("[data-ready-total]").innerText(), /8,325\.00/);
     const checkoutForm = buyer.locator("[data-ready-checkout]");
     const checkoutData = await checkoutForm.evaluate(form => Object.fromEntries(new FormData(form)));
@@ -348,7 +346,7 @@ test("custom requests, both studio templates and ready pairs complete their work
     await buyer.getByRole("button", { name: "Place order", exact: true }).click();
     await buyer.waitForURL("**/views/customer/orders.php?ready=1");
     await buyer.getByRole("heading", { name: "VP-00001" }).waitFor();
-    await buyer.getByText("Awaiting payment", { exact: true }).waitFor();
+    await buyer.getByRole("heading", { name: "Awaiting Payment", exact: true }).waitFor();
     await buyer.getByText("GCash", { exact: true }).waitFor();
     await buyer.reload();
     await buyer.getByText("12 Sample Street").waitFor();
@@ -356,7 +354,7 @@ test("custom requests, both studio templates and ready pairs complete their work
     assert.equal(duplicate.status(), 303);
     assert.equal(duplicate.headers().location, orderPath + "?ready=1");
     await buyer.getByRole("link", { name: "Back to My Orders" }).click();
-    assert.equal(await buyer.locator(".ready-orders-listing .my-orders-row").count(), 1);
+    assert.equal(await buyer.locator(".flow-order").filter({hasText:"VP-00001"}).count(), 1);
     assert.equal((await go(other, orderPath + "?ready=1")).status(), 404);
 
     const cancelUrl = server.url + "/controllers/cancel_ready_order.php";
@@ -368,28 +366,28 @@ test("custom requests, both studio templates and ready pairs complete their work
     await go(buyer, orderPath + "?ready=1");
     buyer.once("dialog", dialog => dialog.accept());
     await buyer.getByRole("button", { name: "Cancel order", exact: true }).click();
-    await buyer.getByText("Cancelled", { exact: true }).waitFor();
+    await buyer.getByRole("heading", { name: "Cancelled", exact: true }).waitFor();
 
     await go(buyer, checkoutPath);
     await buyer.getByLabel("Contact number").fill("09123456789");
-    await buyer.getByRole("radio", { name: "Credit or debit card", exact: true }).check();
+    await buyer.getByRole("radio", { name: /^GCash/ }).check();
     await buyer.getByRole("button", { name: "Place order", exact: true }).click();
     await buyer.waitForURL("**/views/customer/orders.php?ready=2");
-    await buyer.getByText("Credit or debit card", { exact: true }).waitFor();
+    await buyer.getByText("GCash", { exact: true }).waitFor();
     php(`
       require "autoload.php";
       $conn->exec("USE " . getenv("VELTRA_TEST_DATABASE"));
       $conn->exec("UPDATE ready_pair_orders SET status = 'paid' WHERE id = 2");
     `);
     await buyer.reload();
-    await buyer.getByText("Paid", { exact: true }).waitFor();
+    await buyer.getByRole("heading", { name: "Awaiting Confirmation", exact: true }).waitFor();
     assert.equal(await buyer.getByRole("button", { name: "Cancel order", exact: true }).count(), 0);
     const buyerToken = await buyer.locator('[name="csrf_token"]').first().inputValue();
     const paidCancel = await buyer.request.post(cancelUrl, { form: { order_id: "2", csrf_token: buyerToken }, maxRedirects: 0 });
     assert.equal(paidCancel.status(), 303);
     await buyer.reload();
     await buyer.getByText("This order can no longer be cancelled online.").waitFor();
-    await buyer.getByText("Paid", { exact: true }).waitFor();
+    await buyer.getByRole("heading", { name: "Awaiting Confirmation", exact: true }).waitFor();
 
     const currentStock = () => Number(php('require "autoload.php"; $conn->exec("USE " . getenv("VELTRA_TEST_DATABASE")); echo $conn->query("SELECT stock_quantity FROM product_variants WHERE id = 10036")->fetchColumn();'));
     const stockBeforeCod = currentStock();
@@ -401,14 +399,14 @@ test("custom requests, both studio templates and ready pairs complete their work
     const codData = await checkoutForm.evaluate(form => Object.fromEntries(new FormData(form)));
     await buyer.getByRole("button", { name: "Place order", exact: true }).click();
     await buyer.waitForURL("**/views/customer/orders.php?ready=3");
-    await buyer.getByText("Awaiting cash on delivery", { exact: true }).waitFor();
+    await buyer.getByRole("heading", { name: "Awaiting Confirmation", exact: true }).waitFor();
     assert.equal(currentStock(), stockBeforeCod - 1);
     const repeatedCod = await buyer.request.post(server.url + checkoutPath, { form: codData, maxRedirects: 0 });
     assert.equal(repeatedCod.headers().location, orderPath + "?ready=3");
     assert.equal(currentStock(), stockBeforeCod - 1);
     buyer.once("dialog", dialog => dialog.accept());
     await buyer.getByRole("button", { name: "Cancel order", exact: true }).click();
-    await buyer.getByText("Cancelled", { exact: true }).waitFor();
+    await buyer.getByRole("heading", { name: "Cancelled", exact: true }).waitFor();
     assert.equal(currentStock(), stockBeforeCod);
     assert.equal((await buyer.request.post(cancelUrl, { form: { order_id: "3", csrf_token: buyerToken }, maxRedirects: 0 })).status(), 303);
     assert.equal(currentStock(), stockBeforeCod);

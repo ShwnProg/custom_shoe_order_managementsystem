@@ -74,7 +74,7 @@ body.studio-workspace {
   font-size: 12px;
   text-decoration: none;
 }
-.workspace-bar .workspace-back svg {
+.workspace-bar .workspace-back :is(svg, .system-icon) {
   width: 18px;
   height: 18px;
   transform: rotate(180deg);

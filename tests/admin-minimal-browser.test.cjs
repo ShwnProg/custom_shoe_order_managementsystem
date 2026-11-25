@@ -29,12 +29,11 @@ test('minimal admin dashboard, accurate queues, compact empty states and respons
   await admin.setViewportSize({width:390,height:844});await checkPage('dashboard');await admin.screenshot({path:directory+'/dashboard-mobile.png'});await admin.getByRole('button',{name:'Open navigation',exact:true}).click();await admin.screenshot({path:directory+'/navigation-mobile.png'});await admin.keyboard.press('Escape');
   await checkPage('requests','&request=2');await admin.screenshot({path:directory+'/detail-mobile.png'});
   if(stage==='after'){
-   await admin.setViewportSize({width:1366,height:768});await checkPage('studio','&request=1');assert.equal(await admin.locator('.admin-order-toggle').getAttribute('aria-expanded'),'true');assert.equal(await admin.locator('#admin-order-submenu [aria-current="page"]').innerText(),'3D Design Orders');
-   assert.deepEqual(await admin.locator('.admin-nav-group-label').allTextContents(),['Overview','Order operations','Catalog','Administration']);
+   await admin.setViewportSize({width:1366,height:768});await checkPage('studio','&request=1');assert.equal(await admin.locator('.admin-navigation [aria-current="page"]').innerText(),'Orders');
+   assert.deepEqual(await admin.locator('.admin-nav-group-label').allTextContents(),['Overview','Order operations','Catalog','Reports']);
    assert.equal(await admin.locator('.admin-navigation a').filter({hasText:'Notifications'}).count(),0);
    assert.equal(await admin.getByRole('link',{name:/Notifications.*unread/}).count(),1);
-   await admin.locator('.admin-order-toggle').focus();await admin.keyboard.press('Enter');assert.equal(await admin.locator('#admin-order-submenu').isVisible(),false);await admin.keyboard.press('Tab');assert.equal(await admin.evaluate(()=>document.activeElement.textContent.trim()),'Payment Verification');
-   await admin.reload();assert.equal(await admin.locator('.admin-order-toggle').getAttribute('aria-expanded'),'true');
+   await admin.getByRole('link',{name:'Orders',exact:true}).focus();await admin.keyboard.press('Enter');assert(new URL(admin.url()).searchParams.get('view')==='orders');
    await admin.getByRole('link',{name:/Notifications.*unread/}).click();await admin.getByRole('button',{name:'Mark as read',exact:true}).first().click();await admin.waitForLoadState('load');
    await checkPage('ready');await admin.getByLabel('Search orders',{exact:true}).fill('not-found-unique');await admin.getByRole('button',{name:'Apply',exact:true}).click();await admin.getByRole('heading',{name:'No matching ready-made orders',exact:true}).waitFor();await admin.getByRole('link',{name:'Clear filters',exact:true}).click();
    for(const width of [768,390]){await admin.setViewportSize({width,height:844});await checkPage('reports');await admin.getByRole('button',{name:'Open navigation',exact:true}).click();assert.equal(await admin.locator('.admin-workspace').evaluate(n=>n.inert),true);await admin.keyboard.press('Escape');assert.equal(await admin.getByRole('button',{name:'Open navigation',exact:true}).evaluate(n=>n===document.activeElement),true);}

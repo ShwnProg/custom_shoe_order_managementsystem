@@ -1,0 +1,151 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs/promises');
+const { execFileSync } = require('node:child_process');
+const { startPhpServer, phpExecutable } = require('../tools/php-server.cjs');
+const { chromium } = require(path.join(process.env.TEMP, 'soleform-dom-check/node_modules/playwright'));
+
+test('Card fields at checkout, card/COD only, validation, COD placement and responsive layout', { timeout: 180000 }, async () => {
+  let fixture, server, browser;
+  try {
+    fixture = JSON.parse(execFileSync(phpExecutable(), ['tests/stripe-demo.php', '--browser-fixture'], { encoding: 'utf8', windowsHide: true }));
+    assert.match(fixture.database, /^veltra_stripe_test_[a-f0-9]{10}$/);
+    server = await startPhpServer(process.cwd(), { env: { DB_NAME: fixture.database, STRIPE_SECRET_KEY: 'sk_test_fixture', STRIPE_PUBLISHABLE_KEY: 'pk_test_fixture' } });
+    browser = await chromium.launch({ channel: 'msedge', headless: true });
+    const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+    const page = await context.newPage(); const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('**/*', r => r.request().url().startsWith(server.url) ? r.continue() : r.abort());
+    // Only the provider SDK is stubbed. Order submission, auth and validation use the actual PHP app.
+    await page.route('https://js.stripe.com/**', r => r.fulfill({ contentType: 'application/javascript', body: `window.Stripe = () => ({ elements(options) { window.stripeAmount=options.amount; return { update(next) { window.stripeAmount=next.amount; }, async submit() { return {error:{message:'Your card number is incomplete.'}}; }, create() { return {mount(node) { const frame=document.createElement('iframe'); frame.title='Secure card fields'; frame.style='width:100%;height:180px;border:0'; frame.srcdoc='<style>body{font:14px Arial;margin:0}label{display:block;margin-bottom:12px}input{box-sizing:border-box;width:100%;padding:10px;border:1px solid #ddd;border-radius:0}section{display:flex;gap:12px}section label{flex:1}</style><label>Card number<input placeholder="1234 1234 1234 1234"></label><section><label>Expiration date<input placeholder="MM / YY"></label><label>Security code<input placeholder="CVC"></label></section>'; node.append(frame); }}; } }; }, async confirmPayment() { throw new Error('Incomplete card must not be confirmed'); } });` }));
+    await page.goto(server.url + '/views/auth/login.php');
+    await page.getByLabel('Email address').fill('customer@example.test');
+    await page.getByLabel('Password', { exact: true }).fill('Stripe-browser-fixture-47');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.waitForURL('**/views/customer/collection.php');
+    await page.goto(server.url + '/views/customer/orders.php');
+    assert.equal(await page.getByRole('heading', { name: 'My Orders', exact: true }).count(), 1);
+    assert.equal(await page.locator('.orders-status-tabs a').count(), 5,await page.locator('body').innerText());
+    assert.equal(await page.locator('.customer-order-card').count(), 10);
+    await fs.mkdir('artifacts/orders-overview', { recursive: true });
+    for(const width of [1366,768,390,320]) {
+      await page.setViewportSize({width,height:900});await page.evaluate(()=>window.scrollTo(0,0));
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'order list fits '+width+' '+JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('html,body,main,.customer-page-header,.customer-container,.orders-status-tabs,.orders-list-heading,.orders-filter-bar,.orders-card-content')].slice(0,14).map(e=>({tag:e.tagName,css:e.className,width:e.getBoundingClientRect().width,display:getComputedStyle(e).display,min:getComputedStyle(e).minWidth,max:getComputedStyle(e).maxWidth,cols:getComputedStyle(e).gridTemplateColumns})))));
+      assert(!/Warning:|Fatal error:|Notice:/.test(await page.locator('body').innerText()));
+      if(width===1366||width===390)await page.screenshot({path:'artifacts/orders-overview/list-'+width+'.png',fullPage:true});
+    }
+    await page.getByRole('link', { name: /^Needs action/ }).click();
+    assert((await page.locator('.customer-order-card').count())>0);
+    assert.equal(await page.locator('.orders-status-badge:not([data-tone="action"])').count(),0);
+    await page.getByRole('link', { name: /^All orders/ }).click();
+    await page.getByRole('navigation',{name:'Order pages'}).getByRole('link',{name:'Next',exact:true}).click();
+    assert.equal(new URL(page.url()).searchParams.get('p'),'2');
+    assert((await page.locator('.customer-order-card').count())>0);
+    await page.getByRole('link', { name: /^All orders/ }).click();
+    const paidNumber='VP-'+String(fixture.paid).padStart(5,'0');
+    await page.getByLabel('Search orders', { exact:true }).fill(paidNumber);
+    await page.getByRole('button', {name:'Apply',exact:true}).click();
+    assert.equal(await page.locator('.customer-order-card').count(),1);
+    assert.equal(await page.locator('.customer-order-card').getAttribute('data-order-number'),paidNumber);
+    await page.getByLabel('Search orders', { exact:true }).fill('unknown-order-xyz');
+    await page.getByRole('button', {name:'Apply',exact:true}).click();
+    assert.equal(await page.getByRole('heading', {name:'No matching orders',exact:true}).count(),1);
+    await page.goto(server.url + '/views/customer/orders.php?ready=' + fixture.paid);
+    assert.equal(await page.getByRole('heading', { name: 'Order summary', exact: true }).count(), 1);
+    assert.equal(await page.locator('.order-payment-badge').innerText(), 'Paid');
+    assert.equal(await page.getByRole('button', { name: 'Pay by card', exact: true }).count(), 0);
+    assert.equal(await page.locator('.order-tracking [aria-current="step"]').innerText(), '1\nOrder placed');
+    assert.equal(await page.getByRole('heading', { name: 'Awaiting Confirmation', exact: true }).count(), 1);
+    assert.equal(await page.locator('.order-cost-balance dd').innerText(), '₱0.00');
+    assert.equal(await page.getByRole('heading', { name: 'Store pickup', exact: true }).count(), 1);
+    assert.equal(await page.getByRole('heading', { name: 'Fulfillment', exact: true }).count(), 0);
+    await fs.mkdir('artifacts/order-detail', { recursive: true });
+    for(const width of [1366,768,390,320]) {
+      await page.setViewportSize({width,height:900});await page.evaluate(()=>window.scrollTo(0,0));
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'paid order fits '+width);
+      assert(!/Warning:|Fatal error:|Notice:/.test(await page.locator('body').innerText()));
+      if(width===1366||width===390)await page.screenshot({path:'artifacts/order-detail/paid-'+width+'.png',fullPage:true});
+    }
+    await page.getByText('Payment history', { exact: false }).click();
+    assert((await page.locator('.order-receipt-entry').innerText()).includes('Confirmed / Card'));
+    await page.goto(server.url + '/views/customer/orders.php?ready=' + fixture.reconcile);
+    assert.equal(await page.locator('.order-payment-badge').innerText(), 'Under review');
+    await page.setViewportSize({width:1366,height:900});
+    await page.goto(server.url + '/views/customer/orders.php?ready=' + fixture.ready);
+    assert.equal(await page.getByRole('button', { name: 'Pay by card', exact: true }).count(), 1);
+    assert(!/GCash|demo|sandbox|Submit Payment Proof/i.test(await page.locator('main').innerText()));
+    assert.equal((await context.request.post(server.url + '/controllers/card_payment.php', { form: { action: 'prepare', order_kind: 'ready', order_id: String(fixture.ready) } })).status(), 403);
+    await page.getByRole('button', { name: 'Pay by card', exact: true }).click();
+    await page.getByTitle('Secure card fields').waitFor();
+    for (const width of [1366, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(() => window.scrollTo(0,0));
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'no overflow at ' + width);
+      assert(!/Warning:|Fatal error:|Notice:/.test(await page.locator('body').innerText()));
+    }
+    await fs.mkdir('artifacts/stripe-demo', { recursive: true });
+    await page.screenshot({ path: 'artifacts/stripe-demo/payment-mobile.png', fullPage: true });
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.screenshot({ path: 'artifacts/stripe-demo/payment-desktop.png', fullPage: true });
+    await page.goto(server.url + '/views/customer/orders.php?request=' + fixture.quoted);
+    assert.equal(await page.getByRole('button', { name: 'Pay by card', exact: true }).count(), 0);
+    await page.goto(server.url + '/views/customer/orders.php?request=' + fixture.accepted);
+    assert.equal(await page.getByRole('button', { name: 'Pay by card', exact: true }).count(), 1);
+    await page.goto(server.url + '/views/customer/orders.php?ready=' + fixture.open);
+    for (const name of ['Continue checkout', 'Check payment status', 'Close checkout']) assert.equal(await page.getByRole('button', { name, exact: true }).count(), 1);
+    assert.equal(await page.getByText('Submit Payment Proof', { exact: true }).count(), 0);
+    await page.setViewportSize({ width: 320, height: 900 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'open checkout mobile fits');
+    await page.screenshot({ path: 'artifacts/stripe-demo/open-checkout-mobile.png', fullPage: true });
+    await page.goto(server.url + '/views/customer/orders.php?ready=' + fixture.card_open);
+    for (const name of ['Continue card payment', 'Check payment status', 'Close card payment']) assert.equal(await page.getByRole('button', { name, exact: true }).count(), 1);
+    await page.goto(server.url + '/views/customer/checkout.php?variant=' + fixture.variant + '&quantity=1');
+    const badPrepare = await context.request.post(page.url(), { form: { card_action: 'prepare', payment_method: 'card' } });
+    assert.equal(badPrepare.status(), 403); assert((await badPrepare.json()).error.includes('expired'));
+    const card = page.getByRole('radio', { name: 'Credit or debit card', exact: true });
+    assert.equal(await card.count(), 1); await card.check();
+    assert.equal(await page.getByRole('radio').count(), 2);
+    assert(!/GCash|demo|sandbox/i.test(await page.locator('main').innerText()));
+    await page.getByTitle('Secure card fields').waitFor();
+    await page.getByRole('button', { name: 'Pay now', exact: true }).click();
+    await page.getByRole('alert').filter({ hasText: 'Your card number is incomplete.' }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Pay now', exact: true }).isEnabled(), true);
+    for (const width of [1366, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(() => window.scrollTo(0,0));
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'card checkout fits at ' + width);
+      if (width === 1366 || width === 390) await page.screenshot({ path: 'artifacts/stripe-demo/inline-checkout-' + width + '.png', fullPage: true });
+    }
+    await page.getByLabel('Fulfillment method').selectOption('delivery');
+    await page.getByLabel('Delivery address', { exact: true }).fill('Test address, Southern Leyte');
+    await page.getByRole('radio', { name: /Cash on Delivery/ }).check();
+    assert.equal(await page.locator('[data-card-fields]').isHidden(), true);
+    await card.check(); assert.equal(await page.locator('[data-card-fields]').isVisible(), true);
+    assert.equal(await page.evaluate(() => window.stripeAmount), Number(await page.locator('[data-ready-checkout]').getAttribute('data-subtotal')) + 12500);
+    await page.getByRole('radio', { name: /Cash on Delivery/ }).check();
+    await page.getByRole('button', { name: 'Place order', exact: true }).click();
+    await page.waitForURL('**/views/customer/orders.php?ready=*');
+    assert.equal(await page.getByRole('heading', { name: 'Awaiting Confirmation', exact: true }).count(), 1);
+    assert.equal(await page.getByRole('button', { name: 'Pay by card', exact: true }).count(), 0);
+    const guest = await browser.newContext();
+    const response = await guest.request.post(server.url + '/controllers/card_payment.php', { form: { action: 'prepare' }, maxRedirects: 0 });
+    assert.equal(response.status(), 401);
+    const emptyPage=await guest.newPage();
+    await emptyPage.goto(server.url+'/views/auth/login.php');
+    await emptyPage.getByLabel('Email address').fill('other@example.test');
+    await emptyPage.getByLabel('Password',{exact:true}).fill('Stripe-browser-fixture-47');
+    await emptyPage.getByRole('button',{name:'Sign in',exact:true}).click();
+    await emptyPage.waitForURL('**/views/customer/collection.php');
+    await emptyPage.goto(server.url+'/views/customer/orders.php');
+    assert.equal(await emptyPage.getByRole('heading',{name:'No orders yet',exact:true}).count(),1);
+    assert.equal(await emptyPage.locator('.orders-filter-bar').count(),0);
+    assert.equal((await guest.request.get(server.url+'/views/customer/orders.php?ready='+fixture.paid)).status(),404);
+    assert.deepEqual(errors, []);
+  } finally {
+    if (browser) await browser.close();
+    if (server) await server.close();
+    if (fixture && /^veltra_stripe_test_[a-f0-9]{10}$/.test(fixture.database)) execFileSync(phpExecutable(), ['-r', 'require "autoload.php";$name=getenv("STRIPE_FIXTURE_DB");if(preg_match("/^veltra_stripe_test_[a-f0-9]{10}$/D",$name))$conn->exec("DROP DATABASE ".$name);'], { env: { ...process.env, STRIPE_FIXTURE_DB: fixture.database }, windowsHide: true });
+  }
+});

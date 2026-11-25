@@ -29,6 +29,7 @@ $additionalStyles = ['src/css/custom-request.css', 'src/css/ready-checkout.css']
 $checkout = new ReadyPairOrders($conn);
 $userId = (int) $currentUser['user_id'];
 $deliveryFee = ready_delivery_fee();
+$stripeAvailable = StripeCardPayments::available($conn);
 $input = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : [];
 $error = null;
 $selection = null;
@@ -44,6 +45,7 @@ if ($cartMode && array_key_exists('cart_payload', $input)) {
             throw new DomainException('This cart session expired. Reload the cart and try again.');
         }
         $newDraft = CartCheckout::draft($input['cart_payload']);
+        if ($newDraft['designs']) throw new DomainException('Custom designs need a separate review. Return to your cart and choose Continue customization.');
         $checkout->selections($newDraft['quantities']);
         $_SESSION['cart_checkout_draft'] = $newDraft + ['user' => $userId];
         header('Location: ' . $cartCheckoutUrl, true, 303);
@@ -51,6 +53,28 @@ if ($cartMode && array_key_exists('cart_payload', $input)) {
         request_flash($failure->getMessage(), true);
         header('Location: ' . $cartUrl, true, 303);
     }
+    exit;
+}
+
+if (($input['card_action']??'')==='prepare') {
+    header('Content-Type: application/json'); $preparedId=0;
+    try {
+        if (!csrf_is_valid(is_string($input['csrf_token']??null)?$input['csrf_token']:null)) {http_response_code(403);throw new DomainException('This checkout expired. Reload before paying.');}
+        if (!$stripeAvailable || ($input['payment_method']??'')!=='card') throw new DomainException('Card payment is unavailable.');
+        $key=(string)($input['checkout_key']??'');
+        if (!preg_match('/^[a-f0-9]{32}$/D',$key)) throw new DomainException('Reopen checkout before paying.');
+        $fingerprint=hash('sha256',json_encode(['variant'=>$variant,'quantity'=>$quantity,'cart'=>$draft['quantities']??null,'input'=>array_intersect_key($input,array_flip(['contact_name','contact_phone','fulfillment','delivery_address','unit_centavos','delivery_centavos','prices']))],JSON_THROW_ON_ERROR));
+        if (isset($_SESSION['card_checkout_forms'][$key]) && $_SESSION['card_checkout_forms'][$key]!==$fingerprint) throw new DomainException('Payment has already started for the original order details. Open My Orders to continue that payment.');
+        if ($cartMode) {
+            if (!$draft || $draft['key']!==$key || $draft['designs']) throw new DomainException('Return to your cart and reopen checkout.');
+            $preparedId=$checkout->createLines($userId,$draft['quantities'],(array)($input['prices']??[]),$input,$deliveryFee);
+            $_SESSION['cart_checkout_receipt']=['user'=>$userId,'items'=>$draft['receipt']];
+        } else $preparedId=$checkout->create($userId,$variant,$quantity,$input,$deliveryFee);
+        $_SESSION['card_checkout_forms'][$key]=$fingerprint;
+        $_SESSION['card_checkout_forms']=array_slice($_SESSION['card_checkout_forms'],-20,null,true);
+        echo json_encode((new StripeCardPayments($conn))->start('ready',$preparedId,$userId));
+    } catch(DomainException $e) {if(http_response_code()<400)http_response_code(422);echo json_encode(['error'=>$e->getMessage(),'order_url'=>$preparedId?ready_order_url($preparedId):null]);}
+    catch(Throwable $e) {error_log('Card checkout preparation failed: '.get_class($e));http_response_code(503);echo json_encode(['error'=>'Card payment could not be prepared. Please retry.','order_url'=>$preparedId?ready_order_url($preparedId):null]);}
     exit;
 }
 
@@ -62,6 +86,7 @@ try {
             $error = 'This checkout expired. Review the order and try again.';
         } else {
             try {
+                if (($input['payment_method']??'')==='card') throw new DomainException('Enter your card details below and use Pay now to complete checkout.');
                 if ($cartMode) {
                     if (!$draft) throw new DomainException('Your cart checkout expired. Return to your cart to start again.');
                     CartCheckout::place($conn, $userId, $draft, $input, $deliveryFee);
@@ -106,11 +131,15 @@ try {
 }
 
 $available = $cartMode ? (bool) ($lines || $designs) : $selection && $quantity > 0 && $quantity <= (int) $selection['stock_quantity'];
+$paymentsAvailable = $stripeAvailable || $deliveryFee !== null || (!$lines && $designs);
+if (!$paymentsAvailable) $available = false;
 $productUrl = $cartMode ? $cartUrl : ($selection
     ? app_url('views/customer/product.php?slug=' . rawurlencode($selection['slug']))
     : app_url('views/customer/collection.php'));
 $fulfillment = ($input['fulfillment'] ?? '') === 'delivery' && $deliveryFee !== null ? 'delivery' : 'pickup';
 $payment = $input['payment_method'] ?? '';
+if ($stripeAvailable && !$input) $payment='card';
+if (!$stripeAvailable && $deliveryFee !== null && !$input) { $fulfillment='delivery'; $payment='cod'; }
 $checkoutKey = $input['checkout_key'] ?? '';
 if (!is_string($checkoutKey) || !preg_match('/^[a-f0-9]{32}$/D', $checkoutKey)) {
     $checkoutKey = bin2hex(random_bytes(16));
@@ -126,15 +155,15 @@ ob_start();
     <?php if ($error): ?><p class="request-notice" role="alert"><?= request_escape($error) ?></p><?php endif; ?>
     <?php if (!$available): ?>
         <section class="request-panel">
-            <h2>Selection unavailable</h2>
-            <p>Return to the shop to choose an available pair and quantity.</p>
+            <h2><?= $paymentsAvailable?'Selection unavailable':'Checkout temporarily unavailable' ?></h2>
+            <p><?= $paymentsAvailable?'Return to the shop to choose an available pair and quantity.':'Please contact VELTRA before placing a ready-made order. You can still submit custom designs for review.' ?></p>
             <a class="request-primary" href="<?= request_escape($productUrl) ?>"><?= $cartMode ? 'Review your cart' : 'Choose a pair' ?></a>
         </section>
     <?php else:
         $subtotal = array_sum(array_map(static fn (array $line) => $line['unit_centavos'] * $line['quantity'], $lines));
         $shipping = $fulfillment === 'delivery' ? $deliveryFee : 0;
     ?>
-        <form method="post" class="ready-checkout-grid<?= $lines ? '' : ' ready-checkout-review-only' ?>" <?= $lines ? 'data-ready-checkout' : '' ?> data-subtotal="<?= $subtotal ?>" data-delivery-fee="<?= $deliveryFee ?? 0 ?>">
+        <form method="post" class="ready-checkout-grid<?= $lines ? '' : ' ready-checkout-review-only' ?>" <?= $lines ? 'data-ready-checkout' : '' ?> data-stripe-key="<?= request_escape(StripeCardPayments::publishableKey()) ?>" data-subtotal="<?= $subtotal ?>" data-delivery-fee="<?= $deliveryFee ?? 0 ?>">
             <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
             <input type="hidden" name="checkout_key" value="<?= request_escape($checkoutKey) ?>">
             <?php if ($cartMode): ?>
@@ -165,7 +194,7 @@ ob_start();
                 <?php endif; ?>
                 <fieldset class="ready-payment-methods">
                     <legend>Payment method</legend>
-                    <?php foreach (ReadyPairOrders::PAYMENT_METHODS as $key => $label): ?>
+                    <?php foreach (ReadyPairOrders::checkoutMethods($conn) as $key => $label): ?>
                         <label>
                             <input type="radio" name="payment_method" value="<?= $key ?>" required
                                 <?= $payment === $key && ($key !== 'cod' || $fulfillment === 'delivery') ? 'checked' : '' ?>
@@ -176,6 +205,8 @@ ob_start();
                         </label>
                     <?php endforeach; ?>
                 </fieldset>
+                <div class="ready-card-fields" data-card-fields hidden><h3>Card details</h3><div data-card-element></div><p class="ready-payment-note">Your card details are handled securely by Stripe.</p></div>
+                <p class="request-error" data-card-error role="alert" hidden></p>
             </section><?php endif; ?>
             <section class="request-panel ready-order-summary" aria-labelledby="ready-summary">
                 <h2 id="ready-summary">Order summary</h2>
@@ -200,11 +231,12 @@ ob_start();
                     <div><dt>Delivery</dt><dd data-ready-delivery><?= request_money($shipping) ?></dd></div>
                     <div><dt>Total</dt><dd data-ready-total aria-live="polite"><?= request_money($subtotal + $shipping) ?></dd></div>
                 </dl>
-                <p class="ready-payment-note" data-ready-payment-note aria-live="polite"><?= $payment === 'cod' && $fulfillment === 'delivery' ? 'Pay in cash when your order is delivered.' : 'GCash and card orders are saved as awaiting payment until online payments are enabled.' ?></p>
+                <p class="ready-payment-note" data-ready-payment-note aria-live="polite"><?= $payment === 'cod' && $fulfillment === 'delivery' ? 'Pay in cash when your order is delivered.' : 'Enter your card details to complete payment securely.' ?></p>
                 <?php endif; ?>
-                <button type="submit" class="request-primary"><?= $lines ? 'Place order' : 'Submit for review' ?></button>
+                <button type="submit" class="request-primary" data-checkout-submit><?= $lines ? ($payment==='card'?'Pay now':'Place order') : 'Submit for review' ?></button>
             </section>
         </form>
+        <script src="<?= request_escape(app_url('src/js/card-payment.js')) ?>" defer></script>
         <script src="<?= request_escape(app_url('src/js/ready-checkout.js')) ?>" defer></script>
     <?php endif; ?>
 </main>

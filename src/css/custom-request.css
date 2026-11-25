@@ -104,6 +104,10 @@ body.customer-page a.request-primary { color: #fff; }
 .request-review > div { border-top: 1px solid var(--line); padding-block: 16px; }
 .request-review-images { margin: 10px 0; }
 .request-notice, .request-error { padding: 12px 14px; background: var(--soft); margin-bottom: 18px; }
+.ready-card-fields { margin-top: 18px; min-width: 0; }
+.ready-card-fields h3 { margin: 0 0 12px; font-size: 1rem; }
+[data-card-fields][hidden], [data-card-error][hidden], [data-order-card-form] [hidden] { display: none !important; }
+[data-card-element] { min-width: 0; }
 .request-error, .request-notice[role=alert] { color: #842029; border-left: 3px solid #842029; }
 .request-alternate, .request-meta { color: var(--muted); }
 .request-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }

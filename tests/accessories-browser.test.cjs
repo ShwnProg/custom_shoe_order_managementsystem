@@ -106,7 +106,7 @@ test(
         fullPage: true,
       });
       await page
-        .getByRole("button", { name: "Save Design", exact: true })
+        .getByRole("button", { name: "Save Draft", exact: true })
         .click();
       await page.locator("#workspace-name").fill("VELTRA branded pair");
       await page
@@ -124,7 +124,7 @@ test(
         [3102, 3202, 3302, 3401],
       );
       await page
-        .getByRole("button", { name: "Finish Editing", exact: true })
+        .getByRole("button", { name: "Review Design", exact: true })
         .click();
       await page.getByRole("button", { name: "Size 38", exact: true }).click();
       await page.locator("#review-quantity").selectOption("2");
@@ -137,18 +137,18 @@ test(
         await page.locator(".workspace-selection-summary").innerText(),
         /Full Logo/,
       );
-      await page
-        .getByRole("button", { name: "Add to Cart", exact: true })
-        .click();
-      await page
-        .getByRole("link", { name: "View Cart", exact: true })
-        .waitFor();
+      // Preserve coverage for older cart snapshots without using the retired custom checkout UI.
+      await page.evaluate(async()=>{
+        const repo=await import('/src/js/studio/repository.js');
+        const state=await repo.loadWorkspace(new URL(location.href).searchParams.get('session'));
+        await repo.addDesignToCart(state.config,document.querySelector('.workspace-review-image').src);
+      });
       const before = await page.evaluate(() => localStorage.soleform_cart);
       const cart = JSON.parse(before)[0];
       assert.equal(cart.pricingSnapshot.lineCentavos, 520000);
       assert.equal(cart.configuration.accessories.charmDesignId, 3302);
       await page
-        .getByRole("button", { name: "Continue editing", exact: true })
+        .getByRole("button", { name: "Back to Edit", exact: true })
         .click();
       await part(1302);
       await pick(3300);

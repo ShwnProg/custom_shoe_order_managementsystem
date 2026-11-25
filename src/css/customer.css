@@ -32,7 +32,7 @@ body.customer-page {
 }
 
 body.customer-page img,
-body.customer-page svg {
+body.customer-page :is(svg, .system-icon) {
     display: block;
     max-width: 100%;
 }
@@ -195,7 +195,7 @@ body.customer-page a {
     cursor: pointer;
 }
 
-.icon-button svg {
+.icon-button :is(svg, .system-icon) {
     width: 19px;
     height: 19px;
 }
@@ -419,7 +419,7 @@ body.customer-page a {
     color: var(--ink);
 }
 
-.account-menu svg {
+.account-menu :is(svg, .system-icon) {
     width: 17px;
     height: 17px;
 }
@@ -531,8 +531,8 @@ body.customer-page a {
     transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
 
-.button svg,
-.text-link svg {
+.button :is(svg, .system-icon),
+.text-link :is(svg, .system-icon) {
     width: 17px;
     height: 17px;
 }
@@ -860,7 +860,7 @@ body.customer-page a {
     color: #fff;
 }
 
-.template-card__save.is-saved svg {
+.template-card__save.is-saved :is(svg, .system-icon) {
     fill: currentColor;
 }
 
@@ -1065,7 +1065,7 @@ body.customer-page a {
     cursor: pointer;
 }
 
-.swatches svg {
+.swatches :is(svg, .system-icon) {
     width: 13px;
 }
 
@@ -1303,11 +1303,11 @@ body.customer-page a {
     border: 1px solid #505050;
 }
 
-.quick-actions a svg {
+.quick-actions a :is(svg, .system-icon) {
     width: 17px;
 }
 
-.quick-actions a>svg {
+.quick-actions a>:is(svg, .system-icon) {
     color: #8f8f8a;
 }
 
@@ -1561,7 +1561,7 @@ body.customer-page a {
     border: 1px solid var(--line-dark);
 }
 
-.search-field svg {
+.search-field :is(svg, .system-icon) {
     width: 18px;
     flex: 0 0 auto;
     color: var(--muted);
@@ -1607,7 +1607,7 @@ body.customer-page a {
     gap: 8px;
 }
 
-.filter-menu-button svg {
+.filter-menu-button :is(svg, .system-icon) {
     width: 17px;
 }
 
@@ -1633,7 +1633,7 @@ body.customer-page a {
     background: var(--soft);
 }
 
-.empty-state svg {
+.empty-state :is(svg, .system-icon) {
     width: 20px;
 }
 
@@ -2043,7 +2043,7 @@ body.customer-page a {
     background: var(--soft);
 }
 
-.order-progress__dot svg {
+.order-progress__dot :is(svg, .system-icon) {
     width: 13px;
 }
 
@@ -2104,11 +2104,11 @@ body.customer-page a {
     gap: 7px;
 }
 
-.order-card__actions [data-order-details-toggle] svg {
+.order-card__actions [data-order-details-toggle] :is(svg, .system-icon) {
     transition: transform 180ms ease;
 }
 
-.order-card__actions [data-order-details-toggle][aria-expanded="true"] svg {
+.order-card__actions [data-order-details-toggle][aria-expanded="true"] :is(svg, .system-icon) {
     transform: rotate(90deg);
 }
 
@@ -2316,7 +2316,7 @@ body.customer-page a {
     cursor: pointer;
 }
 
-.saved-item-card__remove svg {
+.saved-item-card__remove :is(svg, .system-icon) {
     width: 18px;
     height: 18px;
     fill: currentColor;
@@ -2385,12 +2385,12 @@ body.customer-page a {
     text-decoration: none;
 }
 
-.saved-item-card__action svg {
+.saved-item-card__action :is(svg, .system-icon) {
     width: 17px;
     transition: transform 160ms ease;
 }
 
-.saved-item-card__action:hover svg {
+.saved-item-card__action:hover :is(svg, .system-icon) {
     transform: translateX(3px);
 }
 
@@ -2606,7 +2606,7 @@ body.customer-page a {
     transform: scaleY(1);
 }
 
-.profile-section-nav svg {
+.profile-section-nav :is(svg, .system-icon) {
     width: 17px;
     height: 17px;
 }
@@ -2771,7 +2771,7 @@ body.customer-page a {
     background: var(--soft);
 }
 
-.security-list article>span svg {
+.security-list article>span :is(svg, .system-icon) {
     width: 18px;
 }
 
@@ -3117,7 +3117,7 @@ body.customer-page a {
     background: var(--soft);
 }
 
-.cart-empty svg {
+.cart-empty :is(svg, .system-icon) {
     width: 21px;
 }
 
@@ -3311,7 +3311,7 @@ body.customer-page a {
         transform: scaleX(1);
     }
 
-    .mobile-nav svg {
+    .mobile-nav :is(svg, .system-icon) {
         width: 19px;
         height: 19px;
     }
@@ -4229,7 +4229,7 @@ body.customer-page a {
     outline-offset: 2px;
 }
 
-.orders-search svg {
+.orders-search :is(svg, .system-icon) {
     width: 16px;
     flex: 0 0 auto;
 }
