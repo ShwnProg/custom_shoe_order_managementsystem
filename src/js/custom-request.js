@@ -5,6 +5,7 @@ if (wizard) {
     const sources = [...wizard.querySelectorAll("[data-source]")];
     const progress = [...wizard.querySelectorAll("[data-progress]")];
     const product = wizard.querySelector("[data-product]");
+    const color = wizard.querySelector("[data-color]");
     const variant = wizard.querySelector("[data-variant]");
     const variantOptions = [...variant.options].slice(1);
     const preview = wizard.querySelector("[data-product-preview]");
@@ -32,23 +33,58 @@ if (wizard) {
             section.hidden = !selected;
             section.querySelectorAll("input, select").forEach(control => { control.disabled = !selected; });
         });
+        updateVariantAvailability();
+    }
+
+    function updateVariantAvailability() {
+        const hasShoe = Boolean(product.value);
+        const hasColor = Boolean(color.value);
+        const hasChoices = variant.options.length > 1;
+        color.disabled = currentSource() !== "catalog" || !hasShoe || color.options.length < 2;
+        variant.disabled = currentSource() !== "catalog" || !hasShoe || !hasColor || !hasChoices;
+        variant.options[0].textContent = !hasShoe ? "Choose a shoe first" : !hasColor ? "Choose a color first" : hasChoices ? "Select your size" : "No sizes available";
+        const hint = wizard.querySelector("[data-variant-hint]");
+        if (hint) hint.textContent = !hasColor ? "Select a color to see available sizes." : hasChoices ? "Only available sizes for this color are shown." : "Choose another color to continue.";
+        wizard.querySelector('#request-color-hint').textContent = !hasShoe ? "Select a shoe to see available colors." : "Choose the base color of your shoes.";
     }
 
     function updateVariantChoices() {
         const previous = variant.value;
-        const choices = variantOptions.filter(option => option.dataset.product === product.value);
+        const choices = variantOptions.filter(option => option.dataset.product === product.value && option.dataset.color === color.value)
+            .sort((a, b) => Number(a.dataset.size) - Number(b.dataset.size));
         variant.replaceChildren(variant.options[0], ...choices);
         variant.value = choices.some(option => option.value === previous) ? previous : "";
+        updateVariantAvailability();
         updateProductPreview();
+    }
+
+    function updateColorChoices(selectedColor = "") {
+        const colors = [...new Set(variantOptions.filter(option => option.dataset.product === product.value).map(option => option.dataset.color))];
+        const placeholder = new Option(!product.value ? "Choose a shoe first" : colors.length ? "Select a color" : "No colors available", "");
+        color.replaceChildren(placeholder, ...colors.map(value => new Option(value, value)));
+        color.value = colors.includes(selectedColor) ? selectedColor : "";
+        updateVariantChoices();
     }
 
     function updateProductPreview() {
         const selected = variant.selectedOptions[0];
-        const shoe = selected?.dataset.name ? selected : variantOptions.find(option => option.dataset.product === product.value);
+        const shoe = color.value ? (selected?.dataset.name ? selected : variantOptions.find(option => option.dataset.product === product.value && option.dataset.color === color.value)) : null;
         preview.hidden = !shoe;
         if (shoe) {
-            preview.querySelector("img").src = shoe.dataset.image;
-            preview.querySelector("figcaption").textContent = shoe.dataset.name;
+            const image = preview.querySelector("img");
+            const sprite = shoe.dataset.spriteRow !== '' && shoe.dataset.spriteColumn !== '';
+            image.style.cssText = sprite
+                ? `position:absolute;max-width:none;width:300%;height:300%;left:${-100 * Number(shoe.dataset.spriteColumn)}%;top:${-100 * Number(shoe.dataset.spriteRow)}%;object-fit:fill;border:0`
+                : '';
+            image.alt = shoe.dataset.name + ' in ' + color.value;
+            image.onerror = () => {
+                image.onerror = null;
+                image.style.cssText = '';
+                image.src = new URL('../../images/products/placeholder.svg', document.querySelector('script[src*="custom-request.js"]').src).href;
+                preview.querySelector('figcaption').textContent = shoe.dataset.name + ' · ' + shoe.dataset.color + ' — Photo unavailable';
+            };
+            preview.querySelector("figcaption").textContent = shoe.dataset.name + ' · ' + color.value + (shoe.dataset.photoAvailable === '0' ? ' — Photo unavailable' : '');
+            image.src = shoe.dataset.image;
         }
     }
 
@@ -65,7 +101,7 @@ if (wizard) {
 
     function validStep(number) {
         if (number === 1 && currentSource() === "catalog" && !variant.value) {
-            return focusInvalid(product.value ? variant : product, "Choose an available shoe, color, and size.");
+            return focusInvalid(!product.value ? product : !color.value ? color : variant, "Choose an available shoe, color, and size.");
         }
         const required = number === 2
             ? uploads.filter(upload => upload.querySelector("input[type=file]").name === "reference")
@@ -106,11 +142,10 @@ if (wizard) {
         const own = currentSource() === "own";
         const shoeImages = own ? uploads.filter(upload => upload.closest('[data-source="own"]') && imageChosen(upload)).map(upload => upload.querySelector("img").cloneNode()) : [];
         if (!own && !preview.hidden) {
-            const shoePhoto = preview.querySelector("img").cloneNode();
-            shoePhoto.alt = selected.dataset.name;
+            const shoePhoto = preview.querySelector(".reference-shoe-frame").cloneNode(true);
             shoeImages.push(shoePhoto);
         }
-        const shoeText = own ? "Use My Own Shoes" : [selected?.dataset.name, selected?.value ? selected.textContent.trim() : ""].filter(Boolean).join(" · ") || "Choose a Shoe from VELTRA";
+        const shoeText = own ? "Use My Own Shoes" : [selected?.dataset.name, selected?.dataset.color, selected?.value ? selected.textContent.trim() : ""].filter(Boolean).join(" · ") || "Choose a Shoe from VELTRA";
         group("Shoes", shoeText, 1, shoeImages);
         const reference = uploads.find(upload => upload.querySelector("input[type=file]").name === "reference");
         group("Design", wizard.elements.notes.value.trim() || "No design notes added.", 2,
@@ -176,7 +211,8 @@ if (wizard) {
         showSource();
         setError();
     }));
-    product.addEventListener("change", updateVariantChoices);
+    product.addEventListener("change", () => { updateColorChoices(); setError(); });
+    color.addEventListener("change", () => { updateVariantChoices(); setError(); });
     variant.addEventListener("change", updateProductPreview);
     back.addEventListener("click", () => showStep(step - 1));
     next.addEventListener("click", () => { if (validStep(step)) showStep(step + 1); });
@@ -226,7 +262,7 @@ if (wizard) {
     });
 
     wizard.querySelector("[data-product-field]").hidden = false;
-    updateVariantChoices();
+    updateColorChoices(variant.selectedOptions[0]?.dataset.color || "");
     showSource();
     showStep(Number(wizard.dataset.start), false);
 }

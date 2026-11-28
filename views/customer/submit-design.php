@@ -29,7 +29,7 @@ $activePage='templates'; $title='Review Design'; $additionalStyles=['src/css/cus
 <?php else: $shoe=$pending['design']['shoe']; $details=$shoe['request_details']; ?>
 <h2><?= request_escape($shoe['name']) ?></h2>
 <img width="400" style="max-width:100%" alt="Your shoe design" src="<?= request_escape('data:'.$pending['design']['images']['reference']['mime'].';base64,'.base64_encode($pending['design']['images']['reference']['content'])) ?>">
-<p><?= request_escape($shoe['template_name']) ?> · EU <?= (int)$shoe['eu_size'] ?> · <?= (int)$shoe['quantity'] ?> pair(s)</p>
+<p><?= request_escape($shoe['template_name']) ?> · Size <?= (int)$shoe['eu_size'] ?> · <?= (int)$shoe['quantity'] ?> pair(s)</p>
 <p>Design estimate: <?= request_money($shoe['pricing']['lineCentavos']) ?>. Final quote follows review.</p>
 <p><?= request_escape($details['contact_name'].' · '.$details['contact_phone']) ?><br><?= request_escape(ucfirst($details['fulfillment']).' '.$details['delivery_address']) ?></p>
 <?php if ($error): ?><p role="alert"><?= request_escape($error) ?></p><?php endif; ?>

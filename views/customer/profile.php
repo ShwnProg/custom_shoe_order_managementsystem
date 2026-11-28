@@ -22,7 +22,7 @@ $passwordQuery = $conn->prepare('SELECT password FROM users WHERE user_id=?'); $
 $hasLocalPassword = is_string($storedPassword = $passwordQuery->fetchColumn()) && $storedPassword !== '';
 $activePage = 'profile';
 $title = 'Profile Settings';
-$additionalStyles = ['src/css/custom-request.css'];
+$additionalStyles = ['src/css/custom-request.css', 'src/css/profile.css?v=2'];
 ob_start();
 ?>
 <main id="main-content" class="inner-page profile-page">

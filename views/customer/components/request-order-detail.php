@@ -41,7 +41,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <p><strong>Contact & fulfillment</strong><br><?= request_escape($requestContact['contact_name'].' · '.$requestContact['contact_phone']) ?><br><?= request_escape(ucfirst($requestContact['fulfillment']).' '.$requestContact['delivery_address']) ?></p>
     <?php endif; ?>
     <?php if ($studio): ?>
-        <p><strong><?= request_escape($shoe['name']) ?></strong><br><?= request_escape($shoe['template_name']) ?> &middot; EU <?= (int) $shoe['eu_size'] ?> &middot; Qty <?= (int) $shoe['quantity'] ?></p>
+        <p><strong><?= request_escape($shoe['name']) ?></strong><br><?= request_escape($shoe['template_name']) ?> &middot; Size <?= (int) $shoe['eu_size'] ?> &middot; Qty <?= (int) $shoe['quantity'] ?></p>
         <details>
             <summary>Design choices</summary>
             <ul class="request-list">
@@ -55,7 +55,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
             <p class="request-text">Design estimate: <strong><?= request_money((int) $shoe['pricing']['lineCentavos']) ?></strong><br><small><?= request_money((int) $shoe['pricing']['unitCentavos']) ?> per pair &times; <?= (int) $shoe['quantity'] ?>. Final quote follows review.</small></p>
         <?php endif; ?>
     <?php else: ?>
-        <p><?= $own ? 'Customer-owned shoes' : request_escape($shoe['name'] . ' · ' . $shoe['color'] . ' · EU ' . $shoe['eu_size']) ?></p>
+        <p><?= $own ? 'Customer-owned shoes' : request_escape($shoe['name'] . ' · ' . $shoe['color'] . ' · Size ' . $shoe['eu_size']) ?></p>
     <?php endif; ?>
     <?php if ($catalog && !empty($shoe['image'])): ?>
         <figure class="request-preview"><img src="<?= request_escape(app_url($shoe['image'])) ?>" alt="<?= request_escape($shoe['name']) ?>"></figure>

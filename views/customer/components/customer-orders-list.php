@@ -49,7 +49,7 @@ if($previewIds){$previewQuery=$conn->prepare("SELECT request_id FROM custom_requ
   <div class="orders-card-content">
    <div class="orders-card-image"><?php if($cover): ?><img loading="lazy" src="<?= request_escape($cover) ?>" alt="<?= request_escape($titleText) ?>" width="104" height="88"><?php else: ?><?= customer_icon('products') ?><?php endif; ?></div>
    <div class="orders-card-product"><h3><?= request_escape($titleText) ?></h3>
-    <?php if(!empty($shoe['color'])||isset($shoe['eu_size'])): ?><p><?php if(!empty($shoe['color']))echo request_escape($shoe['color']); ?><?php if(isset($shoe['eu_size'])): ?><?= !empty($shoe['color'])?' &middot; ':'' ?>EU <?= (int)$shoe['eu_size'] ?><?php endif; ?></p><?php endif; ?>
+    <?php if(!empty($shoe['color'])||isset($shoe['eu_size'])): ?><p><?php if(!empty($shoe['color']))echo request_escape($shoe['color']); ?><?php if(isset($shoe['eu_size'])): ?><?= !empty($shoe['color'])?' &middot; ':'' ?>Size <?= (int)$shoe['eu_size'] ?><?php endif; ?></p><?php endif; ?>
     <?php if($pairQuantity!==null): ?><span class="orders-card-quantity"><?= (int)$pairQuantity ?> pair<?= (int)$pairQuantity===1?'':'s' ?></span><?php endif; ?>
     <?php if((int)($card['line_count']??0)>1): ?><span class="orders-card-additional">+<?= (int)$card['line_count']-1 ?> more selection<?= (int)$card['line_count']===2?'':'s' ?></span><?php endif; ?>
     <p class="orders-card-date"><?= $isReady?'Placed':'Submitted' ?> <time datetime="<?= date('Y-m-d',$placed) ?>"><?= date('M j, Y',$placed) ?></time></p>

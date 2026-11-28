@@ -84,7 +84,7 @@ $upload = static function (string $kind) use ($existing, $revision, $draft, $dra
     $url = $kept ? request_image_url($kind, $revision, $draft ? $draftKey : '') : '';
     ?>
     <div class="request-upload" data-request-upload data-label="<?= request_escape($label) ?>">
-        <label for="image-<?= $kind ?>"><?= request_escape($label) ?></label>
+        <label for="image-<?= $kind ?>"><span class="reference-upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-4 4 4-4 4 4M4 15v5h16v-5"/></svg></span><?= request_escape($label) ?></label>
         <input type="file" name="<?= $kind ?>" id="image-<?= $kind ?>" accept="image/jpeg,image/png,image/webp" aria-describedby="help-<?= $kind ?>">
         <small id="help-<?= $kind ?>"><?= $kind === 'reference' ? 'Upload an image that shows the look you want.' : ($kind === 'side' ? 'Photograph the pair from the side.' : 'Photograph the pair from above.') ?> JPG, PNG or WebP, up to 2 MB.</small>
         <input type="hidden" name="keep_<?= $kind ?>" value="<?= $kept ? '1' : '0' ?>">
@@ -98,7 +98,7 @@ $upload = static function (string $kind) use ($existing, $revision, $draft, $dra
 
 ob_start();
 ?>
-<main id="main-content" class="inner-page">
+<main id="main-content" class="inner-page reference-request-page">
     <?php render_customer_page_header('VELTRA / CUSTOMIZATION', $title, 'Choose a pair and show us the design you have in mind.'); ?>
     <div class="customer-container request-shell">
         <?php if ($flash): ?><p class="request-notice" role="<?= $flash['error'] ? 'alert' : 'status' ?>"><?= request_escape($flash['message']) ?></p><?php endif; ?>
@@ -117,6 +117,7 @@ ob_start();
         <?php else: ?>
             <?php if ($revision): ?><p class="request-notice"><strong>Changes for <?= request_number($revision) ?></strong><br><?= request_escape($events[0]['message'] ?? '') ?></p><?php endif; ?>
             <form class="request-panel request-wizard" novalidate data-request-wizard data-start="<?= $draft && $owner !== null ? '3' : '1' ?>" action="<?= request_escape(app_url('controllers/custom_request.php')) ?>" method="post" enctype="multipart/form-data">
+                <div class="reference-intro"><p class="reference-eyebrow">MADE FROM YOUR INSPIRATION</p><h2>Your idea. Your next pair.</h2><p>Choose your shoes, share a reference, and let VELTRA bring your vision to life.</p></div>
                 <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
                 <input type="hidden" name="action" value="<?= $revision ? 'revise' : 'submit' ?>">
                 <input type="hidden" name="submission_key" value="<?= request_escape($draft ? $draftKey : bin2hex(random_bytes(16))) ?>">
@@ -125,14 +126,15 @@ ob_start();
                     <input type="hidden" name="version" value="<?= (int) $request['version'] ?>">
                 <?php endif; ?>
                 <ol class="request-steps" aria-label="Request progress">
-                    <li data-progress="1">1. Choose shoes</li><li data-progress="2">2. Upload design</li><li data-progress="3">3. Review</li>
+                    <li data-progress="1">Choose shoes</li><li data-progress="2">Upload design</li><li data-progress="3">Review</li>
                 </ol>
                 <div data-step="1">
                     <h2 tabindex="-1">Choose your shoes</h2>
+                    <p class="reference-step-description">Start with a pair you own or find your fit in the VELTRA collection.</p>
                     <fieldset class="request-choices">
                         <legend class="sr-only">Shoe source</legend>
-                        <label><input type="radio" name="shoe_source" value="own" <?= $source === 'own' ? 'checked' : '' ?>><span><strong>Use My Own Shoes</strong><small>Send us photos of the pair you want customized.</small></span></label>
-                        <label><input type="radio" name="shoe_source" value="catalog" <?= $source === 'catalog' ? 'checked' : '' ?>><span><strong>Choose a Shoe from VELTRA</strong><small>Select a pair from our collection.</small></span></label>
+                        <label><input type="radio" name="shoe_source" value="own" <?= $source === 'own' ? 'checked' : '' ?>><span><strong>Use my own shoes</strong><small>A fresh look for a pair you already love.</small></span></label>
+                        <label><input type="radio" name="shoe_source" value="catalog" <?= $source === 'catalog' ? 'checked' : '' ?>><span><strong>Choose a VELTRA pair</strong><small>A new pair, customized just for you.</small></span></label>
                     </fieldset>
                     <div class="request-fields" data-source="own">
                         <h3>Photos of Your Shoes</h3>
@@ -150,23 +152,30 @@ ob_start();
                             </select>
                         </div>
                         <div class="request-field">
-                            <label for="request-variant">Color and size</label>
-                            <select id="request-variant" name="variant_id" data-variant>
-                                <option value="">Choose a color and size</option>
+                            <label for="request-color">Color</label>
+                            <select id="request-color" data-color aria-describedby="request-color-hint" disabled><option value="">Choose a shoe first</option></select>
+                            <small id="request-color-hint">Select a shoe to see available colors.</small>
+                        </div>
+                        <div class="request-field">
+                            <label for="request-variant">Size</label>
+                            <select id="request-variant" name="variant_id" data-variant aria-describedby="request-variant-hint">
+                                <option value="">Choose a color first</option>
                                 <?php foreach ($products as $slug => $variants): ?>
                                     <optgroup label="<?= request_escape($variants[0]['name']) ?>">
                                         <?php foreach ($variants as $variant): ?>
-                                            <option value="<?= (int) $variant['id'] ?>" data-product="<?= request_escape($slug) ?>" data-name="<?= request_escape($variant['name']) ?>" data-image="<?= request_escape(app_url($variant['image'] ?: 'images/products/placeholder.svg')) ?>" <?= (int) ($shoe['id'] ?? 0) === (int) $variant['id'] ? 'selected' : '' ?>><?= request_escape($variant['color']) ?> · EU <?= (int) $variant['eu_size'] ?></option>
+                                            <option value="<?= (int) $variant['id'] ?>" data-product="<?= request_escape($slug) ?>" data-color="<?= request_escape($variant['color']) ?>" data-size="<?= (int) $variant['eu_size'] ?>" data-name="<?= request_escape($variant['name']) ?>" data-image="<?= request_escape(app_url($variant['image'] ?: 'images/products/placeholder.svg')) ?>" data-photo-available="<?= $variant['image'] ? '1' : '0' ?>" data-sprite-column="<?= request_escape((string) ($variant['sprite_column'] ?? '')) ?>" data-sprite-row="<?= request_escape((string) ($variant['sprite_row'] ?? '')) ?>" <?= (int) ($shoe['id'] ?? 0) === (int) $variant['id'] ? 'selected' : '' ?>>Size <?= (int) $variant['eu_size'] ?></option>
                                         <?php endforeach; ?>
                                     </optgroup>
                                 <?php endforeach; ?>
                             </select>
+                            <small id="request-variant-hint" data-variant-hint>Select a color to see available sizes.</small>
                         </div>
-                        <figure class="request-preview" data-product-preview hidden><img alt=""><figcaption></figcaption></figure>
+                        <figure class="request-preview" data-product-preview hidden><span class="reference-shoe-frame"><img alt=""></span><figcaption aria-live="polite"></figcaption></figure>
                     </div>
                 </div>
                 <div data-step="2">
-                    <h2 tabindex="-1">Upload your design</h2>
+                    <h2 tabindex="-1">Share your inspiration</h2>
+                    <p class="reference-step-description">Upload a photo, sketch, or design you love. Clear images help us understand the details.</p>
                     <?php $upload('reference'); ?>
                     <div class="request-field">
                         <label for="request-notes">Design notes <small>(optional)</small></label>
@@ -175,6 +184,7 @@ ob_start();
                 </div>
                 <div data-step="3">
                     <h2 tabindex="-1">Review your request</h2>
+                    <p class="reference-step-description">Check your shoes, reference image, and contact details before sending.</p>
                     <section class="request-review" data-review></section>
                     <?php require __DIR__ . '/../customer/components/request-contact-fields.php'; ?>
                     <p>VELTRA will review your design and send a quote before you pay.</p>
@@ -186,6 +196,7 @@ ob_start();
                     <button type="button" class="request-primary" data-next hidden>Continue</button>
                     <button type="submit" class="request-primary" data-submit><?= $revision ? 'Submit Revised Design' : 'Submit Design Request' ?></button>
                 </div>
+                <p class="reference-assurance"><span aria-hidden="true">✓</span> A quote first. Your approval before payment.</p>
             </form>
             <p class="request-alternate">Want to try colors and materials? <a href="<?= request_escape($studioUrl) ?>">Design in 3D</a></p>
             <script defer src="<?= request_escape(app_url('src/js/custom-request.js')) ?>"></script>

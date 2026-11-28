@@ -175,7 +175,7 @@ function renderCart() {
         name.textContent = item.name;
         const edition = document.createElement("p");
         edition.className = "cart-item__edition";
-        edition.textContent = item.type === "custom_design" ? (item.templateName || "Custom design") + " · EU " + (item.configuration?.size ?? "—") : item.variantId ? item.color + " · EU " + item.size : "Standard collection edition";
+        edition.textContent = item.type === "custom_design" ? (item.templateName || "Custom design") + " · Size " + (item.configuration?.size ?? "—") : item.variantId ? item.color + " · Size " + item.size : "Standard collection edition";
         details.append(category, name, edition);
         if(item.type === 'custom_design') {
           const recover=document.createElement('button');recover.type='button';recover.className='cart-item__edit';recover.textContent='Continue editing';
@@ -598,7 +598,10 @@ function setProfileEditing(section, editing, restoreValues) {
         inputs.forEach(function (input, index) { input.value = originals[index] ?? ""; });
     }
 
-    inputs.forEach(function (input) { input.disabled = !editing; });
+    inputs.forEach(function (input) { if (input.type !== 'hidden') input.disabled = !editing; });
+    form.classList.toggle('is-editing', editing);
+    const editNotice = form.querySelector('[data-profile-edit-notice]');
+    if (editNotice) editNotice.hidden = !editing;
     const actions = form.querySelector("[data-profile-actions]");
     if (actions) actions.hidden = !editing;
     document.querySelectorAll(`[data-edit-profile="${section}"]`).forEach(function (button) {
@@ -607,7 +610,9 @@ function setProfileEditing(section, editing, restoreValues) {
 
     if (editing) {
         document.getElementById(section)?.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "start" });
-        window.setTimeout(function () { inputs[0]?.focus(); }, prefersReducedMotion ? 0 : 350);
+        window.setTimeout(function () { inputs.find(input => input.type !== 'hidden' && !input.readOnly)?.focus(); }, prefersReducedMotion ? 0 : 350);
+    } else if (restoreValues) {
+        document.querySelector(`[data-edit-profile="${section}"]`)?.focus();
     }
 }
 
@@ -621,6 +626,37 @@ document.querySelectorAll("[data-cancel-profile]").forEach(function (button) {
     button.addEventListener("click", function () {
         setProfileEditing(button.dataset.cancelProfile || "personal", false, true);
     });
+});
+
+profileForms.forEach(form => {
+    if (form.dataset.profileReopen === 'true') setProfileEditing(form.dataset.profileForm, true, false);
+});
+
+document.querySelectorAll('.profile-page #security input[type="password"]').forEach((input, index) => {
+    if (!input.id) input.id = 'profile-password-' + index;
+    const wrapper = document.createElement('span');
+    wrapper.className = 'profile-password-control';
+    input.replaceWith(wrapper);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    const eye = document.createElement('i');
+    eye.className = 'system-icon fa-solid fa-eye';
+    eye.setAttribute('aria-hidden', 'true');
+    toggle.append(eye);
+    toggle.title = 'Show password';
+    toggle.setAttribute('aria-controls', input.id);
+    toggle.setAttribute('aria-label', 'Show ' + input.name.replaceAll('_', ' '));
+    toggle.setAttribute('aria-pressed', 'false');
+    toggle.addEventListener('click', event => {
+        event.preventDefault();
+        const reveal = input.type === 'password';
+        input.type = reveal ? 'text' : 'password';
+        eye.className = 'system-icon fa-solid ' + (reveal ? 'fa-eye-slash' : 'fa-eye');
+        toggle.title = reveal ? 'Hide password' : 'Show password';
+        toggle.setAttribute('aria-pressed', String(reveal));
+        toggle.setAttribute('aria-label', (reveal ? 'Hide ' : 'Show ') + input.name.replaceAll('_', ' '));
+    });
+    wrapper.append(input, toggle);
 });
 
 const profileNavigationLinks = Array.from(document.querySelectorAll("[data-profile-nav]"));

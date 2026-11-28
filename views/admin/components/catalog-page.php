@@ -78,7 +78,7 @@
                         <?php endif; ?>
                         <?php $variantId = (int) $variant['id']; ?>
                         <div class="request-field">
-                            <label for="stock-<?= $variantId ?>">EU <?= (int) $variant['eu_size'] ?><span class="sr-only">, <?= request_escape($variant['color']) ?></span></label>
+                            <label for="stock-<?= $variantId ?>">Size <?= (int) $variant['eu_size'] ?><span class="sr-only">, <?= request_escape($variant['color']) ?></span></label>
                             <input id="stock-<?= $variantId ?>" type="number" name="stock[<?= $variantId ?>]" min="0" max="99999" required value="<?= (int) $variant['stock_quantity'] ?>">
                             <input type="hidden" name="original_stock[<?= $variantId ?>]" value="<?= (int) $variant['stock_quantity'] ?>">
                         </div>

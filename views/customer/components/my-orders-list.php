@@ -25,7 +25,7 @@
                         </span>
                         <span class="my-orders-identity">
                             <strong><?= request_escape($shoe['name'] ?? 'Customer-owned shoes') ?></strong>
-                            <span><?= request_escape($number) ?><?php if (isset($shoe['eu_size'])): ?> <span aria-hidden="true">·</span> EU <?= (int) $shoe['eu_size'] ?><?php endif; ?></span>
+                            <span><?= request_escape($number) ?><?php if (isset($shoe['eu_size'])): ?> <span aria-hidden="true">·</span> Size <?= (int) $shoe['eu_size'] ?><?php endif; ?></span>
                         </span>
                         <span class="my-orders-date"><span>Submitted</span><time datetime="<?= request_escape($submittedOn->format('Y-m-d')) ?>"><?= request_escape($submittedOn->format('M j, Y')) ?></time></span>
                         <span class="request-status" data-status="<?= request_escape($row['status']) ?>"><?= request_escape(CustomDesignRequests::STATUSES[$row['status']]) ?></span>

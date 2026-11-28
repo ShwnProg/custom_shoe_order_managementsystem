@@ -58,8 +58,23 @@ final class Catalog
         )->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function availablePairs(): array
+    public function availablePairs(bool $colorPreviews = false): array
     {
+        if ($colorPreviews) {
+            return $this->query(
+                "SELECT p.slug, p.name, v.id, v.price, s.eu_size, c.name AS color,
+                    i.image_url AS image, i.sprite_column, i.sprite_row
+                 FROM products p JOIN product_variants v ON v.product_id = p.id
+                 JOIN sizes s ON s.id = v.size_id JOIN product_colors c ON c.id = v.color_id
+                 LEFT JOIN product_images i ON i.id = (
+                    SELECT photo.id FROM product_images photo
+                    WHERE photo.product_id = p.id AND photo.color_id = c.id AND photo.photography_available = 1
+                    ORDER BY (photo.view_key = 'side') DESC, photo.sort_order, photo.id LIMIT 1
+                 )
+                 WHERE v.stock_quantity > 0 AND p.is_active = 1
+                 ORDER BY p.name, c.name, s.eu_size"
+            )->fetchAll(PDO::FETCH_ASSOC);
+        }
         return $this->query(
             "SELECT p.slug, p.name, v.id, v.price, s.eu_size, c.name AS color,
                 CASE WHEN pc.product_id IS NOT NULL THEN CONCAT('controllers/product_cover.php?id=', p.id)

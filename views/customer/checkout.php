@@ -212,14 +212,14 @@ ob_start();
                 <?php foreach ($lines as $line): ?>
                     <div class="ready-product">
                         <?php if (!empty($cover)): ?><img width="88" height="66" src="<?= request_escape(app_url(Catalog::coverPath($cover))) ?>" alt=""><?php endif; ?>
-                        <div><strong><?= request_escape($line['name']) ?></strong><small><?= request_escape($line['color']) ?> &middot; EU <?= (int) $line['eu_size'] ?> &middot; Qty <?= $line['quantity'] ?></small></div>
+                        <div><strong><?= request_escape($line['name']) ?></strong><small><?= request_escape($line['color']) ?> &middot; Size <?= (int) $line['eu_size'] ?> &middot; Qty <?= $line['quantity'] ?></small></div>
                     </div>
                 <?php endforeach; ?>
                 <?php if ($designs): ?>
                     <div class="ready-review-items">
                         <h3>Custom designs for review</h3>
                         <?php foreach ($designs as $design): ?>
-                            <p><strong><?= request_escape($design['shoe']['name']) ?></strong><br><?= request_escape($design['shoe']['template_name']) ?> &middot; EU <?= $design['shoe']['eu_size'] ?> &middot; <?= $design['shoe']['quantity'] ?> pair(s)<br>Design estimate <?= request_money($design['shoe']['pricing']['lineCentavos']) ?></p>
+                            <p><strong><?= request_escape($design['shoe']['name']) ?></strong><br><?= request_escape($design['shoe']['template_name']) ?> &middot; Size <?= $design['shoe']['eu_size'] ?> &middot; <?= $design['shoe']['quantity'] ?> pair(s)<br>Design estimate <?= request_money($design['shoe']['pricing']['lineCentavos']) ?></p>
                         <?php endforeach; ?>
                         <p class="ready-payment-note">VELTRA will send a quote for these designs after review.</p>
                     </div>

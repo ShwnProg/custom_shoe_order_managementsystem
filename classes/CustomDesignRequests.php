@@ -61,7 +61,7 @@ final class CustomDesignRequests
 
     public function catalog(): array
     {
-        return (new Catalog($this->db))->availablePairs();
+        return (new Catalog($this->db))->availablePairs(true);
     }
 
     public function listing(?int $owner): array

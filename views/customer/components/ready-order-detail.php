@@ -11,7 +11,7 @@ if(empty($adminArea)&&AdminOperations::enabled($conn)){require __DIR__.'/custome
         </div>
         <?php if (!empty($adminArea)): ?><p><strong><?= request_escape(trim($readyOrder['firstname'].' '.$readyOrder['lastname'])) ?></strong><br><?= request_escape($readyOrder['email']) ?></p><?php endif; ?>
         <?php foreach ($readyItems as $item): $pair = json_decode($item['product_snapshot'], true, flags: JSON_THROW_ON_ERROR); ?>
-            <p><strong><?= request_escape($pair['name']) ?></strong><br><?= request_escape($pair['color']) ?> &middot; EU <?= (int) $pair['eu_size'] ?> &middot; Qty <?= (int) $item['quantity'] ?></p>
+            <p><strong><?= request_escape($pair['name']) ?></strong><br><?= request_escape($pair['color']) ?> &middot; Size <?= (int) $pair['eu_size'] ?> &middot; Qty <?= (int) $item['quantity'] ?></p>
         <?php endforeach; ?>
         <h3 class="my-orders-files-heading"><?= $readyOrder['fulfillment'] === 'pickup' ? 'Store pickup' : 'Delivery' ?></h3>
         <p><?= request_escape($readyOrder['contact_name']) ?><br><?= request_escape($readyOrder['contact_phone']) ?></p>

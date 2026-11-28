@@ -7,10 +7,11 @@ $personalFields = [
 ];
 ?>
 <section class="profile-card" id="personal" data-profile-section>
-    <header><div><p class="overline">PERSONAL INFORMATION</p><h2>Your details</h2><p>Keep the information connected to your account accurate.</p></div><button class="button button--outline button--compact" type="button" data-edit-profile="personal"><?= customer_icon('edit') ?> Edit</button></header>
-    <form class="profile-form" data-profile-form="personal" method="post" action="<?= htmlspecialchars(app_url('controllers/account_process.php'), ENT_QUOTES, 'UTF-8') ?>">
+    <header><div><p class="overline"><?= customer_icon('user') ?> PERSONAL INFORMATION</p><h2>Your details</h2><p>Keep your name and contact number up to date for your orders.</p></div><button class="button button--outline button--compact" type="button" data-edit-profile="personal"><?= customer_icon('edit') ?> Edit</button></header>
+    <form class="profile-form" data-profile-form="personal" data-profile-reopen="<?= $profileInput ? 'true' : 'false' ?>" method="post" action="<?= htmlspecialchars(app_url('controllers/account_process.php'), ENT_QUOTES, 'UTF-8') ?>">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
         <input type="hidden" name="action" value="personal">
+        <p class="profile-edit-notice" data-profile-edit-notice role="status" hidden><?= customer_icon('edit') ?> You’re editing your details. Save your changes when you’re done.</p>
         <div class="profile-form__grid"><?php foreach ($personalFields as $field) { render_profile_field($field); } ?></div>
         <?php $editSection = 'personal'; require __DIR__ . '/profile-edit-actions.php'; ?>
     </form>

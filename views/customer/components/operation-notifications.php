@@ -7,8 +7,23 @@ if(($conn??null) instanceof PDO&&AdminOperations::enabled($conn)){
 }
 $notificationEscape=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
 ?>
-<div class="notification-panel__heading"><strong>Notifications</strong><span><?= $notificationUnread ?> unread</span></div>
-<?php foreach($notificationRows as $notification): $notificationLink=app_url('views/customer/orders.php?'.($notification['order_kind']==='ready'?'ready=':'request=').(int)$notification['order_id']); ?>
-<article class="ops-notification"><a href="<?= $notificationEscape($notificationLink) ?>"><?= !$notification['read_at']?'<strong>Unread &middot; </strong>':'' ?><?= $notificationEscape(ucfirst($notification['message'])) ?></a><small><?= $notificationEscape($notification['created_at']) ?></small>
-<?php if(!$notification['read_at']): ?><form action="<?= $notificationEscape(app_url('controllers/admin_operations.php')) ?>" method="post"><input type="hidden" name="csrf_token" value="<?= $notificationEscape(csrf_token()) ?>"><input type="hidden" name="notification_id" value="<?= (int)$notification['id'] ?>"><button name="action" value="mark_read">Mark as read</button></form><?php endif; ?></article>
-<?php endforeach;if(!$notificationRows): ?><div class="ops-notification">No order updates yet.</div><?php endif; ?>
+<div class="notification-panel__heading"><div><strong id="notification-panel-title">Notifications</strong><p>Your latest order updates</p></div><span class="notification-unread-count"><?= $notificationUnread ?> unread</span></div>
+<div class="notification-panel__list">
+<?php foreach($notificationRows as $notification):
+    $notificationLink=app_url('views/customer/orders.php?'.($notification['order_kind']==='ready'?'ready=':'request=').(int)$notification['order_id']);
+    $notificationMessage = str_ireplace(['ready-made', 'ready-pair'], 'ready-to-wear', $notification['message']);
+    $notificationParts = explode(' / ', $notificationMessage, 2);
+    $notificationDate = new DateTimeImmutable($notification['created_at']);
+    $isUnread = !$notification['read_at'];
+?>
+<article class="ops-notification<?= $isUnread ? ' is-unread' : '' ?>">
+    <span class="notification-item-icon" aria-hidden="true"><?= customer_icon('bag') ?></span>
+    <div class="notification-item-body">
+        <a href="<?= $notificationEscape($notificationLink) ?>"><strong><?= $notificationEscape(ucfirst($notificationParts[0])) ?></strong><span class="notification-order-label"><?= $notificationEscape($notificationParts[1] ?? ('Order #' . $notification['order_id'])) ?></span></a>
+        <div class="notification-item-meta"><time datetime="<?= $notificationEscape($notificationDate->format('Y-m-d\TH:i:s')) ?>" title="<?= $notificationEscape($notificationDate->format('F j, Y · g:i A')) ?>"><?= $notificationEscape($notificationDate->format('M j · g:i A')) ?></time><?php if($isUnread): ?><span class="notification-item-unread">Unread</span><?php endif; ?></div>
+        <?php if($isUnread): ?><form action="<?= $notificationEscape(app_url('controllers/admin_operations.php')) ?>" method="post"><input type="hidden" name="csrf_token" value="<?= $notificationEscape(csrf_token()) ?>"><input type="hidden" name="notification_id" value="<?= (int)$notification['id'] ?>"><button name="action" value="mark_read" aria-label="<?= $notificationEscape('Mark as read: ' . $notificationParts[0]) ?>">Mark as read <span aria-hidden="true">✓</span></button></form><?php endif; ?>
+    </div>
+</article>
+<?php endforeach;if(!$notificationRows): ?><div class="notification-empty"><span aria-hidden="true"><?= customer_icon('bell') ?></span><strong>You’re all caught up</strong><p>Updates about your orders will appear here.</p></div><?php endif; ?>
+</div>
+<a class="notification-panel__footer" href="<?= $notificationEscape(app_url('views/customer/orders.php')) ?>">View my orders <?= customer_icon('arrow') ?></a>
