@@ -718,6 +718,63 @@
     }
 }
 
+/* Saved designs: keep the familiar VELTRA neutrals with room for both order paths. */
+[data-studio-page="saved"] .container { max-width: 1180px; }
+[data-studio-page="saved"] .saved-heading {
+    align-items: end;
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    margin: 0 0 18px;
+    padding: 4px 0 26px;
+}
+[data-studio-page="saved"] .saved-heading__copy .studio-eyebrow { margin: 0 0 8px; }
+[data-studio-page="saved"] .saved-heading__copy h1,
+[data-studio-page="saved"] .saved-heading__copy h2 { font-size: clamp(30px, 4vw, 42px); margin: 0; }
+[data-studio-page="saved"] .saved-heading__copy > p:last-child { margin: 9px 0 0; color: #62625e; }
+[data-studio-page="saved"] .saved-count { color: #62625e; font-size: 12px; margin: 0 0 14px; }
+[data-studio-page="saved"] .saved-design-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; align-items: stretch; }
+[data-studio-page="saved"] .saved-design-card { border-color: #e4e2de; border-radius: 2px; display: flex; flex-direction: column; }
+[data-studio-page="saved"] .saved-design-card__visual {
+    align-items: center;
+    aspect-ratio: 4 / 3;
+    background: #f4f3f0;
+    display: flex;
+    justify-content: center;
+    overflow: hidden;
+    padding: 14px;
+}
+[data-studio-page="saved"] .saved-design-card__visual img { object-fit: contain; transition: transform .25s ease; }
+[data-studio-page="saved"] .saved-design-card__visual:hover img { transform: scale(1.035); }
+[data-studio-page="saved"] .saved-design-card .studio-card-body { display: flex; flex: 1; flex-direction: column; padding: 20px; }
+[data-studio-page="saved"] .saved-design-card__eyebrow { font-size: 9px; letter-spacing: .13em; margin: 0 0 7px; }
+[data-studio-page="saved"] .saved-design-card h2 { font-size: 20px; font-weight: 550; line-height: 1.25; margin: 0 0 10px; }
+[data-studio-page="saved"] .saved-design-card__details { display: flex; flex-wrap: wrap; gap: 7px; margin: 0; }
+[data-studio-page="saved"] .saved-design-card__details span { background: #f3f2ef; color: #454540; font-size: 11px; padding: 5px 8px; }
+[data-studio-page="saved"] .saved-design-card__date { color: #73736e; font-size: 11px; margin: 11px 0 0; }
+[data-studio-page="saved"] .saved-design-card__price { align-items: baseline; display: flex; flex-wrap: wrap; gap: 7px; margin: 17px 0 16px; }
+[data-studio-page="saved"] .saved-design-card__price strong { color: #191919; font-size: 20px; font-weight: 650; }
+[data-studio-page="saved"] .saved-design-card__price span { color: #73736e; font-size: 10px; }
+[data-studio-page="saved"] .saved-design-card__actions { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; margin-top: auto; }
+[data-studio-page="saved"] .saved-design-card__actions button { font-size: 11px !important; letter-spacing: .01em; min-height: 44px; padding: 10px 12px; text-transform: none; }
+[data-studio-page="saved"] .saved-design-card__note { color: #73736e; font-size: 10px; line-height: 1.5; margin: 10px 0 0; }
+[data-studio-page="saved"] .saved-design-card__delete { align-self: flex-start; border: 0; margin: 12px 0 -4px; min-height: 36px; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+[data-studio-page="saved"] .saved-design-footer { border-top: 1px solid #e4e2de; margin-top: 28px !important; padding-top: 16px; }
+[data-studio-page="saved"] .studio-empty { background: #fff; border: 1px solid #e4e2de; color: #62625e; padding: 36px; text-align: center; }
+@media (max-width: 900px) {
+    [data-studio-page="saved"] .saved-design-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+    [data-studio-page="saved"] .saved-heading { align-items: flex-start; flex-direction: column; gap: 16px; padding-bottom: 20px; }
+    [data-studio-page="saved"] .saved-heading > .studio-secondary { min-height: 42px; }
+    [data-studio-page="saved"] .saved-design-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    [data-studio-page="saved"] .saved-design-card__visual { aspect-ratio: 1.2 / 1; }
+    [data-studio-page="saved"] .saved-design-card .studio-card-body { padding: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-studio-page="saved"] .saved-design-card__visual img { transition: none; }
+}
+
 #studio-review {
     scroll-margin-top: 100px;
 }

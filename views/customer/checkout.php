@@ -45,7 +45,6 @@ if ($cartMode && array_key_exists('cart_payload', $input)) {
             throw new DomainException('This cart session expired. Reload the cart and try again.');
         }
         $newDraft = CartCheckout::draft($input['cart_payload']);
-        if ($newDraft['designs']) throw new DomainException('Custom designs need a separate review. Return to your cart and choose Continue customization.');
         $checkout->selections($newDraft['quantities']);
         $_SESSION['cart_checkout_draft'] = $newDraft + ['user' => $userId];
         header('Location: ' . $cartCheckoutUrl, true, 303);
@@ -93,7 +92,7 @@ try {
                     unset($_SESSION['cart_checkout_draft']);
                     $_SESSION['cart_checkout_receipt'] = ['user' => $userId, 'items' => $draft['receipt']];
                     $message = $draft['designs'] ? 'Your custom designs were sent for review.' : '';
-                    if ($draft['quantities']) $message = trim('Your ready-pair order was placed. ' . $message);
+                    if ($draft['quantities']) $message = trim('Your ready-to-wear order was placed. ' . $message);
                     request_flash($message);
                     header('Location: ' . request_order_url(), true, 303);
                     exit;
@@ -123,7 +122,7 @@ try {
         $cover = (new Catalog($conn))->products(false, (int) $selection['product_id'])[0] ?? null;
     }
 } catch (PDOException $failure) {
-    error_log('Ready pair checkout unavailable: ' . $failure->getMessage());
+    error_log('Ready-to-wear checkout unavailable: ' . $failure->getMessage());
     http_response_code(503);
     $error = 'Checkout is temporarily unavailable. Please try again.';
     $selection = null;
@@ -156,7 +155,7 @@ ob_start();
     <?php if (!$available): ?>
         <section class="request-panel">
             <h2><?= $paymentsAvailable?'Selection unavailable':'Checkout temporarily unavailable' ?></h2>
-            <p><?= $paymentsAvailable?'Return to the shop to choose an available pair and quantity.':'Please contact VELTRA before placing a ready-made order. You can still submit custom designs for review.' ?></p>
+            <p><?= $paymentsAvailable?'Return to the shop to choose an available pair and quantity.':'Please contact VELTRA before placing a ready-to-wear order. You can still submit custom designs for review.' ?></p>
             <a class="request-primary" href="<?= request_escape($productUrl) ?>"><?= $cartMode ? 'Review your cart' : 'Choose a pair' ?></a>
         </section>
     <?php else:

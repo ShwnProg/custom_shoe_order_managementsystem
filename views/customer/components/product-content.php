@@ -39,7 +39,7 @@
                 <h1 id="product-name"></h1>
                 <p id="product-price" class="detail-price"></p>
                 <p id="product-description" class="product-description"></p>
-                <p class="ready-note">Ready pair · Order as shown</p>
+                <p class="ready-note">Ready-to-wear shoes · Order as shown</p>
                 <fieldset class="color-field">
                     <legend>Color <span id="color-name"></span></legend>
                     <div id="colors" class="color-options"></div>

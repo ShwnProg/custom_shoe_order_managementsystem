@@ -32,7 +32,7 @@ try {
 } catch (DomainException $error) {
     request_flash($error->getMessage(), true);
 } catch (PDOException $error) {
-    error_log('Ready pair cancellation failed: ' . $error->getMessage());
+    error_log('Ready-to-wear cancellation failed: ' . $error->getMessage());
     request_flash('Cancellation is temporarily unavailable. Please try again.', true);
 }
 header('Location: ' . ready_order_url($id), true, 303);

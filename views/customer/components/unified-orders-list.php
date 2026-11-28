@@ -5,7 +5,7 @@ $search=is_string($_GET['q']??null)?mb_substr(trim($_GET['q']),0,100):'';
 $stageChoices=['all'=>'All','action'=>($adminList?'Needs Customer Action':'Needs Your Action'),'progress'=>'In Progress','completed'=>'Completed'];
 if($adminList)$stageChoices=['all'=>'All','review'=>'Needs Review']+$stageChoices;
 else $stageChoices['closed']='Closed';
-$typeChoices=['all'=>'All types','studio'=>'3D Design','reference'=>'Reference Design','ready'=>'Ready-made'];
+$typeChoices=['all'=>'All types','studio'=>'3D Design','reference'=>'Reference Design','ready'=>'Ready-to-wear'];
 if(!isset($stageChoices[$stageFilter]))$stageFilter='all';if(!isset($typeChoices[$typeFilter]))$typeFilter='all';
 $contextRows=array_values(array_filter($orderCards,static function($row)use($typeFilter,$search){
     $type=$row['source']==='studio'?'studio':($row['kind']==='ready'?'ready':'reference');

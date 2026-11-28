@@ -17,7 +17,7 @@ redirect_signed_in_storefront('product');
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta
             name="description"
-            content="Explore VELTRA ready pairs. Choose your color and size."
+            content="Explore VELTRA ready-to-wear shoes. Choose your color and size."
         />
         <title>Product | VELTRA</title>
         <link rel="icon" href="assets/brand/veltra-symbol.png" />

@@ -1,7 +1,7 @@
 <?php if (!$rows): ?>
-    <div class="admin-empty"><h2><?= isset($context['q'])||isset($context['status'])?'No matching ready-made orders':'No ready-made orders yet' ?></h2><p><?= isset($context['q'])||isset($context['status'])?'Try another search or clear the filters.':'Submitted purchases will appear here when customers place an order.' ?></p></div>
+    <div class="admin-empty"><h2><?= isset($context['q'])||isset($context['status'])?'No matching ready-to-wear orders':'No ready-to-wear orders yet' ?></h2><p><?= isset($context['q'])||isset($context['status'])?'Try another search or clear the filters.':'Submitted purchases will appear here when customers place an order.' ?></p></div>
 <?php else: ?>
-<section class="admin-queue" aria-label="Ready-made order results">
+<section class="admin-queue" aria-label="Ready-to-wear order results">
     <div class="admin-queue-head admin-queue-grid" aria-hidden="true"><span>Order / date</span><span>Customer</span><span>Products / quantity</span><span>Payment status</span><span class="admin-number">Order total</span><span></span></div>
     <ul class="admin-queue-list">
     <?php foreach($rows as $row): $pair=json_decode($row['product_snapshot'],true); $number=ready_order_number((int)$row['id']);

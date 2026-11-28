@@ -12,7 +12,7 @@ $reportCell=static function(string $key,mixed $value):string{
     if(in_array($key,['created_at','verified_at','payment_date'],true))return date($key==='payment_date'?'M j, Y':'M j, Y, g:i a',strtotime($value));
     if($key==='status')return (CustomDesignRequests::STATUSES+ReadyPairOrders::STATUSES+['pending'=>'Pending','verified'=>'Verified'])[$value]??ucfirst(str_replace('_',' ',$value));
     if($key==='entry_kind')return ucfirst($value);
-    if($key==='order_kind')return ['request'=>'Customization','ready'=>'Ready-made'][$value]??$value;
+    if($key==='order_kind')return ['request'=>'Customization','ready'=>'Ready-to-wear'][$value]??$value;
     if($key==='method')return ['gcash'=>'GCash','bank'=>'Bank transfer','card'=>'Card','cash'=>'Cash','cod'=>'Cash on delivery'][$value]??$value;
     return (string)$value;
 };

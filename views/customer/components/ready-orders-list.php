@@ -1,5 +1,5 @@
 <section class="my-orders-listing ready-orders-listing" aria-labelledby="ready-orders-heading">
-    <header class="my-orders-toolbar"><h2 id="ready-orders-heading">Ready pairs <span><?= count($readyOrders) ?></span></h2></header>
+    <header class="my-orders-toolbar"><h2 id="ready-orders-heading">Ready-to-wear shoes <span><?= count($readyOrders) ?></span></h2></header>
     <ul class="my-orders-list">
         <?php foreach ($readyOrders as $row):
             $pair = json_decode($row['product_snapshot'], true, flags: JSON_THROW_ON_ERROR);

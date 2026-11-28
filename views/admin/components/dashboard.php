@@ -10,8 +10,8 @@ if($canWork){
     $queues[]=['label'=>'Quality checks','context'=>['view'=>'production','status'=>'quality']];
     if($dashboardOps){
         $queues[]=['label'=>'Overdue jobs','context'=>['view'=>'production','status'=>'overdue']];
-        $queues[]=['label'=>'Ready-made confirmations','context'=>['view'=>'ready','status'=>'stage_unconfirmed']];
-        $queues[]=['label'=>'Ready-made packing','context'=>['view'=>'ready','status'=>'stage_confirmed']];
+        $queues[]=['label'=>'Ready-to-wear confirmations','context'=>['view'=>'ready','status'=>'stage_unconfirmed']];
+        $queues[]=['label'=>'Ready-to-wear packing','context'=>['view'=>'ready','status'=>'stage_confirmed']];
     }
 }
 $viewQueues=static function(array $links,string $label):void{ ?>
@@ -53,7 +53,7 @@ $viewQueues=static function(array $links,string $label):void{ ?>
 <section class="admin-dashboard-section" aria-labelledby="recent-title">
     <header class="admin-section-heading admin-section-heading--split"><h2 id="recent-title">Recent orders</h2><?php $viewQueues([
         ['label'=>'3D Design Orders','context'=>['view'=>'studio']],
-        ['label'=>'Ready-Made Orders','context'=>['view'=>'ready']],
+        ['label'=>'Ready-to-Wear Orders','context'=>['view'=>'ready']],
         ['label'=>'Customization Requests','context'=>['view'=>'requests']],
     ],'View queues'); ?></header>
     <?php if(!$recent): ?><p class="admin-caught-up">No orders yet.</p><?php else: ?>

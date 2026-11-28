@@ -10,7 +10,7 @@ function admin_request_sections(): array
         'orders' => ['Orders', 'orders'],
         'requests' => ['Customization Requests', 'request'],
         'studio' => ['3D Design Orders', 'studio'],
-        'ready' => ['Ready-Made Orders', 'ready'],
+        'ready' => ['Ready-to-Wear Orders', 'ready'],
         'payments' => ['Payments', 'payments'],
         'production' => ['Production & Fulfillment', 'production'],
         'fulfillment' => ['Fulfillment', 'fulfillment'],
@@ -28,7 +28,7 @@ function admin_request_filters(string $view): array
 {
     if ($view === 'payments') return [''=>['All payment orders','1=1'],'awaiting'=>['Awaiting payment','1=1'],'verified'=>['Paid orders','1=1'],'cod'=>['Cash on delivery','1=1'],'entries'=>['Entries needing review','1=1']];
     if ($view === 'ready') {
-        $filters = ['' => ['All ready-made orders', '1 = 1']];
+        $filters = ['' => ['All ready-to-wear orders', '1 = 1']];
         foreach (ReadyPairOrders::STATUSES as $status => $label) $filters[$status] = [$label, $status];
         if(($GLOBALS['conn']??null) instanceof PDO&&AdminOperations::enabled($GLOBALS['conn']))$filters['stage_dispatch']=['Ready to dispatch','packing'];
         if(($GLOBALS['conn']??null) instanceof PDO&&AdminOperations::enabled($GLOBALS['conn']))foreach(['unconfirmed','confirmed','packing','shipped','pickup','completed'] as $stage)$filters['stage_'.$stage]=['Fulfillment: '.ucfirst($stage),$stage];

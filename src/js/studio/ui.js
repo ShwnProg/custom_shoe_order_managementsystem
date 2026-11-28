@@ -276,13 +276,18 @@ async function renderSaved() {
   else root.replaceChildren(crumb("Saved Designs"));
   const heading = el("header", undefined, "studio-intro saved-heading");
   heading.append(
-    el(php ? "h2" : "h1", php ? "Your custom designs." : "Saved Designs."),
-    link("Create a design ↗", "templates", {}, "studio-primary"),
+    el("div", undefined, "saved-heading__copy"),
+    link("Create a design", "templates", {}, "studio-secondary"),
+  );
+  heading.firstChild.append(
+    el("p", "YOUR VELTRA", "studio-eyebrow"),
+    el(php ? "h2" : "h1", php ? "Saved designs" : "Saved Designs"),
+    el("p", "Your favorite details, ready when you are."),
   );
   root.append(heading);
   await renderDraftRecovery();
   const designs = await repo.listSavedDesigns();
-  if (!designs.length)
+  if (!designs.length) {
     root.append(
       el(
         "p",
@@ -290,23 +295,34 @@ async function renderSaved() {
         "studio-empty",
       ),
     );
-  const grid = el("div", undefined, "studio-grid");
+    root.append(prototypeNote());
+    return;
+  }
+  const count = el("p", designs.length + (designs.length === 1 ? " saved design" : " saved designs"), "saved-count");
+  root.append(count);
+  const grid = el("div", undefined, "studio-grid saved-design-grid");
   for (const d of designs) {
     const template = getTemplate(d.config.templateId) || {name:"Unavailable template",slug:"unavailable"};
-    const card = el("article", undefined, "studio-card");
+    const card = el("article", undefined, "studio-card saved-design-card");
+    const validForOrder = validateDesign(d.config, { forCart: true }).length === 0;
     const a = link("", "customize", { mode: "edit", template: template.slug, design: d.id });
+    a.className = "saved-design-card__visual";
+    a.setAttribute("aria-label", "Continue editing " + (d.config.name || "saved design"));
     if (d.preview) {
       const image = el("img");
       safeImage(image, d.preview, d.config.name + " saved design preview");
       a.append(image);
-    } else a.append(el("p", "Preview unavailable"));
+    } else a.append(el("span", "Preview unavailable"));
     const body = el("div", undefined, "studio-card-body"),
-      h = el("h2", d.config.name);
+      h = el("h2", d.config.name || "My custom VELTRA"),
+      details = el("p", undefined, "saved-design-card__details");
+    details.append(el("span", template.name));
+    details.append(el("span", "Size " + (d.config.size ?? "not selected")));
     body.append(
-      el("p", d.savedToAccount ? "SAVED TO ACCOUNT" : "SAVED ON THIS DEVICE", "studio-eyebrow"),
+      el("p", d.savedToAccount ? "SAVED TO YOUR ACCOUNT" : "SAVED ON THIS DEVICE", "studio-eyebrow saved-design-card__eyebrow"),
       h,
-      el("p", template.name + " · Size " + (d.config.size ?? "not selected")),
-      el("p", "Saved " + new Date(d.updatedAt).toLocaleDateString("en-PH")),
+      details,
+      el("p", "Saved " + new Date(d.updatedAt).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" }), "saved-design-card__date"),
     );
     const issues = validateDesign(d.config);
     if (d.config.configurationVersion === 1)
@@ -327,25 +343,59 @@ async function renderSaved() {
       );
     else
       body.append(
-        el("p", peso(priceDesign(d.config).unitCentavos), "studio-price"),
+        el("p", undefined, "saved-design-card__price")
       );
-    body.append(
-      link(
-        "Continue Design ↗",
-        "customize",
-        { mode: "edit", template: template.slug, design: d.id },
-        "studio-primary",
-      ),
-    );
+    const price = body.querySelector(".saved-design-card__price");
+    if (price) {
+      try { price.append(el("strong", peso(priceDesign(d.config).unitCentavos)), el("span", "estimated per pair")); }
+      catch { price.append(el("span", "Price available after review")); }
+    }
+    if (validForOrder) {
+      const actions = el("div", undefined, "saved-design-card__actions");
+      const add = button("Add to cart", async () => {
+        add.disabled = true;
+        add.textContent = "Adding…";
+        try {
+          await repo.addDesignToCart(d.config, d.preview, d.id);
+          await badges();
+          add.textContent = "Added to cart";
+          add.disabled = true;
+          add.setAttribute("aria-live", "polite");
+        } catch (e) {
+          add.disabled = false;
+          add.textContent = "Add to cart";
+          throw e;
+        }
+      }, "studio-secondary");
+      add.classList.add("saved-design-card__add");
+      const buy = button("Buy now", async () => {
+        buy.disabled = true;
+        buy.textContent = "Preparing…";
+        try {
+          await repo.addDesignToCart(d.config, d.preview, d.id);
+          location.href = new URL("views/customer/cart.php?from=storefront&checkout=1", siteRoot).href;
+        } catch (e) {
+          buy.disabled = false;
+          buy.textContent = "Buy now";
+          throw e;
+        }
+      }, "studio-primary");
+      buy.classList.add("saved-design-card__buy");
+      actions.append(add, buy);
+      body.append(actions, el("p", "VELTRA will confirm your final quote before payment.", "saved-design-card__note"));
+    } else {
+      const continueLink = link("Choose a size to order", "customize", { mode: "edit", template: template.slug, design: d.id }, "studio-primary");
+      body.append(continueLink, el("p", "Your saved design stays unchanged until you save your edits.", "saved-design-card__note"));
+    }
     body.append(button('Delete design', async () => {
       if (!window.confirm('Delete this saved design? Submitted requests are kept.')) return;
       await repo.deleteDesign(d.id);
       await renderSaved();
-    }));
+    }, "text-button saved-design-card__delete"));
     card.append(a, body);
     grid.append(card);
   }
-  root.append(grid, prototypeNote());
+  root.append(grid, el("p", "Custom designs are reviewed by VELTRA. You’ll receive a final quote before any payment is due.", "studio-privacy saved-design-footer"));
 }
 async function renderCart() {
   root.replaceChildren(crumb("Cart"), el("h1", "Your Cart."));
@@ -397,7 +447,7 @@ async function renderCart() {
       content.append(
         el(
           "p",
-          (item.color || item.category || "Ready pair") +
+          (item.color || item.category || "Ready-to-wear shoes") +
             (item.size ? " · Size " + item.size : "") +
             " · Qty " +
             item.quantity,

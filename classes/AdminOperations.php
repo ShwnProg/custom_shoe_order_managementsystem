@@ -61,7 +61,7 @@ final class AdminOperations
             foreach($users as $user){
                 if((int)$user!==$owner&&!($this->can((int)$user,'review')||$this->can((int)$user,'payments')||$this->can((int)$user,'production')))continue;
                 if((int)$user===$owner&&in_array($action,['work save','qc fail','rework'],true))continue;
-                $this->query('INSERT IGNORE INTO admin_notifications(user_id,event_key,order_kind,order_id,message) VALUES(?,?,?,?,?)',[$user,'audit:'.$event,$kind,$id,mb_substr($action.' / '.($kind==='ready'?'Ready-made order':'Customization').' #'.$id,0,250)]);
+                $this->query('INSERT IGNORE INTO admin_notifications(user_id,event_key,order_kind,order_id,message) VALUES(?,?,?,?,?)',[$user,'audit:'.$event,$kind,$id,mb_substr($action.' / '.($kind==='ready'?'Ready-to-wear order':'Customization').' #'.$id,0,250)]);
             }
         }
     }
@@ -190,7 +190,7 @@ final class AdminOperations
             if(($in['stock_reconciliation']??'')!=='already_reserved')throw new DomainException('Historical stock is unknown. Confirm an existing reservation with a reconciliation reason, or adjust inventory first.');
             self::text($in,'reason',1500,true);
         }elseif($work['stock_state']==='none'){
-            foreach((new ReadyPairOrders($this->db))->orderItems($order) as $line)$this->stock($actor,(int)$line['variant_id'],-(int)$line['quantity'],'Ready-made reservation',['ready_order_id'=>$order['id']]);
+            foreach((new ReadyPairOrders($this->db))->orderItems($order) as $line)$this->stock($actor,(int)$line['variant_id'],-(int)$line['quantity'],'Ready-to-wear reservation',['ready_order_id'=>$order['id']]);
         }elseif($work['stock_state']!=='reserved')throw new DomainException('This stock reservation is unavailable.');
         $this->query("UPDATE admin_order_work SET stock_state='reserved' WHERE order_kind='ready' AND order_id=?",[$order['id']]);
     }
@@ -207,7 +207,7 @@ final class AdminOperations
             if($order['shoe_source']==='catalog'&&$order['status']==='accepted'&&$work['stock_state']!=='released')$this->stock((int)$in['_actor'],(int)$order['variant_id'],1,'Cancelled customization reservation',['request_id'=>$order['id'],'reason'=>$reason]);
             $this->query("UPDATE custom_design_requests SET status='cancelled',version=version+1 WHERE id=?",[$order['id']]);
         }else{
-            if($work['stock_state']==='reserved')foreach((new ReadyPairOrders($this->db))->orderItems($order) as $line)$this->stock((int)$in['_actor'],(int)$line['variant_id'],(int)$line['quantity'],'Cancelled ready-made reservation',['ready_order_id'=>$order['id'],'reason'=>$reason]);
+            if($work['stock_state']==='reserved')foreach((new ReadyPairOrders($this->db))->orderItems($order) as $line)$this->stock((int)$in['_actor'],(int)$line['variant_id'],(int)$line['quantity'],'Cancelled ready-to-wear reservation',['ready_order_id'=>$order['id'],'reason'=>$reason]);
             $this->query("UPDATE ready_pair_orders SET status='cancelled',cancelled_at=NOW() WHERE id=?",[$order['id']]);
         }
         $this->query("UPDATE admin_order_work SET fulfillment='cancelled',stock_state='released',internal_notes=CONCAT(COALESCE(internal_notes,''),?) WHERE order_kind=? AND order_id=?",["\nCancellation: ".$reason,$kind,$order['id']]);

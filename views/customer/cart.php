@@ -37,13 +37,13 @@ ob_start();
             </div>
             <aside class="cart-summary" data-cart-summary>
                 <p class="overline">ORDER SUMMARY</p><h2>Ready when you are.</h2>
-                <dl><div><dt>Ready pairs subtotal</dt><dd data-cart-subtotal>&#8369;0</dd></div><div data-cart-custom-review hidden><dt>Custom pairs</dt><dd>Quoted after review</dd></div><div><dt>Delivery</dt><dd>Calculated at checkout</dd></div></dl>
+                <dl><div><dt>Ready-to-wear subtotal</dt><dd data-cart-subtotal>&#8369;0</dd></div><div data-cart-custom-review hidden><dt>Custom pairs</dt><dd>Quoted after review</dd></div><div><dt>Delivery</dt><dd>Calculated at checkout</dd></div></dl>
                 <form method="post" action="<?= request_escape(app_url('views/customer/checkout.php') . '?cart=1') ?>" enctype="multipart/form-data" data-cart-checkout-form>
                     <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
                     <input type="hidden" name="cart_payload">
                     <button class="button button--dark" type="submit" data-cart-checkout>Continue to checkout <?= customer_icon('arrow') ?></button>
                 </form>
-                <p>Checkout is for ready-made pairs. For an older custom design in this cart, choose Continue customization to submit it for review.</p>
+                    <p>Custom designs are submitted to VELTRA for review. You’ll receive a final quote before any payment is due.</p>
                 <a class="text-link" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>">Continue shopping <?= customer_icon('arrow') ?></a>
             </aside>
         </div>

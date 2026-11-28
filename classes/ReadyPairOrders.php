@@ -81,8 +81,8 @@ final class ReadyPairOrders
     {
         $ops=AdminOperations::enabled($this->db);$fulfillment=null;
         if($ops&&str_starts_with($status,'stage_')){$fulfillment=substr($status,6);if(!in_array($fulfillment,['unconfirmed','confirmed','packing','shipped','pickup','completed','dispatch'],true))throw new InvalidArgumentException('Unsupported fulfillment stage.');$status='';}
-        if ($status !== '' && !isset(self::STATUSES[$status])) throw new InvalidArgumentException('Unsupported ready-made status.');
-        if (!in_array($stage,['','fulfillment','preparation'],true)) throw new InvalidArgumentException('Unsupported ready-made stage.');
+        if ($status !== '' && !isset(self::STATUSES[$status])) throw new InvalidArgumentException('Unsupported ready-to-wear status.');
+        if (!in_array($stage,['','fulfillment','preparation'],true)) throw new InvalidArgumentException('Unsupported ready-to-wear stage.');
         $where = '1 = 1'; $params = [];
         if($fulfillment!==null){$where.=" AND o.status<>'cancelled' AND COALESCE((SELECT fulfillment FROM admin_order_work w WHERE w.order_kind='ready' AND w.order_id=o.id),'unconfirmed')=?";$params[]=$fulfillment;}
         if($fulfillment==='dispatch'){$params[count($params)-1]='packing';$where.=" AND o.status IN ('paid','cod_pending')";}
@@ -211,7 +211,7 @@ final class ReadyPairOrders
                 }
             }
             if(AdminOperations::enabled($this->db)){
-                $ops=new AdminOperations($this->db);$ops->work('ready',$ops->order('ready',$id),true);$ops->audit($user,'ready',$id,'Ready-made order submitted',null,['quantity'=>array_sum($quantities),'total_centavos'=>$total]);
+                $ops=new AdminOperations($this->db);$ops->work('ready',$ops->order('ready',$id),true);$ops->audit($user,'ready',$id,'Ready-to-wear order submitted',null,['quantity'=>array_sum($quantities),'total_centavos'=>$total]);
             }
             if ($ownsTransaction) $this->db->commit();
             return $id;

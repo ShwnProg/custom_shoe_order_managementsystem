@@ -233,7 +233,7 @@ function renderCart() {
     if (cartEmpty) cartEmpty.hidden = cart.length !== 0;
     if (cartSummary) cartSummary.classList.toggle("is-empty", cart.length === 0);
     const checkout = document.querySelector("[data-cart-checkout]");
-    if (checkout) checkout.disabled = !cart.some(item => item.type !== "custom_design") || cart.some(item => item.pricingError);
+    if (checkout) checkout.disabled = !cart.length || cart.some(item => item.pricingError);
     updateCartBadges(cart);
 }
 
@@ -261,12 +261,12 @@ cartCheckoutForm?.addEventListener("submit", async event => {
     button.disabled = true;
     try {
         await (await customerCartRepository).getCart();
-        const cart = readCart().filter(item=>item.type !== "custom_design");
+        const cart = readCart();
         if (!cart.length || cart.some(item => item.pricingError)) {
             throw new Error("Review the unavailable items before continuing.");
         }
         if (cart.some(item => item.type !== "custom_design" && !item.variantId)) {
-            throw new Error("Choose a color and size for each ready pair before continuing.");
+            throw new Error("Choose a color and size for each ready-to-wear shoe before continuing.");
         }
         cartCheckoutForm.elements.cart_payload.value = JSON.stringify(cart.map(item => item.type === "custom_design" ? {
             key: cartItemKey(item), type: item.type, quantity: item.quantity,
@@ -286,7 +286,14 @@ const customerScriptUrl = document.currentScript.src;
 const customerCartRepository = import(new URL("studio/repository.js", customerScriptUrl).href);
 customerCartRepository
     .then(repo => repo.getCart())
-    .then(() => { updateCartBadges(); renderCart(); })
+    .then(() => {
+        updateCartBadges();
+        renderCart();
+        if (cartItemsContainer && new URLSearchParams(location.search).get("checkout") === "1") {
+            const checkout = document.querySelector("[data-cart-checkout]");
+            if (checkout && !checkout.disabled) cartCheckoutForm.requestSubmit();
+        }
+    })
     .catch(error => showCustomerToast(error.message));
 
 if (notificationButton && notificationPanel) {

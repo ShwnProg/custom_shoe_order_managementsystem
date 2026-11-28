@@ -45,7 +45,7 @@ final class AdminDashboard
             $custom=$this->count("SELECT COUNT(*) FROM custom_design_requests r WHERE r.shoe_source IN ('own','catalog','studio') AND ".self::dispatchCondition($this->db));
             $ready=$this->installed?$this->count("SELECT COUNT(*) FROM ready_pair_orders r JOIN admin_order_work w ON w.order_kind='ready' AND w.order_id=r.id WHERE r.status IN ('paid','cod_pending') AND w.fulfillment='packing'"):0;
             $links=[['label'=>'Custom orders','count'=>$custom,'context'=>['view'=>'fulfillment','status'=>'dispatch']]];
-            if($this->installed)$links[]=['label'=>'Ready-made','count'=>$ready,'context'=>['view'=>'ready','status'=>'stage_dispatch']];
+            if($this->installed)$links[]=['label'=>'Ready-to-wear','count'=>$ready,'context'=>['view'=>'ready','status'=>'stage_dispatch']];
             $cards[]=['key'=>'fulfillment','label'=>'Ready to fulfill','count'=>$custom+$ready,'unit'=>'orders','links'=>$links];
         }
         return $cards;
@@ -101,7 +101,7 @@ final class AdminDashboard
         return ReadyPairOrders::STATUSES[$row['status']]??$row['status'];
     }
 
-    public static function type(array $row): string { return $row['kind']==='ready'?'Ready-made':($row['source']==='studio'?'3D design':'Custom request'); }
+    public static function type(array $row): string { return $row['kind']==='ready'?'Ready-to-wear':($row['source']==='studio'?'3D design':'Custom request'); }
     public static function reference(array $row): string { return $row['kind']==='ready'?ready_order_number((int)$row['id']):request_number((int)$row['id']); }
     public static function context(array $row): array { return ['view'=>$row['kind']==='ready'?'ready':($row['source']==='studio'?'studio':'requests')]; }
 }

@@ -19,7 +19,7 @@ ob_start();
     <?php render_customer_page_header(
         'VELTRA / CUSTOMIZE',
         'Customize',
-        'Customize a template or your own shoes. You can also shop ready-made pairs.'
+        'Customize a template or your own shoes. You can also shop ready-to-wear pairs.'
     ); ?>
 
     <div class="shop-layout container">
@@ -55,7 +55,7 @@ ob_start();
 
         <section class="ready-pairs" id="ready-pairs" aria-labelledby="ready-pairs-title">
             <header class="ready-pairs__header">
-                <div><h2 id="ready-pairs-title">Ready pairs</h2><p>Prefer a ready-made pair? Shop these styles as shown or request customization.</p></div>
+                <div><h2 id="ready-pairs-title">Ready-to-wear shoes</h2><p>Prefer a ready-to-wear pair? Shop these styles as shown or request customization.</p></div>
                 <p class="ready-pairs__count" aria-live="polite"><?= count($products) ?> pairs</p>
             </header>
 

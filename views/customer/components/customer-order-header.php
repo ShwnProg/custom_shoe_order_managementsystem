@@ -1,7 +1,7 @@
 <?php
 $detailRecord=$readyOrder?:$order;
 $detailNumber=$readyOrder?ready_order_number((int)$readyOrder['id']):request_number((int)$order['id']);
-$detailType=$readyOrder?'Ready-made order':($order['shoe_source']==='studio'?'Custom 3D order':'Custom design request');
+$detailType=$readyOrder?'Ready-to-wear order':($order['shoe_source']==='studio'?'Custom 3D order':'Custom design request');
 $detailCreated=strtotime((string)($detailRecord['created_at']??''));
 ?>
 <header class="order-detail-header">

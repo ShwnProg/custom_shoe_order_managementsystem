@@ -46,7 +46,7 @@ final class OrderFlow
             $row['stage']=self::stage($row);
             $row['shoe']=json_decode($row['snapshot'] ?? 'null', true) ?? [];
             $row['number']=($row['kind']==='ready'?'VP-':'VR-').str_pad((string)$row['id'],5,'0',STR_PAD_LEFT);
-            $row['type']=$row['kind']==='ready'?'Ready-made':($row['source']==='studio'?'3D Design':'Reference Design');
+            $row['type']=$row['kind']==='ready'?'Ready-to-wear':($row['source']==='studio'?'3D Design':'Reference Design');
         }
         return $rows;
     }

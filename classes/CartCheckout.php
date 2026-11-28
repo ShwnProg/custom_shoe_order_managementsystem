@@ -30,7 +30,7 @@ final class CartCheckout
             }
             $variant = $item['variant'] ?? null;
             if (!is_int($variant) || $variant < 1) {
-                throw new DomainException('Choose a color and size for each ready pair before checking out.');
+                throw new DomainException('Choose a color and size for each ready-to-wear shoe before checking out.');
             }
             $quantities[$variant] = ($quantities[$variant] ?? 0) + $quantity;
             if ($quantities[$variant] > 99) {

@@ -214,7 +214,7 @@ export async function recoverCartDesign(itemKey) {
   await persistWorkspace({sessionId,config,savedId:null,baseline:'',legacyCartKey:itemKey,updatedAt:new Date().toISOString()});
   return {sessionId,slug:template.slug};
 }
-export async function addDesignToCart(config, preview) {
+export async function addDesignToCart(config, preview, savedDesignId = null) {
   const template = getTemplate(config?.templateId);
   const errors = validateDesign(config, { forCart: true });
   if (errors.length) throw Error(errors.join(" "));
@@ -224,10 +224,14 @@ export async function addDesignToCart(config, preview) {
     throw Error(
       "The cart could not be read. Its saved contents have been preserved.",
     );
-  const cartItemId = uuid();
+  const existingIndex = savedDesignId
+    ? cart.findIndex(row => row.type === "custom_design" && row.customerId === customerId && row.sourceSavedDesignId === savedDesignId)
+    : -1;
+  const cartItemId = existingIndex >= 0 ? cart[existingIndex].cartItemId : uuid();
   const row = {
     id: -(Date.now() + Math.floor(Math.random() * 10000)),
     cartItemId,
+    ...(savedDesignId ? { sourceSavedDesignId: savedDesignId } : {}),
     type: "custom_design",
     customerId,
     name: config.name,
@@ -278,7 +282,8 @@ export async function addDesignToCart(config, preview) {
     createdAt: new Date().toISOString(),
     requiresBusinessReview: true,
   };
-  cart.push(row);
+  if (existingIndex >= 0) cart[existingIndex] = row;
+  else cart.push(row);
   write(cartKey, cart);
   return clone(row);
 }

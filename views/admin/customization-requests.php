@@ -60,7 +60,7 @@ try {
         require __DIR__ . '/components/catalog-controller.php';
     } elseif ($id > 0 && $section === 'ready') {
         $readyOrder = $readyOrders->findForAdmin($id);
-        if ($readyOrder) { $title = 'Ready-made order details'; $readyItems = $readyOrders->orderItems($readyOrder); }
+        if ($readyOrder) { $title = 'Ready-to-wear order details'; $readyItems = $readyOrders->orderItems($readyOrder); }
         else { http_response_code(404); $error = 'Order not found'; }
     } elseif ($id > 0) {
         $order = $requests->find($id, null);
@@ -119,7 +119,7 @@ ob_start();
 <?php if ($error): ?>
     <section class="admin-empty"><h2><?= request_escape($error) ?></h2><p><a class="request-link" href="<?= request_escape(admin_request_url($context)) ?>">Back to <?= request_escape($sectionTitle) ?></a></p></section>
 <?php elseif ($readyOrder): ?>
-    <a class="admin-back" href="<?= request_escape(admin_request_url($context)) ?>"><?= customer_icon('arrow') ?>Back to Ready-Made Orders</a>
+    <a class="admin-back" href="<?= request_escape(admin_request_url($context)) ?>"><?= customer_icon('arrow') ?>Back to Ready-to-Wear Orders</a>
     <?php require __DIR__ . '/components/ready-order-detail.php'; ?>
 <?php elseif ($order): ?>
     <a class="admin-back" href="<?= request_escape(admin_request_url($context)) ?>"><?= customer_icon('arrow') ?>Back to <?= request_escape($sectionTitle) ?></a>
@@ -140,10 +140,10 @@ ob_start();
     <?php if(in_array($section,['production','fulfillment'],true)): ?><nav class="admin-filter-tabs" aria-label="Production and fulfillment"><a href="<?= request_escape(admin_request_url(['view'=>'production'])) ?>" <?= $section==='production'?'aria-current="page"':'' ?>>Production</a><a href="<?= request_escape(admin_request_url(['view'=>'fulfillment'])) ?>" <?= $section==='fulfillment'?'aria-current="page"':'' ?>>Fulfillment</a></nav><?php endif; ?>
     <?php require __DIR__ . '/components/request-queue.php'; ?>
     <?php if (in_array($section,['production','fulfillment'],true) && ($readyRows || empty($context['status']))): ?>
-        <section class="admin-activity" aria-label="Related ready-made orders">
-            <div class="admin-section-heading"><h2>Ready-made fulfillment</h2><p>Confirm paid and cash-on-delivery purchases, then prepare them for dispatch or pickup.</p></div>
-            <p><a class="request-secondary" href="<?= request_escape(admin_request_url(['view'=>'ready'])) ?>">View all ready-made orders</a></p>
-            <?php if (count($readyRows)>25): ?><p>Showing the 25 most recently updated matching ready-made orders. Open the full ready-made list for pagination.</p><?php endif; ?>
+        <section class="admin-activity" aria-label="Related ready-to-wear orders">
+            <div class="admin-section-heading"><h2>Ready-to-wear fulfillment</h2><p>Confirm paid and cash-on-delivery purchases, then prepare them for dispatch or pickup.</p></div>
+            <p><a class="request-secondary" href="<?= request_escape(admin_request_url(['view'=>'ready'])) ?>">View all ready-to-wear orders</a></p>
+            <?php if (count($readyRows)>25): ?><p>Showing the 25 most recently updated matching ready-to-wear orders. Open the full ready-to-wear list for pagination.</p><?php endif; ?>
             <?php $mainRows=$rows; $rows=array_slice($readyRows,0,25); require __DIR__ . '/components/ready-table.php'; $rows=$mainRows; ?>
         </section>
     <?php endif; ?>
