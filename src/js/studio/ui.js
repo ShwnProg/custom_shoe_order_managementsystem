@@ -192,6 +192,64 @@ function confirmChange(title, message, label, action) {
   confirmAction = action;
   confirmDialog.showModal();
 }
+function openDeleteDesign(design, trigger, onDelete) {
+  const dialog = el('dialog', undefined, 'studio-dialog saved-delete-dialog');
+  dialog.setAttribute('aria-labelledby', 'saved-delete-title');
+  dialog.setAttribute('aria-describedby', 'saved-delete-description');
+  const icon = el('div', undefined, 'saved-delete-dialog__icon');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.append(trigger.querySelector('svg').cloneNode(true));
+  const title = el('h2', 'Delete saved design?');
+  title.id = 'saved-delete-title';
+  const description = el('p', 'This will permanently remove this design from your saved collection.');
+  description.id = 'saved-delete-description';
+  const preview = el('div', undefined, 'saved-delete-dialog__design');
+  if (design.preview) {
+    const image = el('img');
+    safeImage(image, design.preview, '');
+    preview.append(image);
+  }
+  preview.append(el('strong', design.config.name || 'My custom VELTRA'));
+  const note = el('p', 'Items already in your cart and submitted orders will stay available.', 'saved-delete-dialog__note');
+  const failure = el('p', undefined, 'saved-delete-dialog__error');
+  failure.setAttribute('role', 'alert');
+  failure.hidden = true;
+  let busy = false;
+  const dismiss = () => { if (!busy) dialog.close(); };
+  const close = button('×', dismiss, 'saved-delete-dialog__close');
+  close.setAttribute('aria-label', 'Close delete dialog');
+  const keep = button('Keep design', dismiss, 'studio-secondary');
+  keep.autofocus = true;
+  const remove = button('Delete design', async () => {
+    if (busy) return;
+    busy = true;
+    keep.disabled = close.disabled = remove.disabled = true;
+    remove.textContent = 'Deleting…';
+    dialog.setAttribute('aria-busy', 'true');
+    failure.hidden = true;
+    try {
+      await repo.deleteDesign(design.id);
+      dialog.close();
+      await onDelete();
+    } catch (error) {
+      failure.textContent = error.message || 'Unable to delete this design. Please try again.';
+      failure.hidden = false;
+    } finally {
+      busy = false;
+      keep.disabled = close.disabled = remove.disabled = false;
+      remove.textContent = 'Delete design';
+      dialog.removeAttribute('aria-busy');
+    }
+  }, 'saved-delete-dialog__confirm');
+  const actions = el('div', undefined, 'saved-delete-dialog__actions');
+  actions.append(keep, remove);
+  dialog.append(close, icon, title, description, preview, note, failure, actions);
+  dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+  keep.focus();
+}
 async function renderTemplates() {
   root.replaceChildren(crumb("Choose a Template"));
   const templates = (await repo.listTemplates()).filter((t) => t.enabled && t.availableForNew !== false);
@@ -387,12 +445,31 @@ async function renderSaved() {
       const continueLink = link("Choose a size to order", "customize", { mode: "edit", template: template.slug, design: d.id }, "studio-primary");
       body.append(continueLink, el("p", "Your saved design stays unchanged until you save your edits.", "saved-design-card__note"));
     }
-    body.append(button('Delete design', async () => {
-      if (!window.confirm('Delete this saved design? Submitted requests are kept.')) return;
-      await repo.deleteDesign(d.id);
-      await renderSaved();
-    }, "text-button saved-design-card__delete"));
-    card.append(a, body);
+    const remove = button('', async () => {
+      openDeleteDesign(d, remove, async () => {
+        const position = [...grid.children].indexOf(card);
+        await renderSaved();
+        const remaining = root.querySelectorAll('.saved-design-card__delete');
+        const focusTarget = remaining[Math.min(position, remaining.length - 1)] || root.querySelector('.saved-heading a');
+        focusTarget?.focus();
+      });
+    }, 'saved-design-card__delete');
+    remove.setAttribute('aria-label', 'Delete design');
+    remove.title = 'Delete ' + (d.config.name || 'saved design');
+    const trash = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    trash.setAttribute('viewBox', '0 0 24 24');
+    trash.setAttribute('fill', 'none');
+    trash.setAttribute('stroke', 'currentColor');
+    trash.setAttribute('stroke-width', '1.6');
+    trash.setAttribute('stroke-linecap', 'round');
+    trash.setAttribute('stroke-linejoin', 'round');
+    trash.setAttribute('aria-hidden', 'true');
+    trash.setAttribute('focusable', 'false');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6');
+    trash.append(path);
+    remove.append(trash);
+    card.append(a, remove, body);
     grid.append(card);
   }
   root.append(grid, el("p", "Custom designs are reviewed by VELTRA. You’ll receive a final quote before any payment is due.", "studio-privacy saved-design-footer"));

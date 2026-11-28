@@ -163,33 +163,56 @@ function renderCart() {
         const image = document.createElement("img");
         image.src = item.image;
         image.alt = `${item.name} shoe`;
+        image.addEventListener("error", () => { image.hidden = true; visual.textContent = "Preview unavailable"; }, { once: true });
         visual.appendChild(image);
 
         const details = document.createElement("div");
         details.className = "cart-item__details";
         const category = document.createElement("p");
         category.className = "overline";
-        category.textContent = item.category;
+        category.textContent = item.type === "custom_design" ? "Custom design" : "Ready-to-wear";
         const name = document.createElement("h3");
         name.textContent = item.name;
         const edition = document.createElement("p");
-        edition.textContent = item.type === "custom_design" ? (item.templateName || "Custom design") + " / Size " + item.configuration.size + " / Business review required" : item.variantId ? item.color + " / " + item.size : "Standard collection edition";
+        edition.className = "cart-item__edition";
+        edition.textContent = item.type === "custom_design" ? (item.templateName || "Custom design") + " · EU " + (item.configuration?.size ?? "—") : item.variantId ? item.color + " · EU " + item.size : "Standard collection edition";
         details.append(category, name, edition);
         if(item.type === 'custom_design') {
-          const recover=document.createElement('button');recover.type='button';recover.className='text-link';recover.textContent='Continue customization';
+          const recover=document.createElement('button');recover.type='button';recover.className='cart-item__edit';recover.textContent='Continue editing';
           recover.addEventListener('click',async()=>{try{const recovered=await (await customerCartRepository).recoverCartDesign(item.cartItemId || item.variantId || item.id);const target=new URL((document.body.dataset.baseUrl || '') + '/views/customer/customize.php',location.href);target.search=new URLSearchParams({mode:'resume',session:recovered.sessionId,template:recovered.slug});location.href=target.href;}catch(e){showCustomerToast(e.message);}});
           details.append(recover);
         }
-        for (const selection of (item.accessorySnapshot?.selections || []).filter(o => o.applicable)) {
-            const line = document.createElement("p");
-            line.textContent = selection.label;
-            details.append(line);
+        const accessories = (item.accessorySnapshot?.selections || []).filter(o => o.applicable);
+        const accessoryDetails = document.createElement("details");
+        accessoryDetails.className = "cart-item__customizations";
+        const accessoryTitle = document.createElement("summary");
+        accessoryTitle.textContent = "Logo & accessories";
+        accessoryDetails.append(accessoryTitle);
+        const accessoryList = document.createElement("dl");
+        accessoryList.className = "cart-item__specifications";
+        const accessoryLabels = {
+            logo: "Tongue logo",
+            label: "Logo color",
+            charm: "Lace charm",
+            metal: "Charm finish",
+        };
+        for (const selection of accessories) {
+            const row = document.createElement("div");
+            const label = document.createElement("dt");
+            label.textContent = accessoryLabels[selection.kind] || "Accessory";
+            const value = document.createElement("dd");
+            value.textContent = selection.label;
+            row.append(label, value);
+            accessoryList.append(row);
         }
+        accessoryDetails.append(accessoryList);
+        if (accessories.length) details.append(accessoryDetails);
 
         const controls = document.createElement("div");
         controls.className = "cart-item__controls";
         const quantity = document.createElement("div");
         quantity.className = "cart-quantity";
+        quantity.setAttribute("role", "group");
         quantity.setAttribute("aria-label", `Quantity for ${item.name}`);
         const decrease = document.createElement("button");
         decrease.type = "button";
@@ -212,6 +235,11 @@ function renderCart() {
         const price = document.createElement("strong");
         price.className = "cart-item__price";
         price.textContent = item.pricingError ? "Review required: " + item.pricingError : pesoFormatter.format(item.price * item.quantity);
+        if (item.type === "custom_design" && !item.pricingError) {
+            const estimate = document.createElement("small");
+            estimate.textContent = "Design estimate";
+            price.append(estimate);
+        }
 
         decrease.addEventListener("click", function () { updateCartQuantity(item.cartItemId || item.variantId || item.id, item.quantity - 1); });
         increase.addEventListener("click", function () { updateCartQuantity(item.cartItemId || item.variantId || item.id, item.quantity + 1); });
@@ -225,6 +253,15 @@ function renderCart() {
     const subtotal = cart.reduce(function (total, item) { return total + (item.type === "custom_design" || item.pricingError ? 0 : item.price * item.quantity); }, 0);
     const reviewLine = document.querySelector("[data-cart-custom-review]");
     if (reviewLine) reviewLine.hidden = !cart.some(item => item.type === "custom_design");
+    const customSubtotal = cart.reduce((total, item) => total + (item.type === "custom_design" && !item.pricingError ? item.price * item.quantity : 0), 0);
+    const customAmount = document.querySelector("[data-cart-custom-subtotal]");
+    if (customAmount) customAmount.textContent = pesoFormatter.format(customSubtotal);
+    const readyLine = document.querySelector("[data-cart-ready-line]");
+    if (readyLine) readyLine.hidden = !cart.some(item => item.type !== "custom_design");
+    const estimateAmount = document.querySelector("[data-cart-estimate]");
+    if (estimateAmount) estimateAmount.textContent = pesoFormatter.format(subtotal + customSubtotal);
+    const reviewNote = document.querySelector("[data-cart-review-note]");
+    if (reviewNote) reviewNote.hidden = !cart.some(item => item.type === "custom_design");
     const headingCount = document.querySelector("[data-cart-heading-count]");
     if (headingCount) headingCount.textContent = `${itemCount} item${itemCount === 1 ? "" : "s"}`;
     document.querySelectorAll("[data-cart-subtotal], [data-cart-total]").forEach(function (element) {

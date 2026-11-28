@@ -44,8 +44,12 @@ module.exports=async function({buyer,other,admin,go,server,php,adminAction}) {
     await admin.reload();await adminAction('Verify Payment');await adminAction('Start Production');await adminAction('Move to Quality Check');await adminAction('Ready for Pickup');await adminAction('Mark Completed');
     await buyer.reload();await buyer.getByRole('heading',{name:'Completed',exact:true}).waitFor();
     await go(buyer,'/views/customer/saved.php');
-    buyer.once('dialog',dialog=>dialog.accept());
-    await buyer.getByRole('button',{name:'Delete design',exact:true}).click();
+    await buyer.locator('.saved-design-card__delete').click();
+    const deleteDialog = buyer.getByRole('dialog',{name:'Delete saved design?'});
+    await deleteDialog.getByRole('button',{name:'Keep design',exact:true}).click();
+    assert.equal((await buyer.request.get(server.url+'/controllers/studio_designs.php?id='+saved.id)).status(),200);
+    await buyer.locator('.saved-design-card__delete').click();
+    await deleteDialog.getByRole('button',{name:'Delete design',exact:true}).click();
     await buyer.getByText('Your next pair starts here. Choose a template and save your design.').waitFor();
     assert.equal((await buyer.request.get(server.url+'/controllers/studio_designs.php?id='+saved.id)).status(),404);
   }

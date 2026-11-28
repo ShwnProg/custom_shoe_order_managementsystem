@@ -734,7 +734,7 @@
 [data-studio-page="saved"] .saved-heading__copy > p:last-child { margin: 9px 0 0; color: #62625e; }
 [data-studio-page="saved"] .saved-count { color: #62625e; font-size: 12px; margin: 0 0 14px; }
 [data-studio-page="saved"] .saved-design-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; align-items: stretch; }
-[data-studio-page="saved"] .saved-design-card { border-color: #e4e2de; border-radius: 2px; display: flex; flex-direction: column; }
+[data-studio-page="saved"] .saved-design-card { position: relative; border-color: #e4e2de; border-radius: 2px; display: flex; flex-direction: column; }
 [data-studio-page="saved"] .saved-design-card__visual {
     align-items: center;
     aspect-ratio: 4 / 3;
@@ -758,7 +758,25 @@
 [data-studio-page="saved"] .saved-design-card__actions { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; margin-top: auto; }
 [data-studio-page="saved"] .saved-design-card__actions button { font-size: 11px !important; letter-spacing: .01em; min-height: 44px; padding: 10px 12px; text-transform: none; }
 [data-studio-page="saved"] .saved-design-card__note { color: #73736e; font-size: 10px; line-height: 1.5; margin: 10px 0 0; }
-[data-studio-page="saved"] .saved-design-card__delete { align-self: flex-start; border: 0; margin: 12px 0 -4px; min-height: 36px; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+[data-studio-page="saved"] .saved-design-card__delete {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 11px;
+    border: 1px solid #e4e2de;
+    border-radius: 50%;
+    background: #fff;
+    color: #55554f;
+    box-shadow: 0 2px 6px #19191908;
+}
+[data-studio-page="saved"] .saved-design-card__delete svg { width: 20px; height: 20px; pointer-events: none; }
+[data-studio-page="saved"] .saved-design-card__delete:hover { color: #9d3530; border-color: #e2c8c4; background: #fff6f4; }
+[data-studio-page="saved"] .saved-design-card__delete:disabled { cursor: wait; }
 [data-studio-page="saved"] .saved-design-footer { border-top: 1px solid #e4e2de; margin-top: 28px !important; padding-top: 16px; }
 [data-studio-page="saved"] .studio-empty { background: #fff; border: 1px solid #e4e2de; color: #62625e; padding: 36px; text-align: center; }
 @media (max-width: 900px) {
@@ -773,6 +791,40 @@
 }
 @media (prefers-reduced-motion: reduce) {
     [data-studio-page="saved"] .saved-design-card__visual img { transition: none; }
+}
+
+.saved-delete-dialog {
+    position: fixed;
+    width: min(460px, calc(100% - 32px));
+    max-width: 460px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    padding: 32px;
+    border: 1px solid #e4e2de;
+    border-radius: 12px;
+    background: #fff;
+    color: #191919;
+    box-shadow: 0 24px 80px #0003;
+}
+.saved-delete-dialog::backdrop { background: #19191980; backdrop-filter: blur(3px); }
+.saved-delete-dialog .saved-delete-dialog__close { position: absolute; right: 12px; top: 12px; width: 40px; height: 40px; border: 0; background: transparent; color: #73736e; font-size: 26px; cursor: pointer; }
+.saved-delete-dialog__icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: #a43b32; background: #fbefed; margin-bottom: 20px; }
+.saved-delete-dialog__icon svg { width: 24px; height: 24px; }
+.saved-delete-dialog h2 { margin: 0 0 10px; font-size: 24px; font-weight: 600; letter-spacing: -.035em; }
+.saved-delete-dialog p { color: #686862; font-size: 13px; line-height: 1.65; margin: 0; }
+.saved-delete-dialog__design { display: flex; align-items: center; gap: 14px; margin: 20px 0 14px; padding: 12px; background: #f6f5f2; border: 1px solid #eceae5; border-radius: 6px; }
+.saved-delete-dialog__design img { width: 72px; height: 64px; object-fit: contain; }
+.saved-delete-dialog__design strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.saved-delete-dialog .saved-delete-dialog__note { font-size: 12px; }
+.saved-delete-dialog .saved-delete-dialog__error { color: #a43b32; margin-top: 14px; }
+.saved-delete-dialog__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 26px; }
+.saved-delete-dialog__actions button { min-height: 46px; padding: 12px 14px; font: inherit; font-size: 13px !important; font-weight: 600; letter-spacing: 0; text-transform: none; border-radius: 5px; cursor: pointer; }
+.saved-delete-dialog__confirm { border: 1px solid #a43b32; background: #a43b32; color: white; }
+.saved-delete-dialog__confirm:hover { background: #873028; }
+.saved-delete-dialog button:disabled { opacity: .5; cursor: wait; }
+.saved-delete-dialog [hidden] { display: none !important; }
+@media (max-width: 480px) {
+    .saved-delete-dialog { padding: 26px 22px; }
 }
 
 #studio-review {

@@ -13,7 +13,7 @@ if (!$currentUser) {
     exit;
 }
 $flash = request_take_flash();
-$additionalStyles = ['src/css/custom-request.css'];
+$additionalStyles = ['src/css/custom-request.css', 'src/css/cart.css?v=2'];
 $activePage = 'cart';
 $title = 'Your Cart';
 ob_start();
@@ -28,22 +28,23 @@ ob_start();
         <div class="customer-container cart-layout">
             <div class="cart-items-panel">
                 <?php if ($flash): ?><p class="request-notice" role="<?= $flash['error'] ? 'alert' : 'status' ?>"><?= request_escape($flash['message']) ?></p><?php endif; ?>
-                <header><div><p class="overline">SELECTED SHOES</p><h2>Your pairs</h2></div><span data-cart-heading-count>0 items</span></header>
-                <div class="cart-items" data-cart-items></div>
+                <header><div><p class="overline">YOUR SELECTION</p><h2>A step closer to yours.</h2></div><span data-cart-heading-count>0 items</span></header>
+                <div class="cart-items" data-cart-items aria-label="Shoes in your cart"></div>
                 <div class="cart-empty" data-cart-empty hidden>
                     <span><?= customer_icon('cart') ?></span><h2>Your cart is empty.</h2><p>Explore the collection and choose a pair to order as shown.</p>
                     <a class="button button--dark" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>">Explore collection <?= customer_icon('arrow') ?></a>
                 </div>
             </div>
             <aside class="cart-summary" data-cart-summary>
-                <p class="overline">ORDER SUMMARY</p><h2>Ready when you are.</h2>
-                <dl><div><dt>Ready-to-wear subtotal</dt><dd data-cart-subtotal>&#8369;0</dd></div><div data-cart-custom-review hidden><dt>Custom pairs</dt><dd>Quoted after review</dd></div><div><dt>Delivery</dt><dd>Calculated at checkout</dd></div></dl>
+                <p class="overline">THE NEXT STEP</p><h2>Order summary</h2>
+                <dl><div data-cart-ready-line><dt>Ready-to-wear shoes</dt><dd data-cart-subtotal>&#8369;0</dd></div><div data-cart-custom-review hidden><dt>Custom design estimate</dt><dd data-cart-custom-subtotal></dd></div><div><dt>Delivery</dt><dd>At checkout</dd></div></dl>
+                <div class="cart-summary__estimate"><span>Estimated subtotal</span><strong data-cart-estimate>&#8369;0</strong></div>
                 <form method="post" action="<?= request_escape(app_url('views/customer/checkout.php') . '?cart=1') ?>" enctype="multipart/form-data" data-cart-checkout-form>
                     <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
                     <input type="hidden" name="cart_payload">
                     <button class="button button--dark" type="submit" data-cart-checkout>Continue to checkout <?= customer_icon('arrow') ?></button>
                 </form>
-                    <p>Custom designs are submitted to VELTRA for review. You’ll receive a final quote before any payment is due.</p>
+                <p data-cart-review-note>Custom designs are reviewed by VELTRA. Your final quote is confirmed before payment.</p>
                 <a class="text-link" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>">Continue shopping <?= customer_icon('arrow') ?></a>
             </aside>
         </div>
