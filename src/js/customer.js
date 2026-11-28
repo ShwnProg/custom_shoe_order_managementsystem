@@ -146,7 +146,14 @@ if (cartItemsContainer) {
 const checkedOutCart = document.querySelector("[data-checked-out-cart]");
 if (checkedOutCart) {
     const completed = JSON.parse(checkedOutCart.dataset.checkedOutCart);
-    writeCart(readCart().filter(item => !Object.hasOwn(completed, cartItemKey(item)) || completed[cartItemKey(item)] !== item.quantity));
+    writeCart(readCart().filter(item => {
+        if (!Object.hasOwn(completed, cartItemKey(item))) return true;
+        const receipt = completed[cartItemKey(item)];
+        if (receipt && typeof receipt === 'object') {
+            return receipt.quantity !== item.quantity || JSON.stringify(receipt.configuration) !== JSON.stringify(item.configuration);
+        }
+        return receipt !== item.quantity;
+    }));
 }
 
 function renderCart() {
@@ -237,7 +244,7 @@ function renderCart() {
         price.textContent = item.pricingError ? "Review required: " + item.pricingError : pesoFormatter.format(item.price * item.quantity);
         if (item.type === "custom_design" && !item.pricingError) {
             const estimate = document.createElement("small");
-            estimate.textContent = "Design estimate";
+            estimate.textContent = "Design total";
             price.append(estimate);
         }
 
@@ -270,7 +277,9 @@ function renderCart() {
     if (cartEmpty) cartEmpty.hidden = cart.length !== 0;
     if (cartSummary) cartSummary.classList.toggle("is-empty", cart.length === 0);
     const checkout = document.querySelector("[data-cart-checkout]");
-    if (checkout) checkout.disabled = !cart.length || cart.some(item => item.pricingError);
+    if (checkout) { checkout.hidden = !cart.some(item => item.type !== 'custom_design'); checkout.disabled = !cart.some(item => item.type !== 'custom_design') || cart.some(item => item.type !== 'custom_design' && item.pricingError); }
+    const designCheckout = document.querySelector('[data-cart-design-checkout]');
+    if (designCheckout) { designCheckout.hidden = !cart.some(item => item.type === 'custom_design'); designCheckout.disabled = cart.some(item => item.type === 'custom_design' && item.pricingError); }
     updateCartBadges(cart);
 }
 
@@ -293,12 +302,12 @@ async function updateCartQuantity(productId, quantity) {
 
 cartCheckoutForm?.addEventListener("submit", async event => {
     event.preventDefault();
-    const button = cartCheckoutForm.querySelector("[data-cart-checkout]");
+    const button = event.submitter || cartCheckoutForm.querySelector("[data-cart-checkout]");
     if (button.disabled) return;
     button.disabled = true;
     try {
         await (await customerCartRepository).getCart();
-        const cart = readCart();
+        const cart = readCart().filter(item => button.dataset.checkoutGroup === 'designs' ? item.type === 'custom_design' : item.type !== 'custom_design');
         if (!cart.length || cart.some(item => item.pricingError)) {
             throw new Error("Review the unavailable items before continuing.");
         }
@@ -327,8 +336,8 @@ customerCartRepository
         updateCartBadges();
         renderCart();
         if (cartItemsContainer && new URLSearchParams(location.search).get("checkout") === "1") {
-            const checkout = document.querySelector("[data-cart-checkout]");
-            if (checkout && !checkout.disabled) cartCheckoutForm.requestSubmit();
+            const checkout = document.querySelector('[data-cart-design-checkout]:not([hidden])') || document.querySelector("[data-cart-checkout]");
+            if (checkout && !checkout.disabled) cartCheckoutForm.requestSubmit(checkout);
         }
     })
     .catch(error => showCustomerToast(error.message));

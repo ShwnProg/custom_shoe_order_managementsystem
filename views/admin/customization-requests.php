@@ -119,10 +119,12 @@ ob_start();
 <?php if ($error): ?>
     <section class="admin-empty"><h2><?= request_escape($error) ?></h2><p><a class="request-link" href="<?= request_escape(admin_request_url($context)) ?>">Back to <?= request_escape($sectionTitle) ?></a></p></section>
 <?php elseif ($readyOrder): ?>
-    <a class="admin-back" href="<?= request_escape(admin_request_url($context)) ?>"><?= customer_icon('arrow') ?>Back to Ready-to-Wear Orders</a>
+    <a class="admin-back" href="<?= request_escape(admin_request_url(($context['from']??'')==='orders'?['view'=>'orders']:$context)) ?>"><?= customer_icon('arrow') ?><?= ($context['from']??'')==='orders'?'Back to Orders':'Back to Ready-to-Wear Orders' ?></a>
+    <?php require __DIR__.'/components/order-management-header.php'; ?>
     <?php require __DIR__ . '/components/ready-order-detail.php'; ?>
 <?php elseif ($order): ?>
-    <a class="admin-back" href="<?= request_escape(admin_request_url($context)) ?>"><?= customer_icon('arrow') ?>Back to <?= request_escape($sectionTitle) ?></a>
+    <a class="admin-back" href="<?= request_escape(admin_request_url(($context['from']??'')==='orders'?['view'=>'orders']:$context)) ?>"><?= customer_icon('arrow') ?>Back to <?= request_escape(($context['from']??'')==='orders'?'Orders':$sectionTitle) ?></a>
+    <?php require __DIR__.'/components/order-management-header.php'; ?>
     <?php require __DIR__ . '/../customer/components/request-order-detail.php'; ?>
 <?php elseif ($section === 'orders'): ?>
     <?php $adminList=true; require __DIR__ . '/../customer/components/unified-orders-list.php'; ?>

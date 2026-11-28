@@ -64,7 +64,7 @@ else $additionalStyles[]='src/css/orders-overview.css?v=1';
 ?>
 <main id="main-content" class="inner-page orders-page my-orders<?= $isOrderDetail?' order-detail-page':' orders-overview' ?>">
     <?php if (($cartReceipt['user'] ?? null) === $userId): ?>
-        <span hidden data-checked-out-cart="<?= request_escape(json_encode($cartReceipt['items'], JSON_FORCE_OBJECT)) ?>"></span>
+        <span hidden data-checked-out-cart="<?= request_escape(json_encode((object)$cartReceipt['items'])) ?>"></span>
     <?php endif; ?>
     <?php if($isOrderDetail):require __DIR__.'/customer-order-header.php';else:render_customer_page_header('VELTRA / ORDERS', $title, 'Track your purchases, custom design requests, and quotes.');endif; ?>
     <div class="customer-container request-shell">

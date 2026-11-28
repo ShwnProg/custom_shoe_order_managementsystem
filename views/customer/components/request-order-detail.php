@@ -5,6 +5,7 @@ $own = $order['shoe_source'] === 'own';
 $studio = $order['shoe_source'] === 'studio';
 $catalog = $order['shoe_source'] === 'catalog';
 $shoe = json_decode($order['shoe_snapshot'] ?? 'null', true);
+$fixedStudio = $studio && StudioOrders::fixed($shoe);
 $actionUrl = app_url('controllers/custom_request.php');
 $context = $context ?? [];
 $fields = static function () use ($id, $order, $adminArea, $context): void {
@@ -34,7 +35,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
 <section class="request-panel request-details-overview">
     <div class="request-summary">
         <h2><?= request_number($id) ?></h2>
-        <?php render_request_status($status); ?>
+        <?php render_request_status($status,$order['shoe_source']); ?>
     </div>
     <?php if ($adminArea): ?><p class="request-text"><strong><?= request_escape(trim($order['firstname'] . ' ' . $order['lastname'])) ?></strong><br><?= request_escape($order['email']) ?></p><?php endif; ?>
     <?php if (!empty($shoe['request_details'])): $requestContact=$shoe['request_details']; ?>
@@ -52,7 +53,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
             </ul>
         </details>
         <?php if (isset($shoe['pricing'])): ?>
-            <p class="request-text">Design estimate: <strong><?= request_money((int) $shoe['pricing']['lineCentavos']) ?></strong><br><small><?= request_money((int) $shoe['pricing']['unitCentavos']) ?> per pair &times; <?= (int) $shoe['quantity'] ?>. Final quote follows review.</small></p>
+            <p class="request-text"><?= $fixedStudio?'Design subtotal':'Calculated design price' ?>: <strong><?= request_money((int) $shoe['pricing']['lineCentavos']) ?></strong><br><small><?= request_money((int) $shoe['pricing']['unitCentavos']) ?> per pair &times; <?= (int) $shoe['quantity'] ?>. <?= $fixedStudio?'Confirmed at checkout.':'Review the current price at checkout.' ?></small></p>
         <?php endif; ?>
     <?php else: ?>
         <p><?= $own ? 'Customer-owned shoes' : request_escape($shoe['name'] . ' · ' . $shoe['color'] . ' · Size ' . $shoe['eu_size']) ?></p>
@@ -92,9 +93,10 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
     <?php endif; ?>
 </section>
 <div class="request-details-side">
+<?php if($studio && !$adminArea && in_array($status,['under_review','quoted','declined'],true)): ?><section class="request-panel"><p class="overline">3D DESIGN · CHECKOUT</p><h2>Your design is ready.</h2><p>Confirm the calculated price and choose pickup or delivery. No separate quote is needed.</p><a class="request-primary" href="<?= request_escape(app_url('views/customer/checkout.php?studio_request='.$id)) ?>">Continue to checkout <?= customer_icon('arrow') ?></a></section><?php endif; ?>
 <?php if ($quote): ?>
 <section class="request-panel">
-    <h2>Quote</h2>
+    <h2><?= $studio?'Order pricing':'Quote' ?></h2>
     <dl class="request-pricing">
         <div><dt><?= $studio ? 'Shoe and customization ('.(int)$shoe['quantity'].' pairs)' : 'Customization' ?></dt><dd><?= request_money((int) $quote['customization_centavos']) ?></dd></div>
         <?php if ($catalog): ?><div><dt>VELTRA shoe</dt><dd><?= request_money((int) $quote['shoe_centavos']) ?></dd></div><?php endif; ?>
@@ -102,7 +104,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <div><dt>Total</dt><dd><?= request_money((int) $quote['customization_centavos'] + (int) $quote['shoe_centavos'] + (int) $quote['delivery_centavos']) ?></dd></div>
     </dl>
     <?php if ($quote['message'] !== ''): ?><p class="request-text"><?= request_escape($quote['message']) ?></p><?php endif; ?>
-    <?php if (!$adminArea && $status === 'quoted'): ?>
+    <?php if (!$studio && !$adminArea && $status === 'quoted'): ?>
         <div class="request-actions"><?php $buttonForm('accept', 'Accept Quote', true); $buttonForm('decline', 'Decline Quote'); ?></div>
     <?php endif; ?>
     <?php if ($adminArea || in_array($status, ['accepted', 'in_production', 'quality_check', 'shipped', 'ready_for_pickup', 'completed'], true)): ?>

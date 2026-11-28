@@ -3,6 +3,28 @@ const sidebarToggle = document.querySelector("[data-sidebar-toggle]");
 const workspace = document.querySelector(".admin-workspace");
 const mobile = window.matchMedia("(max-width: 850px)");
 const account = document.querySelector(".admin-account");
+const notificationToggle = document.querySelector('[data-admin-notification-toggle]');
+const notificationPanel = document.querySelector('[data-admin-notification-panel]');
+function closeAdminNotifications(restoreFocus = false) {
+    if (!notificationToggle || !notificationPanel) return;
+    notificationPanel.hidden = true;
+    notificationToggle.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) notificationToggle.focus();
+}
+if (notificationToggle && notificationPanel) {
+    notificationToggle.addEventListener('click', () => {
+        const open = notificationPanel.hidden;
+        notificationPanel.hidden = !open;
+        notificationToggle.setAttribute('aria-expanded', String(open));
+        if (open && account) account.open = false;
+    });
+    document.addEventListener('click', event => {
+        if (!notificationPanel.hidden && !notificationPanel.contains(event.target) && !notificationToggle.contains(event.target)) closeAdminNotifications();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !notificationPanel.hidden) closeAdminNotifications(true);
+    });
+}
 const queueMenus = [...document.querySelectorAll('.admin-queue-links')];
 queueMenus.forEach(menu => menu.addEventListener('toggle', () => {
     if (menu.open) queueMenus.filter(other => other !== menu).forEach(other => { other.open = false; });
@@ -91,6 +113,8 @@ document.addEventListener("click", event => {
 
 const dialog = document.querySelector(".admin-confirm");
 const confirmations = {
+    delete_variant: "Remove this color and size from the shop? Existing orders and their history will be preserved. Other sizes and their color photo stay available.",
+    delete_product: "Remove this product from the catalog and shop? Existing orders and their history will be preserved.",
     payment_verify: "Confirm that the money was actually received, or the refund was actually completed? This does not transfer funds.",
     payment_reject: "Reject this entry? A reason is required and the customer can resubmit.",
     cancel: "Cancel this order? Stock may be released; refunds remain a separate recorded action.",
@@ -120,9 +144,11 @@ document.addEventListener("submit", event => {
     if (!message || confirmed) return;
     event.preventDefault();
     pending = { form: event.target, button };
-    dialog.querySelector('h2').textContent = button.textContent.trim();
+    const deleting = ['delete_product','delete_variant'].includes(button.value);
+    dialog.querySelector('h2').textContent = deleting ? (button.value === 'delete_variant' ? 'Delete variant?' : 'Delete product?') : button.textContent.trim();
     dialog.querySelector('[data-confirm-apply]').textContent = button.textContent.trim();
-    dialog.querySelector("p").textContent = message;
+    dialog.querySelector("p").textContent = deleting ? 'Delete “' + button.dataset.productName + '”? ' + message : message;
+    dialog.classList.toggle('admin-confirm--delete', deleting);
     dialog.showModal();
 });
 dialog.querySelector("[data-confirm-cancel]").addEventListener("click", () => dialog.close());

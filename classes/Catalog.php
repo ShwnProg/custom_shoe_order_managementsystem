@@ -24,9 +24,9 @@ final class Catalog
                  ORDER BY i.sort_order, i.id LIMIT 1) AS original_cover
              FROM products p LEFT JOIN (
                  SELECT product_id, SUM(stock_quantity) AS total, MAX(stock_quantity) AS maximum
-                 FROM product_variants GROUP BY product_id
+                 FROM product_variants WHERE deleted_at IS NULL GROUP BY product_id
              ) s ON s.product_id = p.id
-             WHERE (? OR p.is_active = 1) AND (? = 0 OR p.id = ?)
+             WHERE p.deleted_at IS NULL AND (? OR p.is_active = 1) AND (? = 0 OR p.id = ?)
              ORDER BY p.id',
             [(int) $includeHidden, $id, $id]
         )->fetchAll(PDO::FETCH_ASSOC);
@@ -53,7 +53,7 @@ final class Catalog
         return $this->query(
             'SELECT v.id, v.stock_quantity, v.sku, c.name AS color, s.eu_size
              FROM product_variants v JOIN product_colors c ON c.id = v.color_id
-             JOIN sizes s ON s.id = v.size_id WHERE v.product_id = ? ORDER BY c.id, s.eu_size',
+             JOIN sizes s ON s.id = v.size_id WHERE v.product_id = ? AND v.deleted_at IS NULL ORDER BY c.id, s.eu_size',
             [$productId]
         )->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -63,28 +63,33 @@ final class Catalog
         if ($colorPreviews) {
             return $this->query(
                 "SELECT p.slug, p.name, v.id, v.price, s.eu_size, c.name AS color,
-                    i.image_url AS image, i.sprite_column, i.sprite_row
+                    CASE WHEN cp.color_id IS NOT NULL THEN CONCAT('controllers/color_photo.php?id=', c.id) ELSE i.image_url END AS image,
+                    CASE WHEN cp.color_id IS NULL THEN i.sprite_column END AS sprite_column,
+                    CASE WHEN cp.color_id IS NULL THEN i.sprite_row END AS sprite_row
                  FROM products p JOIN product_variants v ON v.product_id = p.id
                  JOIN sizes s ON s.id = v.size_id JOIN product_colors c ON c.id = v.color_id
+                 LEFT JOIN product_color_photos cp ON cp.color_id=c.id
                  LEFT JOIN product_images i ON i.id = (
                     SELECT photo.id FROM product_images photo
                     WHERE photo.product_id = p.id AND photo.color_id = c.id AND photo.photography_available = 1
                     ORDER BY (photo.view_key = 'side') DESC, photo.sort_order, photo.id LIMIT 1
                  )
-                 WHERE v.stock_quantity > 0 AND p.is_active = 1
+                 WHERE v.stock_quantity > 0 AND v.deleted_at IS NULL AND p.is_active = 1
                  ORDER BY p.name, c.name, s.eu_size"
             )->fetchAll(PDO::FETCH_ASSOC);
         }
         return $this->query(
             "SELECT p.slug, p.name, v.id, v.price, s.eu_size, c.name AS color,
-                CASE WHEN pc.product_id IS NOT NULL THEN CONCAT('controllers/product_cover.php?id=', p.id)
+                CASE WHEN cp.color_id IS NOT NULL THEN CONCAT('controllers/color_photo.php?id=', c.id)
+                    WHEN pc.product_id IS NOT NULL THEN CONCAT('controllers/product_cover.php?id=', p.id)
                     ELSE (SELECT i.image_url FROM product_images i WHERE i.product_id = p.id
                         AND i.photography_available = 1 AND i.view_key = 'side'
                         ORDER BY (i.color_id = c.id) DESC, i.sort_order, i.id LIMIT 1) END AS image
              FROM products p JOIN product_variants v ON v.product_id = p.id
              JOIN sizes s ON s.id = v.size_id JOIN product_colors c ON c.id = v.color_id
              LEFT JOIN product_covers pc ON pc.product_id = p.id
-             WHERE v.stock_quantity > 0 AND p.is_active = 1
+             LEFT JOIN product_color_photos cp ON cp.color_id=c.id
+             WHERE v.stock_quantity > 0 AND v.deleted_at IS NULL AND p.is_active = 1
              ORDER BY p.name, c.name, s.eu_size"
         )->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -106,12 +111,12 @@ final class Catalog
             'id' => (int) $row['id'], 'eu' => (int) $row['eu_size'], 'footCm' => $row['sample_foot_cm'],
         ], $this->query('SELECT * FROM sizes ORDER BY eu_size')->fetchAll(PDO::FETCH_ASSOC));
 
-        foreach ($this->query('SELECT c.* FROM product_colors c JOIN products p ON p.id = c.product_id WHERE p.is_active = 1 ORDER BY c.id') as $color) {
+        foreach ($this->query('SELECT c.* FROM product_colors c JOIN products p ON p.id = c.product_id WHERE p.is_active = 1 AND EXISTS(SELECT 1 FROM product_variants v WHERE v.color_id=c.id AND v.deleted_at IS NULL) ORDER BY c.id') as $color) {
             $id = (int) $color['product_id'];
             if (!isset($products[$id])) continue;
             $products[$id]['colors'][] = ['id' => (int) $color['id'], 'productId' => $id, 'name' => $color['name'], 'swatch' => $color['swatch_hex']];
         }
-        foreach ($this->query('SELECT v.* FROM product_variants v JOIN products p ON p.id = v.product_id WHERE p.is_active = 1 ORDER BY v.id') as $variant) {
+        foreach ($this->query('SELECT v.* FROM product_variants v JOIN products p ON p.id = v.product_id WHERE p.is_active = 1 AND v.deleted_at IS NULL ORDER BY v.id') as $variant) {
             $id = (int) $variant['product_id'];
             if (!isset($products[$id])) continue;
             $products[$id]['variants'][] = [
@@ -132,6 +137,11 @@ final class Catalog
             ];
         }
 
+        foreach ($this->query('SELECT cp.color_id,c.product_id FROM product_color_photos cp JOIN product_colors c ON c.id=cp.color_id') as $photo) {
+            $id = (int)$photo['product_id']; $colorId = (int)$photo['color_id'];
+            if (!isset($products[$id])) continue;
+            array_unshift($products[$id]['images'], ['id'=>-1000000-$colorId,'productId'=>$id,'colorId'=>$colorId,'src'=>app_url('controllers/color_photo.php?id='.$colorId),'label'=>'Color photo','view'=>'side','available'=>true,'sample'=>false,'spriteColumn'=>null,'spriteRow'=>null]);
+        }
         return ['products' => array_values($products), 'sizes' => $sizes];
     }
 
@@ -164,7 +174,7 @@ final class Catalog
         if (!is_string($price) || !preg_match('/^\d{1,8}(\.\d{1,2})?$/D', $price)) {
             throw new DomainException('Enter a valid price with up to two decimal places.');
         }
-        if (($id === 0 || $color !== '') && ($color === '' || mb_strlen($color) > 80
+        if ($color !== '' && (mb_strlen($color) > 80
             || !is_string($swatch) || !preg_match('/^#[a-f0-9]{6}$/iD', $swatch))) {
             throw new DomainException('Enter a color name and choose a valid swatch.');
         }
@@ -182,12 +192,11 @@ final class Catalog
                 $this->query('INSERT INTO products (id, slug, name, category, description, base_price, badge, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                     [$id, $slug, $name, $category, $description, $price, $badge ?: null, $active]);
             } else {
-                $original = $this->query('SELECT base_price FROM products WHERE id = ? FOR UPDATE', [$id])->fetch(PDO::FETCH_ASSOC);
+                $original = $this->query('SELECT base_price FROM products WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [$id])->fetch(PDO::FETCH_ASSOC);
                 if (!$original) throw new DomainException('Product not found.');
                 $this->query('UPDATE products SET name = ?, category = ?, description = ?, base_price = ?, badge = ?, is_active = ? WHERE id = ?',
                     [$name, $category, $description, $price, $badge ?: null, $active, $id]);
-                // Keep any independently priced variants at their current price.
-                $this->query('UPDATE product_variants SET price = ? WHERE product_id = ? AND price = ?', [$price, $id, $original['base_price']]);
+                // Variant prices are managed independently in the variant editor.
             }
 
             foreach ($stock as $variant => $quantity) {
@@ -230,6 +239,29 @@ final class Catalog
             return $id;
         } catch (Throwable $error) {
             $this->db->rollBack();
+            throw $error;
+        }
+    }
+
+    public function delete(int $id, int $actor): void
+    {
+        $requests = new CustomDesignRequests($this->db);
+        if (!$requests->isAdmin($actor)) throw new DomainException('Administrator access required.');
+        $ops = AdminOperations::enabled($this->db) ? new AdminOperations($this->db) : null;
+        if ($ops) $ops->require($actor, 'inventory');
+        if ($id < 1) throw new DomainException('Choose a product to delete.');
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) $this->db->beginTransaction();
+        try {
+            $product = $this->query('SELECT id, name, is_active, deleted_at FROM products WHERE id=? FOR UPDATE', [$id])->fetch(PDO::FETCH_ASSOC);
+            if (!$product) throw new DomainException('Product not found.');
+            if ($product['deleted_at'] === null) {
+                $this->query('UPDATE products SET is_active=0, deleted_at=CURRENT_TIMESTAMP WHERE id=?', [$id]);
+                if ($ops) $ops->audit($actor, 'product', $id, 'Product deleted from catalog', $product, ['is_active'=>0, 'deleted'=>true]);
+            }
+            if ($ownsTransaction) $this->db->commit();
+        } catch (Throwable $error) {
+            if ($ownsTransaction) $this->db->rollBack();
             throw $error;
         }
     }

@@ -42,6 +42,14 @@ final class CustomDesignRequests
 
     public function __construct(private PDO $db) {}
 
+    public static function statusLabel(string $status, string $source=''): string {
+        if ($source==='studio') {
+            if (in_array($status,['under_review','quoted','declined'],true)) return 'Checkout needed';
+            if ($status==='accepted') return 'Order placed';
+        }
+        return self::STATUSES[$status] ?? $status;
+    }
+
     private function rows(string $sql, array $params = []): array
     {
         $statement = $this->db->prepare($sql);
@@ -84,6 +92,7 @@ final class CustomDesignRequests
         elseif ($section === 'requests' && isset(self::STATUSES[$filter])) $condition = "r.status = '" . $filter . "'";
         else throw new InvalidArgumentException('Unsupported order status.');
         $condition = '(' . $condition . ')';
+        if ($source==='studio' && $filter==='review') $condition="r.status IN ('under_review','quoted','declined')";
         if ($source === 'studio') $condition .= " AND r.shoe_source = 'studio'";
         if ($source === 'reference') $condition .= " AND r.shoe_source IN ('own', 'catalog')";
         $limit = max(1, min(100, $limit));
@@ -290,6 +299,7 @@ final class CustomDesignRequests
                 throw new DomainException('This request has changed. Reload it and try again.');
             }
             $status = $request['status'];
+            if ($request['shoe_source']==='studio' && in_array($action,['quote','accept','decline'],true)) throw new DomainException('3D designs use calculated checkout prices. Continue through checkout instead of sending or accepting a quote.');
             if($admin && AdminOperations::enabled($this->db)){
                 $ops=new AdminOperations($this->db);
                 $ops->require($actor, in_array($action,['quote','request_changes'],true)?'review':($action==='verify_payment'?'payments':'production'));
@@ -328,7 +338,7 @@ final class CustomDesignRequests
                 $status = 'under_review';
                 $label = 'Design update submitted';
             } elseif ($admin && $status === 'under_review' && $action === 'quote') {
-                $catalogPrice = $catalog ? ($this->rows('SELECT price FROM product_variants WHERE id = ? AND stock_quantity > 0', [$request['variant_id']])[0]['price'] ?? null) : '0';
+                $catalogPrice = $catalog ? ($this->rows('SELECT price FROM product_variants WHERE id = ? AND deleted_at IS NULL AND stock_quantity > 0', [$request['variant_id']])[0]['price'] ?? null) : '0';
                 if ($catalogPrice === null) {
                     throw new DomainException('This size is sold out. Request a change to the shoe selection.');
                 }
@@ -350,7 +360,7 @@ final class CustomDesignRequests
                 $label = 'Quote sent';
             } elseif (!$admin && $status === 'quoted' && $action === 'accept') {
                 if ($catalog) {
-                    $reserve = $this->db->prepare('UPDATE product_variants SET stock_quantity = stock_quantity - 1 WHERE id = ? AND stock_quantity > 0');
+                    $reserve = $this->db->prepare('UPDATE product_variants SET stock_quantity = stock_quantity - 1 WHERE id = ? AND deleted_at IS NULL AND stock_quantity > 0');
                     $reserve->execute([$request['variant_id']]);
                     if ($reserve->rowCount() !== 1) {
                         throw new DomainException('This size has sold out. Ask VELTRA for a different size or decline this quote.');

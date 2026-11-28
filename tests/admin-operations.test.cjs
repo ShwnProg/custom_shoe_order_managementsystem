@@ -11,7 +11,7 @@ test('operations transactions: partial payments, rejection, refund, QC/rework, C
  try{
   $conn->exec($definition);if($conn->query("SHOW COLUMNS FROM users LIKE 'role'")->fetch())$conn->exec('ALTER TABLE users DROP COLUMN role');
   $conn->exec(file_get_contents('database/schema.sql'));
-  foreach(['012_custom_design_requests','013_user_roles','014_manage_catalog','015_ready_pair_orders','016_ready_pair_payment_methods','017_cart_checkout','018_studio_saved_designs','020_admin_operations'] as $m)$conn->exec(file_get_contents('database/migrations/'.$m.'.sql'));
+  foreach(['012_custom_design_requests','013_user_roles','014_manage_catalog','015_ready_pair_orders','016_ready_pair_payment_methods','017_cart_checkout','018_studio_saved_designs','020_admin_operations','023_product_deletion','024_variant_management'] as $m)$conn->exec(file_get_contents('database/migrations/'.$m.'.sql'));
   $s=$conn->prepare("INSERT INTO users(firstname,lastname,email,password,contact,birthdate,role) VALUES(?,'Test',?,'unused','09123456789','2000-01-01',?)");foreach(['customer','admin','production'] as $role)$s->execute([$role,$role.'@example.test',$role==='customer'?'customer':'admin']);
   $ids=$conn->query('SELECT user_id FROM users ORDER BY user_id')->fetchAll(PDO::FETCH_COLUMN);[$owner,$admin,$worker]=array_map('intval',$ids);
   $ops=new AdminOperations($conn);$settings=new AdminSettings($ops);$ops->query("INSERT INTO admin_staff_permissions VALUES(?,'production')",[$worker]);

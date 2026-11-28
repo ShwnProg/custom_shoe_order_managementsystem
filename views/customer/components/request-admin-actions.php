@@ -5,9 +5,13 @@ if(AdminOperations::enabled($conn)){
  if(in_array($status,['in_production','quality_check','shipped','ready_for_pickup'],true)&&!$permissionOps->can($permissionActor,'production'))return;
 }
 $quoteDefaults=AdminOperations::enabled($conn)?(new AdminSettings(new AdminOperations($conn)))->get('shop',[]):[];
+$requestWork=AdminOperations::enabled($conn)?(new AdminOperations($conn))->work('request',$order):['qc_state'=>'pass'];
+$requestRules=OrderManagement::rules('request',$order,$requestWork);
 if ($status === 'under_review'): ?>
 <section class="request-panel">
-    <h2>Review the request</h2>
+    <h2><?= $studio?'3D checkout':'Review the request' ?></h2>
+    <?php if($studio): ?><p>3D designs use calculated catalog prices. The customer must confirm fulfillment and place this order through checkout. No manual quote is needed.</p><?php endif; ?>
+    <?php if(!$studio): ?>
     <details class="request-admin-form" open>
         <summary>Send a quote</summary>
         <form action="<?= request_escape($actionUrl) ?>" method="post">
@@ -24,6 +28,7 @@ if ($status === 'under_review'): ?>
             <button class="request-primary" name="action" value="quote" data-admin-confirm disabled>Send Quote</button>
         </form>
     </details>
+    <?php endif; ?>
     <details class="request-admin-form">
         <summary>Request changes</summary>
         <form action="<?= request_escape($actionUrl) ?>" method="post">
@@ -35,7 +40,8 @@ if ($status === 'under_review'): ?>
 </section>
 <?php elseif ($status === 'accepted'): ?>
 <section class="request-panel">
-    <h2>Prepare for production</h2>
+    <h2><?= $studio?'3D order · Production':'Prepare for production' ?></h2>
+    <?php if($studio): ?><p>The order price is confirmed. Production can start once payment is verified.</p><?php endif; ?>
     <ul>
         <li><?= $order['payment_verified'] ? 'Payment verified' : 'Payment verification pending' ?></li>
         <?php if ($own): ?>
@@ -57,11 +63,13 @@ if ($status === 'under_review'): ?>
     <h2>Update production</h2>
     <?php if ($status === 'in_production'): $buttonForm('quality_check', 'Move to Quality Check', true); ?>
     <?php elseif ($status === 'quality_check'): ?>
+        <?php if($requestRules['dispatch']): ?>
         <form action="<?= request_escape($actionUrl) ?>" method="post">
             <?php $fields(); ?>
             <div class="request-field"><label for="fulfillment-message">Tracking or pickup details <small>(optional)</small></label><textarea id="fulfillment-message" name="message" rows="3" maxlength="1500"></textarea></div>
-            <div class="request-actions"><button class="request-secondary" name="action" value="ready_for_pickup" data-admin-confirm disabled>Ready for Pickup</button><button class="request-primary" name="action" value="shipped" data-admin-confirm disabled>Mark Shipped</button></div>
+            <div class="request-actions"><?php if($requestRules['method']!=='delivery'): ?><button class="request-secondary" name="action" value="ready_for_pickup" data-admin-confirm disabled>Ready for Pickup</button><?php endif; ?><?php if($requestRules['method']!=='pickup'): ?><button class="request-primary" name="action" value="shipped" data-admin-confirm disabled>Mark Shipped</button><?php endif; ?></div>
         </form>
+        <?php else: ?><p>Complete and pass the quality-control checklist below before dispatching this order.</p><?php endif; ?>
     <?php else: $buttonForm('complete', 'Mark Completed', true); endif; ?>
 </section>
 <?php endif; ?>

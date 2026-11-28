@@ -18,6 +18,7 @@ $viewQueues=static function(array $links,string $label):void{ ?>
 <details class="admin-queue-links"><summary><?= request_escape($label) ?><?= customer_icon('chevron') ?></summary><div><?php foreach($links as $link): ?><a href="<?= request_escape(admin_request_url($link['context'])) ?>"><?= request_escape($link['label']) ?></a><?php endforeach; ?></div></details>
 <?php };
 ?>
+<header class="admin-dashboard-intro"><div><p class="admin-eyebrow">YOUR WORKSPACE AT A GLANCE</p><h2>Keep every pair moving.</h2><p>Review what needs attention and follow your latest orders.</p></div></header>
 <?php if($dashboardOps && $dashboardOps->can((int)$currentUser['user_id'],'full')): $setupShop=(new AdminSettings($dashboardOps))->get('shop',[]);if(empty($setupShop['payment_instructions'])||empty($setupShop['contact'])||empty($setupShop['pickup'])): ?>
 <p class="request-notice" role="status">Complete the shop's payment instructions, contact details, and pickup information before accepting real transactions. <a href="<?= request_escape(admin_request_url(['view'=>'settings'])) ?>">Open Settings</a></p>
 <?php endif;endif; ?>
@@ -25,7 +26,7 @@ $viewQueues=static function(array $links,string $label):void{ ?>
 <section class="admin-summary" aria-label="Order summary">
 <?php foreach($summaries as $summary): ?>
     <article data-summary="<?= $summary['key'] ?>">
-        <h2><?= request_escape($summary['label']) ?></h2>
+        <h2><?= request_escape($summary['label']) ?><span class="admin-summary-icon" aria-hidden="true"><?= customer_icon(['review'=>'eye','payments'=>'payments','production'=>'customize','fulfillment'=>'tracking'][$summary['key']] ?? 'bag') ?></span></h2>
         <p><strong><?= $summary['count'] ?></strong> <span><?= $summary['unit'] ?></span></p>
         <div class="admin-summary-links"><?php foreach($summary['links'] as $link): ?><a href="<?= request_escape(admin_request_url($link['context'])) ?>"><?= request_escape($link['label']) ?><?= isset($link['count'])?' '.$link['count']:'' ?><?= customer_icon('chevron') ?></a><?php endforeach; ?></div>
     </article>

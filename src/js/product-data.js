@@ -8,7 +8,7 @@
     for (const product of products) {
         for (const color of product.colors) {
             const hasPhotos = product.images.some(image => image.colorId === color.id && image.available);
-            if (product.customCover && color === product.colors[0]) {
+            if (product.customCover && color === product.colors[0] && !product.images.some(image => image.colorId === color.id && image.label === 'Color photo')) {
                 product.images.unshift({ id: -color.id, colorId: color.id, src: product.cover, label: "Product cover", view: "side", available: true });
             } else if (!hasPhotos && !product.images.some(image => image.colorId === color.id)) {
                 product.images.push({ id: -color.id, colorId: color.id, src: asset("images/products/placeholder.svg"), label: "Color preview", view: "side", available: false });

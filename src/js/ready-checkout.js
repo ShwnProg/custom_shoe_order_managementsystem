@@ -17,14 +17,13 @@ if (checkout) {
             address.hidden = !delivery;
             address.querySelector("textarea").required = delivery;
         }
-        cod.disabled = !delivery;
-        if (!delivery) cod.checked = false;
+        if (cod) { cod.disabled = !delivery; if (!delivery) cod.checked = false; }
         const charge = delivery ? fee : 0;
         checkout.querySelector("[data-ready-delivery]").textContent = currency.format(charge / 100);
         checkout.querySelector("[data-ready-total]").textContent = currency.format((subtotal + charge) / 100);
-        checkout.querySelector('[data-ready-payment-note]').textContent = cod.checked ? 'Pay in cash when your order is delivered.' : 'Enter your card details to complete payment securely.';
+        checkout.querySelector('[data-ready-payment-note]').textContent = cod?.checked ? 'Pay in cash when your order is delivered.' : (checkout.hasAttribute('data-studio-checkout') && !card ? 'Place your 3D order, then continue payment from My Orders.' : 'Enter your card details to complete payment securely.');
         cardBox.hidden = !card?.checked;
-        button.textContent = card?.checked ? 'Pay now' : 'Place order';
+        button.textContent = card?.checked ? 'Pay now' : (checkout.hasAttribute('data-studio-checkout') ? 'Place 3D order' : 'Place order');
         fields.update(subtotal + charge);
         if (card?.checked) { try { await fields.mount(); } catch {} }
         else fields.message('');

@@ -37,14 +37,15 @@ ob_start();
             </div>
             <aside class="cart-summary" data-cart-summary>
                 <p class="overline">THE NEXT STEP</p><h2>Order summary</h2>
-                <dl><div data-cart-ready-line><dt>Ready-to-wear shoes</dt><dd data-cart-subtotal>&#8369;0</dd></div><div data-cart-custom-review hidden><dt>Custom design estimate</dt><dd data-cart-custom-subtotal></dd></div><div><dt>Delivery</dt><dd>At checkout</dd></div></dl>
+                <dl><div data-cart-ready-line><dt>Ready-to-wear shoes</dt><dd data-cart-subtotal>&#8369;0</dd></div><div data-cart-custom-review hidden><dt>3D designs</dt><dd data-cart-custom-subtotal></dd></div><div><dt>Delivery</dt><dd>At checkout</dd></div></dl>
                 <div class="cart-summary__estimate"><span>Estimated subtotal</span><strong data-cart-estimate>&#8369;0</strong></div>
                 <form method="post" action="<?= request_escape(app_url('views/customer/checkout.php') . '?cart=1') ?>" enctype="multipart/form-data" data-cart-checkout-form>
                     <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
                     <input type="hidden" name="cart_payload">
-                    <button class="button button--dark" type="submit" data-cart-checkout>Continue to checkout <?= customer_icon('arrow') ?></button>
+                    <button class="button button--dark" type="submit" data-cart-checkout data-checkout-group="ready">Checkout ready-to-wear <?= customer_icon('arrow') ?></button>
+                    <button class="button button--dark" type="submit" data-cart-design-checkout data-checkout-group="designs" hidden>Checkout 3D designs <?= customer_icon('arrow') ?></button>
                 </form>
-                <p data-cart-review-note>Custom designs are reviewed by VELTRA. Your final quote is confirmed before payment.</p>
+                <p data-cart-review-note>3D designs use calculated prices—no separate quote. Check out each product type separately.</p>
                 <a class="text-link" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>">Continue shopping <?= customer_icon('arrow') ?></a>
             </aside>
         </div>

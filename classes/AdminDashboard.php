@@ -25,10 +25,8 @@ final class AdminDashboard
     {
         $cards=[];
         if($this->can('review')){
-            $studio=$this->count("SELECT COUNT(*) FROM custom_design_requests WHERE status='under_review' AND shoe_source='studio'");
             $reference=$this->count("SELECT COUNT(*) FROM custom_design_requests WHERE status='under_review' AND shoe_source IN ('own','catalog')");
-            $cards[]=['key'=>'review','label'=>'Needs review','count'=>$studio+$reference,'unit'=>'orders','links'=>[
-                ['label'=>'3D designs','count'=>$studio,'context'=>['view'=>'studio','status'=>'review']],
+            $cards[]=['key'=>'review','label'=>'Needs review','count'=>$reference,'unit'=>'requests','links'=>[
                 ['label'=>'Requests','count'=>$reference,'context'=>['status'=>'review']],
             ]];
         }
@@ -67,7 +65,7 @@ final class AdminDashboard
     {
         $limit=max(1,min(10,$limit));$items=[];
         if($this->can('review')){
-            $items=$this->ops->query("SELECT 'request' AS kind,id,shoe_source AS source,created_at AS relevant_date,'Review design' AS action,2 AS priority FROM custom_design_requests WHERE status='under_review' AND shoe_source IN ('own','catalog','studio') ORDER BY created_at,id LIMIT $limit")->fetchAll(PDO::FETCH_ASSOC);
+            $items=$this->ops->query("SELECT 'request' AS kind,id,shoe_source AS source,created_at AS relevant_date,'Review design' AS action,2 AS priority FROM custom_design_requests WHERE status='under_review' AND shoe_source IN ('own','catalog') ORDER BY created_at,id LIMIT $limit")->fetchAll(PDO::FETCH_ASSOC);
         }
         if($this->can('payments'))foreach($this->paymentEntries('',$limit) as $payment)$items[]=$payment+['action'=>$payment['entry_kind']==='refund'?'Review refund':'Review payment','priority'=>1];
         if($this->can('production')){
@@ -96,7 +94,7 @@ final class AdminDashboard
 
     public static function status(array $row): string
     {
-        if($row['kind']==='request')return CustomDesignRequests::STATUSES[$row['status']]??$row['status'];
+        if($row['kind']==='request')return CustomDesignRequests::statusLabel($row['status'],$row['source']??'');
         if(!in_array($row['status'],['cancelled','awaiting_payment'],true)&&!empty($row['fulfillment']))return ['unconfirmed'=>'Awaiting confirmation','confirmed'=>'Confirmed','packing'=>'Packing','shipped'=>'Shipped','pickup'=>'Ready for pickup','completed'=>'Completed','cancelled'=>'Cancelled'][$row['fulfillment']]??$row['fulfillment'];
         return ReadyPairOrders::STATUSES[$row['status']]??$row['status'];
     }

@@ -280,7 +280,7 @@ export async function addDesignToCart(config, preview, savedDesignId = null) {
     pricingSnapshot: clone(pricing),
     accessorySnapshot: accessorySnapshot(config),
     createdAt: new Date().toISOString(),
-    requiresBusinessReview: true,
+    requiresBusinessReview: false,
   };
   if (existingIndex >= 0) cart[existingIndex] = row;
   else cart.push(row);

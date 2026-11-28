@@ -1,5 +1,6 @@
 <?php
 $summaryLegacy=!empty($opWork['legacy_verified'])&&$opTotals['received']===0;
+$summaryStudio=$opKind==='request'&&($opOrder['shoe_source']??'')==='studio';
 $summaryPaid=$summaryLegacy||($opDue!==false&&(int)$opDue>0&&$opTotals['received']>=(int)$opDue);
 $summaryCOD=$opKind==='ready'&&$opOrder['payment_method']==='cod';
 $summaryBalance=$opDue!==false?max(0,(int)$opDue-$opTotals['received']):null;
@@ -34,12 +35,12 @@ $summaryMessage=match(true){
  <div><dt>Subtotal</dt><dd><?= request_money((int)$opOrder['subtotal_centavos']) ?></dd></div>
  <div><dt><?= $opOrder['fulfillment']==='pickup'?'Store pickup':'Delivery' ?></dt><dd><?= (int)$opOrder['delivery_centavos']===0?'Free':request_money((int)$opOrder['delivery_centavos']) ?></dd></div>
  <?php endif; ?>
- <div class="order-cost-total"><dt><?= $opKind==='ready'?'Order total':'Accepted quote' ?></dt><dd><?= $opDue!==false?request_money((int)$opDue):'Awaiting quote' ?></dd></div>
+ <div class="order-cost-total"><dt><?= $opKind==='ready'||$summaryStudio?'Order total':'Accepted quote' ?></dt><dd><?= $opDue!==false?request_money((int)$opDue):($summaryStudio?'Confirm at checkout':'Awaiting quote') ?></dd></div>
  <?php if(!$summaryLegacy): ?>
  <div><dt>Amount paid</dt><dd><?= request_money($opTotals['received']) ?></dd></div>
  <?php if($opTotals['refunded']): ?><div><dt>Refunded</dt><dd><?= request_money($opTotals['refunded']) ?></dd></div><?php endif; ?>
  <?php if($opTotals['refund_pending']): ?><div><dt>Refund awaiting confirmation</dt><dd><?= request_money($opTotals['refund_pending']) ?></dd></div><?php endif; ?>
- <div class="order-cost-balance"><dt>Balance due</dt><dd><?= $summaryBalance!==null?request_money($summaryBalance):'Awaiting quote' ?></dd></div>
+ <div class="order-cost-balance"><dt>Balance due</dt><dd><?= $summaryBalance!==null?request_money($summaryBalance):($summaryStudio?'Confirm at checkout':'Awaiting quote') ?></dd></div>
  <?php endif; ?>
 </dl>
 <div class="order-payment-method"><?= customer_icon($summaryCOD?'fulfillment':'payments') ?><div><strong><?= request_escape($summaryMethodLabel) ?></strong>

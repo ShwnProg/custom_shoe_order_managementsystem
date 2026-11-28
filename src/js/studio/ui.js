@@ -89,7 +89,7 @@ function crumb(label, back = "shop") {
 function prototypeNote() {
   return el(
     "p",
-    php ? "Designs are saved to your account. Custom orders require VELTRA review." : "Guest designs stay in this browser. Sign in to submit a custom order for review.",
+    php ? "Designs are saved to your account. Your selected options determine the price." : "Guest designs stay in this browser. Sign in to check out your design.",
     "studio-privacy",
   );
 }
@@ -405,8 +405,8 @@ async function renderSaved() {
       );
     const price = body.querySelector(".saved-design-card__price");
     if (price) {
-      try { price.append(el("strong", peso(priceDesign(d.config).unitCentavos)), el("span", "estimated per pair")); }
-      catch { price.append(el("span", "Price available after review")); }
+      try { price.append(el("strong", peso(priceDesign(d.config).unitCentavos)), el("span", "per pair")); }
+      catch { price.append(el("span", "Open the editor to review pricing")); }
     }
     if (validForOrder) {
       const actions = el("div", undefined, "saved-design-card__actions");
@@ -440,7 +440,7 @@ async function renderSaved() {
       }, "studio-primary");
       buy.classList.add("saved-design-card__buy");
       actions.append(add, buy);
-      body.append(actions, el("p", "VELTRA will confirm your final quote before payment.", "saved-design-card__note"));
+      body.append(actions, el("p", "Price and delivery are confirmed at checkout.", "saved-design-card__note"));
     } else {
       const continueLink = link("Choose a size to order", "customize", { mode: "edit", template: template.slug, design: d.id }, "studio-primary");
       body.append(continueLink, el("p", "Your saved design stays unchanged until you save your edits.", "saved-design-card__note"));
@@ -472,7 +472,7 @@ async function renderSaved() {
     card.append(a, remove, body);
     grid.append(card);
   }
-  root.append(grid, el("p", "Custom designs are reviewed by VELTRA. You’ll receive a final quote before any payment is due.", "studio-privacy saved-design-footer"));
+  root.append(grid, el("p", "3D designs use calculated prices. Reference uploads are quoted separately after review.", "studio-privacy saved-design-footer"));
 }
 async function renderCart() {
   root.replaceChildren(crumb("Cart"), el("h1", "Your Cart."));
@@ -517,7 +517,7 @@ async function renderCart() {
               (s.pattern ? " / " + s.pattern : ""),
           ),
         );
-      content.append(el("p", "Custom pair · Business review required"));
+      content.append(el("p", "3D design · Calculated price"));
       for (const choice of (item.accessorySnapshot?.selections || []).filter(o => o.applicable))
         content.append(el("p", choice.label));
     } else

@@ -2,6 +2,16 @@
     max-width: 1040px;
     padding-block: 28px 75px;
 }
+.studio-order-checkout .studio-checkout-steps { display: flex; flex-wrap: wrap; gap: 14px 24px; list-style: none; padding: 0 0 20px; margin: 0 0 18px; border-bottom: 1px solid #e4e4dc; font-size: 11px; color: #858578; }
+.studio-order-checkout .studio-checkout-steps [aria-current] { color: #292925; font-weight: 600; }
+.studio-order-checkout .request-panel { border-radius: 7px; border-color: #e3e3d9; padding: 26px; }
+.studio-order-checkout .request-panel h2 { font-size: 21px; font-weight: 600; letter-spacing: -.03em; }
+.studio-order-checkout .request-field :is(input,select,textarea) { border-radius: 4px; font-size: 13px; border-color: #d5d5c9; padding: 12px; }
+.studio-order-checkout .ready-product img { object-fit: contain; border-radius: 4px; background: #f3f3eb; }
+.studio-order-checkout .request-primary { border-radius: 4px; min-height: 48px; font-size: 13px; }
+.studio-order-checkout .ready-review-items { border-top: 0; }
+.studio-order-checkout .ready-payment-note { font-size: 12px; line-height: 1.7; color: #737368; }
+@media(max-width:580px) { .studio-order-checkout .request-panel { padding: 20px; } }
 
 .ready-checkout h1 {
     margin: 12px 0 22px;

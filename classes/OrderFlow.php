@@ -8,9 +8,10 @@ final class OrderFlow
         $make = static fn(string $label, string $description, bool $action=false, string $button='View Details', string $group='progress'): array => compact('label','description','action','button','group');
         if ($status === 'cancelled') return $make('Cancelled','This order is closed. Any refund is handled separately.',false,'View Details','closed');
         if ($status === 'rejected') return $make('Rejected','Read the review reason in the order history.',false,'View Details','closed');
-        if ($status === 'declined') return $make('Quote Declined','You declined this quotation.',false,'View Details','closed');
+        if ($status === 'declined' && ($row['source']??'')!=='studio') return $make('Quote Declined','You declined this quotation.',false,'View Details','closed');
         if ($status === 'completed' || ($kind === 'ready' && $row['fulfillment_status'] === 'completed')) return $make('Completed','Your order has been fulfilled.',false,'View Details','completed');
         if ($status === 'changes_requested') return $make('Changes Needed','Read the feedback and revise this request.',true,'Revise Design');
+        if ($kind==='request' && ($row['source']??'')==='studio' && in_array($status,['under_review','quoted','declined'],true)) return $make('Checkout Needed','Confirm your calculated 3D design price and fulfillment at checkout.',true,'Continue to Checkout');
         if ($status === 'quoted') return $make('Quote Ready','Review the final price before accepting.',true,'Review Quote');
         if ($status === 'under_review') return $make('Under Review','VELTRA is reviewing your design. No payment is due yet.');
         if ($status === 'shipped' || ($kind === 'ready' && $row['fulfillment_status'] === 'shipped')) return $make('Shipped','Your shoes are on the way. Check the delivery details.');

@@ -29,7 +29,7 @@
                 <?php if ($section === 'payments'): ?>
                     <span class="request-status" data-status="<?= $row['payment_verified'] ? 'completed' : 'under_review' ?>"><?= $row['payment_verified'] ? 'Verified' : 'Awaiting verification' ?></span>
                 <?php else: ?>
-                    <?php render_request_status($row['status']); ?>
+                    <?php render_request_status($row['status'],$row['shoe_source']); ?>
                 <?php endif; ?>
             </div>
             <time class="admin-queue-date" datetime="<?= request_escape($updated->format(DateTimeInterface::ATOM)) ?>"><span class="sr-only">Last update </span><?= request_escape($updated->format('M j, Y')) ?></time>

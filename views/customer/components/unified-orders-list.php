@@ -15,7 +15,7 @@ $contextRows=array_values(array_filter($orderCards,static function($row)use($typ
 }));
 $filtered=array_values(array_filter($contextRows,static function($row)use($stageFilter,$adminList){
     $stage=$row['stage'];
-    return $stageFilter==='all'||($stageFilter==='action'?$stage['action']:($stageFilter==='review'?$row['status']==='under_review':$stage['group']===$stageFilter&&($adminList||$stageFilter!=='progress'||!$stage['action'])));
+    return $stageFilter==='all'||($stageFilter==='action'?$stage['action']:($stageFilter==='review'?$row['status']==='under_review'&&$row['source']!=='studio':$stage['group']===$stageFilter&&($adminList||$stageFilter!=='progress'||!$stage['action'])));
 }));
 $pageSize=$adminList?20:10;
 $listPage=max(1,(int)(filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1));$pages=max(1,(int)ceil(count($filtered)/$pageSize));$listPage=min($listPage,$pages);

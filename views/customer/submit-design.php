@@ -13,9 +13,10 @@ if ($valid) {
             if (!csrf_is_valid(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) throw new DomainException('This review expired. Refresh and try again.');
             $design = $pending['design'];
             $design['shoe'] = StudioCatalog::snapshot($design['shoe']['configuration'], $design['shoe']['quantity']) + ['request_details'=>$design['shoe']['request_details']];
-            $id = (new CustomDesignRequests($conn))->submit((int)$currentUser['user_id'], $pending['key'], $design);
+            $draft=['key'=>$pending['key'],'quantities'=>[],'receipt'=>[],'designs'=>[$pending['key']=>$design]];
+            $_SESSION['cart_checkout_draft']=StudioOrders::prepare($conn,(int)$currentUser['user_id'],$draft);
             unset($_SESSION['studio_submission'], $_SESSION['studio_login_return']);
-            request_flash('Your design was submitted for review.'); header('Location: ' . request_order_url($id), true, 303); exit;
+            header('Location: ' . app_url('views/customer/checkout.php?cart=1'), true, 303); exit;
         } catch (DomainException $failure) { $error = $failure->getMessage(); }
         catch (Throwable $failure) { error_log('Studio confirmation: '.$failure->getMessage()); $error='Your request could not be saved. Please try again.'; }
     }
@@ -30,9 +31,9 @@ $activePage='templates'; $title='Review Design'; $additionalStyles=['src/css/cus
 <h2><?= request_escape($shoe['name']) ?></h2>
 <img width="400" style="max-width:100%" alt="Your shoe design" src="<?= request_escape('data:'.$pending['design']['images']['reference']['mime'].';base64,'.base64_encode($pending['design']['images']['reference']['content'])) ?>">
 <p><?= request_escape($shoe['template_name']) ?> · Size <?= (int)$shoe['eu_size'] ?> · <?= (int)$shoe['quantity'] ?> pair(s)</p>
-<p>Design estimate: <?= request_money($shoe['pricing']['lineCentavos']) ?>. Final quote follows review.</p>
+<p>Design subtotal: <?= request_money($shoe['pricing']['lineCentavos']) ?>. Delivery is calculated at checkout.</p>
 <p><?= request_escape($details['contact_name'].' · '.$details['contact_phone']) ?><br><?= request_escape(ucfirst($details['fulfillment']).' '.$details['delivery_address']) ?></p>
 <?php if ($error): ?><p role="alert"><?= request_escape($error) ?></p><?php endif; ?>
-<form method="post"><input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>"><button class="request-primary">Submit for Review</button></form>
+<form method="post"><input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>"><button class="request-primary">Continue to checkout</button></form>
 <?php endif; ?></section></div></main>
 <?php $content=ob_get_clean(); require __DIR__.'/../layouts/customer.php'; ?>

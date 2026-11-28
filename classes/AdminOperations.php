@@ -77,6 +77,7 @@ final class AdminOperations
         $this->db->beginTransaction();
         try{
             $order=$this->order($kind,$id,$admin?null:$actor,true);$work=$this->work($kind,$order,true);
+            $rules=OrderManagement::rules($kind,$order,$work,$this->totals($kind,$id)['received']);
             if(in_array($action,['payment_entry','payment_verify','cancel','reject'],true))StripePayments::guardManual($this->db,$kind,$id);
             if($admin&&!$this->query("SELECT 1 FROM users WHERE user_id=? AND role='admin'",[$actor])->fetchColumn())throw new DomainException('Administrator access required.');
             if($action==='payment_entry'&&preg_match('/^[a-f0-9]{32}$/D',(string)($in['submission_key']??''))&&$this->query('SELECT 1 FROM admin_payments WHERE submission_key=?',[$in['submission_key']])->fetchColumn()){$this->db->commit();return;}
@@ -86,11 +87,12 @@ final class AdminOperations
             elseif(in_array($action,['payment_verify','payment_reject'],true)){
                 $this->require($actor,'payments');$this->verify($kind,$order,$actor,$in,$action==='payment_verify');
             }elseif(in_array($action,['cancel','reject'],true)){
-                if($action==='reject'&&(!$admin||$kind!=='request'||!in_array($order['status'],['under_review','changes_requested','quoted'],true)))throw new DomainException('This request cannot be rejected at this stage.');
+                if($action==='reject'&&(!$admin||$kind!=='request'||$order['shoe_source']==='studio'||!in_array($order['status'],['under_review','changes_requested','quoted'],true)))throw new DomainException('Only an unaccepted reference request can be rejected.');
                 if($admin)$this->require($actor,'review');
                 $this->cancel($kind,$order,$work,['_actor'=>$actor]+$in,$admin);
                 if($action==='reject')$this->query("UPDATE custom_design_requests SET status='rejected' WHERE id=?",[$id]);
             }elseif($admin&&$action==='quote_amend'){
+                if($kind==='request'&&$order['shoe_source']==='studio')throw new DomainException('3D order prices are confirmed at checkout and cannot be manually quoted.');
                 $this->require($actor,'review');if($kind!=='request'||!in_array($order['status'],['quoted','declined'],true))throw new DomainException('Only an unaccepted quote can be withdrawn.');
                 $reason=self::text($in,'reason',1500,true);$quote=$this->query('SELECT * FROM custom_request_quotes WHERE request_id=?',[$id])->fetch(PDO::FETCH_ASSOC);
                 $this->audit($actor,$kind,$id,'Unaccepted quote withdrawn',$quote,['reason'=>$reason]);
@@ -98,10 +100,12 @@ final class AdminOperations
                 $this->query("INSERT INTO custom_request_events(request_id,actor_id,label,message) VALUES(?,?,'Quote withdrawn for revision',?)",[$id,$actor,$reason]);
             }elseif($admin&&$action==='work_save'){
                 $this->require($actor,'production');
+                if(!$rules['workEditable'])throw new DomainException('Workshop details can only be edited for active, placed orders.');
+                if(!$rules['own']&&trim((string)($in['receipt_notes']??''))!=='')throw new DomainException('Shoe receipt and inspection notes apply only to customer-owned shoes.');
                 $due=self::text($in,'due_date',10);if($due!==''&&!self::validDate($due))throw new DomainException('Enter a valid target date.');
                 $assigned=filter_var($in['assignee']??'',FILTER_VALIDATE_INT)?:null;
                 if($assigned&&!$this->can($assigned,'production'))throw new DomainException('Choose a staff member with production and fulfillment access.');
-                $this->query('UPDATE admin_order_work SET assignee=?,due_date=?,internal_notes=?,receipt_notes=? WHERE order_kind=? AND order_id=?',[$assigned,$due?:null,self::text($in,'internal_notes',3000),self::text($in,'receipt_notes',3000),$kind,$id]);
+                $this->query('UPDATE admin_order_work SET assignee=?,due_date=?,internal_notes=?,receipt_notes=? WHERE order_kind=? AND order_id=?',[$assigned,$due?:null,self::text($in,'internal_notes',3000),$rules['own']?self::text($in,'receipt_notes',3000):($work['receipt_notes']??''),$kind,$id]);
             }elseif($admin&&in_array($action,['qc_pass','qc_fail','rework'],true)){
                 $this->require($actor,'production');if($kind!=='request'||$order['status']!=='quality_check')throw new DomainException('This order is not in quality control.');
                 $notes=self::text($in,'qc_notes',1500,true);$checks=$in['checks']??[];
@@ -113,6 +117,8 @@ final class AdminOperations
             }elseif($admin&&$action==='ready_stage'){
                 $this->require($actor,'production');if($kind!=='ready'||$order['status']==='cancelled')throw new DomainException('This order is unavailable for fulfillment.');
                 $next=self::text($in,'stage',24);$allowed=['unconfirmed'=>['confirmed'],'confirmed'=>['packing'],'packing'=>['shipped','pickup'],'shipped'=>['completed'],'pickup'=>['completed']];
+                if($rules['nextReady']===null)throw new DomainException($rules['next']);
+                if($next!==$rules['nextReady'])throw new DomainException('Use the next stage and fulfillment method selected for this order.');
                 if(!in_array($next,$allowed[$work['fulfillment']]??[],true))throw new DomainException('That fulfillment transition is unavailable.');
                 if($next==='confirmed'){
                     if($order['payment_method']!=='cod'&&$this->totals($kind,$id)['received']<(int)$order['due_centavos'])throw new DomainException('Verify the full payment before confirming a prepaid order.');
@@ -144,13 +150,14 @@ final class AdminOperations
         if (!$admin) throw new DomainException('Pay by card from your order details. Cash on Delivery is available for delivery orders.');
         if(!in_array($in['entry_kind']??'payment',['payment','refund'],true))throw new DomainException('Choose an available entry type.');
         $refund=($in['entry_kind']??'payment')==='refund';if($admin)$this->require($actor,'payments');elseif($refund)throw new DomainException('Only staff can record a refund request.');
-        if($refund&&!in_array($order['status'],['cancelled','completed'],true)&&$this->work($kind,$order)['fulfillment']!=='completed')throw new DomainException('Refunds require a cancelled or completed order and a recorded reason.');
-        if(!$order['due_centavos']||in_array($order['status'],['under_review','changes_requested','quoted','declined'],true))throw new DomainException('Accept a quote before submitting payment.');
-        if(!$refund&&$order['status']==='cancelled')throw new DomainException('This order is cancelled.');
+        if($refund&&!in_array($order['status'],['cancelled','rejected','completed'],true)&&$this->work($kind,$order)['fulfillment']!=='completed')throw new DomainException('Refunds require a cancelled or completed order and a recorded reason.');
+        if(!$order['due_centavos']||in_array($order['status'],['under_review','changes_requested','quoted','declined'],true))throw new DomainException($kind==='request'&&$order['shoe_source']==='studio'?'The customer must complete 3D checkout before payment can be recorded.':'The customer must accept the quote before payment can be recorded.');
+        if(!$refund&&in_array($order['status'],['cancelled','rejected'],true))throw new DomainException('This order is closed. New payments cannot be recorded.');
         $amount=self::money($in['amount']??null);$t=$this->totals($kind,(int)$order['id']);
         if($amount<1||($refund&&$amount>$t['received']-$t['refunded']-$t['refund_pending']))throw new DomainException('Enter a valid amount within the refundable balance.');
         if(!$refund&&$amount>(int)$order['due_centavos']-$t['received'])throw new DomainException('This payment exceeds the outstanding balance.');
         $method=self::text($in,'method',40,true);if(!in_array($method,['cash','cod','gcash','card','bank'],true))throw new DomainException('Choose an available payment method.');
+        if(!$refund&&$method==='cod'&&($kind!=='ready'||$order['payment_method']!=='cod'))throw new DomainException('COD collection applies only to ready-to-wear cash-on-delivery orders.');
         if (!$admin && $method !== 'gcash') throw new DomainException('Customer payment submissions use GCash. Contact the shop about other methods.');
         if (!$admin && !ReadyPairOrders::gcashAvailable($this->db)) throw new DomainException('GCash instructions are unavailable. Contact VELTRA before transferring money.');
         if (!$admin && $this->query("SELECT 1 FROM admin_payments WHERE order_kind=? AND order_id=? AND entry_kind='payment' AND status='pending'",[$kind,$order['id']])->fetchColumn()) throw new DomainException('Your payment is already awaiting verification.');

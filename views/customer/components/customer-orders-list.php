@@ -35,6 +35,7 @@ if($previewIds){$previewQuery=$conn->prepare("SELECT request_id FROM custom_requ
  <?php foreach($visibleOrders as $card):
   $target=app_url('views/customer/orders.php?'.($card['kind']==='ready'?'ready':'request').'='.(int)$card['id']);
   $shoe=$card['shoe'];$stage=$card['stage'];$estimate=$shoe['pricing']['lineCentavos']??null;
+  if($stage['label']==='Checkout Needed')$target=app_url('views/customer/checkout.php?studio_request='.(int)$card['id']);
   $isReady=$card['kind']==='ready';
   $titleText=$shoe['name']??($card['source']==='own'?'Your shoe customization':'Custom shoe design');
   $pairQuantity=$card['pair_quantity']??($shoe['quantity']??null);
@@ -54,7 +55,7 @@ if($previewIds){$previewQuery=$conn->prepare("SELECT request_id FROM custom_requ
     <?php if((int)($card['line_count']??0)>1): ?><span class="orders-card-additional">+<?= (int)$card['line_count']-1 ?> more selection<?= (int)$card['line_count']===2?'':'s' ?></span><?php endif; ?>
     <p class="orders-card-date"><?= $isReady?'Placed':'Submitted' ?> <time datetime="<?= date('Y-m-d',$placed) ?>"><?= date('M j, Y',$placed) ?></time></p>
    </div>
-   <div class="orders-card-total"><span><?= $card['total_centavos']!==null?($isReady?'Order total':'Quote total'):($estimate!==null?'Design estimate':'Quote status') ?></span><strong><?= $card['total_centavos']!==null?request_money((int)$card['total_centavos']):($estimate!==null?request_money((int)$estimate):'Awaiting quote') ?></strong></div>
+   <div class="orders-card-total"><span><?= $card['total_centavos']!==null?($isReady||$card['source']==='studio'?'Order total':'Quote total'):($estimate!==null?'Design price':'Quote status') ?></span><strong><?= $card['total_centavos']!==null?request_money((int)$card['total_centavos']):($estimate!==null?request_money((int)$estimate):'Awaiting quote') ?></strong></div>
    <a class="orders-card-action <?= $stage['action']?'request-primary':'request-secondary' ?>" href="<?= request_escape($target) ?>"><?= request_escape($stage['button']) ?><?= customer_icon('chevron') ?></a>
   </div>
   <div class="orders-card-update"><span><?= customer_icon($stage['action']?'bell':'tracking') ?><?= $stage['action']?'Your next step':'Latest update' ?></span><p><?= request_escape($stage['description']) ?></p></div>

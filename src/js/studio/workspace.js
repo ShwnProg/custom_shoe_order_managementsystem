@@ -1138,7 +1138,7 @@ export async function mountWorkspace(
     bill.append(
       el("p", "Base pair " + peso(p.baseCentavos)),
       ...p.upgrades.map((x) => el("p", x.label + " +" + peso(x.centavos))),
-      el("strong", "Design estimate " + peso(p.lineCentavos)),
+      el("strong", "Design subtotal " + peso(p.lineCentavos)),
       el("small", peso(p.unitCentavos) + " per pair \u00d7 " + config.quantity),
     );
     const revisionNotes = el('textarea');revisionNotes.id='revision-notes';revisionNotes.maxLength=1500;revisionNotes.value=session.revisionNotes||'';
@@ -1159,14 +1159,14 @@ export async function mountWorkspace(
     requestField('Contact number', 'contact_phone', document.body.dataset.contactPhone || '', 'tel');
     const methodLabel = el('label', 'Pickup or delivery'), method = el('select');
     method.id='request-fulfillment';methodLabel.htmlFor=method.id;
-    for(const [value,text] of [['pickup','Store pickup'],['delivery','Delivery — fee confirmed in quote']]) { const option=el('option',text);option.value=value;method.append(option); }
+    for(const [value,text] of [['pickup','Store pickup'],['delivery','Delivery — fee shown at checkout']]) { const option=el('option',text);option.value=value;method.append(option); }
     method.value=details.fulfillment || 'pickup';
     method.addEventListener('change',()=>{details.fulfillment=method.value;run(persist);});
     contactFields.append(methodLabel,method);
     requestField('Delivery address (required for delivery)', 'delivery_address');
     requestField('Design notes (optional)', 'notes');
     const add = button(
-      session.revisionRequestId ? "Submit revised design" : "Submit for Review",
+      session.revisionRequestId ? "Submit revised design" : "Continue to checkout",
       async () => {
         add.disabled = true;
         try {
@@ -1189,10 +1189,7 @@ export async function mountWorkspace(
           });
           const result=await response.json();
           if(!response.ok || !result.success)throw Error(result.message || 'Your request could not be submitted.');
-          if(document.body.dataset.studioCsrf) {
-            if(session.legacyCartKey) await repo.removeCartItem(session.legacyCartKey);
-            await repo.discardWorkspace(session.sessionId);
-          }
+          // Keep the working design until checkout creates an order successfully.
           navigateAway(new URL(result.redirect,siteRoot).href);
         } catch (e) {
           reviewError.textContent = e.message;
@@ -1218,7 +1215,7 @@ export async function mountWorkspace(
       }),
       el(
         "p",
-        "VELTRA will review your design and send a quote before payment.",
+        "Your selected options determine the price. Confirm delivery and payment at checkout.",
         "studio-privacy",
       ),
     );

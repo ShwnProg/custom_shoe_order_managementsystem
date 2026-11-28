@@ -26,6 +26,7 @@ final class CartCheckout
             $receipt[$key] = $quantity;
             if (($item['type'] ?? '') === 'custom_design') {
                 $designs[$key] = self::studioDesign($item, $quantity);
+                $receipt[$key] = ['quantity'=>$quantity,'configuration'=>$item['configuration']];
                 continue;
             }
             $variant = $item['variant'] ?? null;
@@ -46,6 +47,7 @@ final class CartCheckout
 
     public static function place(PDO $db, int $user, array $draft, array $input, ?int $deliveryFee): void
     {
+        if ($draft['designs']) { StudioOrders::place($db,$user,$draft,$input,$deliveryFee); return; }
         if (($input['checkout_key'] ?? null) !== $draft['key']) {
             throw new DomainException('This cart changed. Review the current checkout before submitting.');
         }
@@ -53,12 +55,6 @@ final class CartCheckout
         try {
             if ($draft['quantities']) {
                 (new ReadyPairOrders($db))->createLines($user, $draft['quantities'], (array) ($input['prices'] ?? []), $input, $deliveryFee);
-            }
-            $requests = new CustomDesignRequests($db);
-            foreach ($draft['designs'] as $item => $design) {
-                $design['shoe'] = StudioCatalog::snapshot($design['shoe']['configuration'], $design['shoe']['quantity']);
-                $key = substr(hash('sha256', $draft['key'] . ':' . $item), 0, 32);
-                $requests->submit($user, $key, $design);
             }
             $db->commit();
         } catch (Throwable $error) {

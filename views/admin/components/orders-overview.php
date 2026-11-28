@@ -13,9 +13,9 @@ $statusLabels=['under_review'=>'Needs review','changes_requested'=>'Revision req
  <?php if(!$filtered): ?><div class="admin-empty"><h2>No matching orders</h2><p><?= $orderCards?'Try another search or clear the filters.':'New purchases and design requests will appear here.' ?></p></div><?php else: ?>
  <ul class="admin-order-list">
  <?php foreach(array_slice($filtered,($listPage-1)*$pageSize,$pageSize) as $card):
-  $target=admin_request_url(['view'=>$card['kind']==='ready'?'ready':($card['source']==='studio'?'studio':'requests')],(int)$card['id']);
+  $target=admin_request_url(['view'=>$card['kind']==='ready'?'ready':($card['source']==='studio'?'studio':'requests'),'from'=>'orders'],(int)$card['id']);
   $estimate=$card['shoe']['pricing']['lineCentavos']??null;
-  $label=$card['kind']==='ready'?$card['stage']['label']:($statusLabels[$card['status']]??$card['stage']['label']);
+  $label=$card['kind']==='ready'||$card['source']==='studio'?$card['stage']['label']:($statusLabels[$card['status']]??$card['stage']['label']);
  ?>
  <li class="admin-order-record flow-order" data-order-number="<?= request_escape($card['number']) ?>">
   <div class="admin-order-main"><a class="admin-order-reference" href="<?= request_escape($target) ?>"><?= request_escape($card['number']) ?></a><small><?= request_escape($card['type']) ?></small><strong><?= request_escape($card['shoe']['name']??($card['source']==='own'?'Customer-owned shoes':'Custom shoe design')) ?></strong></div>

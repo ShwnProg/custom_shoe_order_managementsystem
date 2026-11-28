@@ -27,8 +27,8 @@ module.exports=async function({buyer,other,admin,go,server,php,adminAction}) {
     assert.equal(cartRow.configuration.size,40);assert.equal(cartRow.quantity,2);assert.equal(cartRow.image,saved.preview);
     await buyer.getByRole('button',{name:'Buy now',exact:true}).click();
     await buyer.waitForURL('**/views/customer/checkout.php?cart=1');
-    await buyer.getByRole('heading',{name:'Custom designs for review'}).waitFor();
-    await buyer.getByRole('button',{name:'Submit for review',exact:true}).click();
+    await buyer.getByRole('heading',{name:'3D designs',exact:true}).waitFor();
+    await buyer.getByRole('button',{name:'Place 3D order',exact:true}).click();
     await buyer.waitForURL('**/views/customer/orders.php?request=*');
     const id=Number(new URL(buyer.url()).searchParams.get('request'));
     const read=()=>JSON.parse(php('require "autoload.php";$conn->exec("USE ".getenv("VELTRA_TEST_DATABASE"));echo $conn->query("SELECT shoe_snapshot FROM custom_design_requests WHERE id='+id+'")->fetchColumn();'));
@@ -36,11 +36,7 @@ module.exports=async function({buyer,other,admin,go,server,php,adminAction}) {
     const body={...saved,config:{...saved.config,name:'Changed saved copy'}};
     const updated=await buyer.request.post(server.url+'/controllers/studio_designs.php',{data:body,headers:{'X-CSRF-Token':token}});assert.equal(updated.status(),200);assert.deepEqual(read(),snapshot);
     await go(admin,'/views/admin/customization-requests.php?request='+id);
-    await admin.locator('#customization-cost').fill((snapshot.pricing.lineCentavos/100).toFixed(2));
-    await admin.locator('#delivery-cost').fill('0');
-    await admin.getByLabel('Payment instructions').fill('Use the project shop GCash instructions.');
-    await adminAction('Send Quote');
-    await buyer.reload();await buyer.getByRole('button',{name:'Accept Quote',exact:true}).click();
+    assert.equal(await admin.getByRole('button',{name:'Send Quote',exact:true}).count(),0);
     await admin.reload();await adminAction('Verify Payment');await adminAction('Start Production');await adminAction('Move to Quality Check');await adminAction('Ready for Pickup');await adminAction('Mark Completed');
     await buyer.reload();await buyer.getByRole('heading',{name:'Completed',exact:true}).waitFor();
     await go(buyer,'/views/customer/saved.php');

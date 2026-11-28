@@ -7,11 +7,45 @@ $productId = filter_var($productKey, FILTER_VALIDATE_INT, ['options' => ['min_ra
 $isNew = $productKey === 'new';
 $editing = $isNew || $productId > 0;
 $productFormError = null;
+$variantService = new ProductVariants($conn);
+$variantFormError = null;
+$variantAction = is_string($_POST['action'] ?? null) && in_array($_POST['action'], ['save_variant','delete_variant'], true);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_product') {
+    try {
+        if (!csrf_is_valid(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) throw new DomainException('This form expired. Reload the page and try again.');
+        $deleteId = filter_var($_POST['product_id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+        if (!$deleteId) throw new DomainException('Choose a product to delete.');
+        $catalog->delete($deleteId, (int)$currentUser['user_id']);
+        request_flash('Product deleted. Existing orders and their history are preserved.');
+    } catch (DomainException $failure) {
+        request_flash($failure->getMessage(), true);
+    } catch (Throwable $failure) {
+        error_log('Product deletion failed: ' . $failure->getMessage());
+        request_flash('The product could not be deleted. Please try again.', true);
+    }
+    header('Location: ' . $catalogUrl, true, 303);
+    exit;
+}
 $product = $productId > 0 ? ($catalog->products(true, $productId)[0] ?? null) : null;
 
 if ($productId > 0 && !$product) {
     http_response_code(404);
     $error = 'Product not found';
+} elseif ($productId && $variantAction && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    try {
+        if (!csrf_is_valid(is_string($_POST['csrf_token']??null)?$_POST['csrf_token']:null)) throw new DomainException('This form expired. Reload before saving.');
+        $variantId = filter_var($_POST['variant_id']??0, FILTER_VALIDATE_INT, ['options'=>['min_range'=>0]]);
+        if ($variantId === false) throw new DomainException('Choose a valid variant.');
+        if ($_POST['action'] === 'delete_variant') {
+            $variantService->delete($productId,$variantId,(int)$currentUser['user_id'],$_POST);
+            request_flash('Variant removed. Existing order history is preserved.');
+        } else {
+            $variantService->save($productId,$variantId,(int)$currentUser['user_id'],$_POST,$_FILES['variant_photo']??null);
+            request_flash('Variant saved. Its color photo is shared across sizes of the same color.');
+        }
+        header('Location: '.$catalogUrl.'&product='.$productId.'#product-variants',true,303); exit;
+    } catch (DomainException $failure) { $variantFormError = $failure->getMessage(); }
+    catch (Throwable $failure) { error_log('Variant update failed: '.$failure->getMessage()); $variantFormError='This variant could not be saved. Reload and try again.'; }
 } elseif ($editing && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrf = $_POST['csrf_token'] ?? null;
     if (!csrf_is_valid(is_string($csrf) ? $csrf : null)) {
@@ -20,7 +54,7 @@ if ($productId > 0 && !$product) {
     } else {
         try {
             $savedId = $catalog->save($productId, $_POST, $_FILES['cover'] ?? null,(int)$currentUser['user_id']);
-            request_flash($isNew ? 'Product created. You can now set stock by size.' : 'Product saved.');
+            request_flash($isNew ? 'Product created. Add your first color and size variant below.' : 'Product saved.');
             header('Location: ' . $catalogUrl . '&product=' . $savedId, true, 303);
             exit;
         } catch (DomainException $failure) {
@@ -33,6 +67,14 @@ if ($productId > 0 && !$product) {
 if ($editing) {
     $title = $isNew ? 'Add product' : 'Edit product';
     $inventory = $productId ? $catalog->inventory($productId) : [];
+    $variants = $productId ? $variantService->listing($productId) : [];
+    $variantColors = $productId ? $variantService->colors($productId) : [];
+    $variantSizes = $variantService->sizes();
+    $variantKey = is_string($_GET['variant']??null) ? $_GET['variant'] : '';
+    $variantEditing = $variantKey !== '' && ($_POST['action']??'') !== 'delete_variant';
+    $selectedVariant = null;
+    foreach ($variants as $row) if ((string)$row['id'] === $variantKey) $selectedVariant = $row;
+    if ($variantKey !== '' && $variantKey !== 'new' && !$selectedVariant) { $variantEditing=false; $variantFormError='This variant is no longer available. Choose one from the table.'; }
 } else {
     $products = $catalog->products(true);
 }

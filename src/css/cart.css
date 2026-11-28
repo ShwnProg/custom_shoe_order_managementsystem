@@ -48,6 +48,7 @@
 .cart-page .cart-summary__estimate strong { font-size: 24px; letter-spacing: -.035em; }
 .cart-page .cart-summary form .button { display: flex; width: 100%; min-height: 50px; justify-content: space-between; padding: 14px 18px; font-size: 13px; border-radius: 2px; }
 .cart-page .cart-summary form .button:disabled { opacity: .45; cursor: not-allowed; }
+.cart-page .cart-summary form .button + .button { margin-top: 10px; }
 .cart-page .cart-summary > p:not(.overline) { font-size: 11px; line-height: 1.7; margin: 14px 0 20px; text-align: left; }
 .cart-page .cart-summary > .text-link { font-size: 12px; min-height: 44px; margin-top: 12px; }
 .cart-page :is(button, summary, a):focus-visible { outline: 2px solid #191919; outline-offset: 4px; }

@@ -43,6 +43,11 @@ function admin_request_filters(string $view): array
             if (!in_array($status, ['under_review','changes_requested','quoted','declined'], true)) $filters[$status] = [$label, "r.status = '$status'"];
         }
     }
+    if ($view==='studio') {
+        unset($filters['quoted'],$filters['declined']);
+        $filters['review']=['Checkout needed',"r.status IN ('under_review','quoted','declined')"];
+        if(isset($filters['accepted']))$filters['accepted'][0]='Order placed';
+    }
     return $filters;
 }
 
@@ -51,6 +56,7 @@ function admin_request_context(array $input): array
     $view = $input['view'] ?? '';
     $view = is_string($view) && isset(admin_request_sections()[$view]) ? $view : 'requests';
     $context = $view === 'requests' ? [] : ['view' => $view];
+    if (($input['from']??'')==='orders') $context['from']='orders';
     if (in_array($view,['dashboard','orders','products','templates','reports','notifications','audit','settings','staff'],true)) {
         return $context;
     }
