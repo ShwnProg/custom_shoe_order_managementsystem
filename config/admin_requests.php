@@ -20,6 +20,7 @@ function admin_request_sections(): array
         'notifications' => ['Notifications', 'bell'],
         'audit' => ['Activity Log', 'audit'],
         'settings' => ['Settings', 'settings'],
+        'security' => ['Account security', 'shield'],
         'staff' => ['Staff Permissions', 'staff'],
     ];
 }
@@ -57,7 +58,7 @@ function admin_request_context(array $input): array
     $view = is_string($view) && isset(admin_request_sections()[$view]) ? $view : 'requests';
     $context = $view === 'requests' ? [] : ['view' => $view];
     if (($input['from']??'')==='orders') $context['from']='orders';
-    if (in_array($view,['dashboard','orders','products','templates','reports','notifications','audit','settings','staff'],true)) {
+    if (in_array($view,['dashboard','orders','products','templates','reports','notifications','audit','settings','staff','security'],true)) {
         return $context;
     }
 
@@ -87,7 +88,7 @@ function admin_section_allowed(PDO $db,int $actor,string $view): bool
     if(!AdminOperations::enabled($db))return true;
     $ops=new AdminOperations($db);
     return match($view){
-        'dashboard','notifications'=>true,
+        'dashboard','notifications','security'=>true,
         'settings','staff','templates','audit'=>$ops->can($actor,'full'),
         'reports','payments'=>$ops->can($actor,'payments'),
         'products'=>$ops->can($actor,'inventory'),

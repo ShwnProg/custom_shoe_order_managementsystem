@@ -14,7 +14,7 @@ test('admin source menus, scoped pagination, immutable submissions, mixed ready 
    $conn->exec('CREATE DATABASE '.getenv('VELTRA_ADMIN_DB').' CHARACTER SET utf8mb4');$conn->exec('USE '.getenv('VELTRA_ADMIN_DB'));$conn->exec($definition);
    if($conn->query("SHOW COLUMNS FROM users LIKE 'role'")->fetch())$conn->exec('ALTER TABLE users DROP COLUMN role');
    $conn->exec(file_get_contents('database/schema.sql'));
-   foreach(['012_custom_design_requests','013_user_roles','014_manage_catalog','015_ready_pair_orders','016_ready_pair_payment_methods','017_cart_checkout','018_studio_saved_designs','020_admin_operations','021_stripe_demo','022_stripe_card_fields'] as $migration)$conn->exec(file_get_contents('database/migrations/'.$migration.'.sql'));
+   foreach(['012_custom_design_requests','013_user_roles','014_manage_catalog','015_ready_pair_orders','016_ready_pair_payment_methods','017_cart_checkout','018_studio_saved_designs','025_admin_security','020_admin_operations','021_stripe_demo','022_stripe_card_fields','026_payment_environments'] as $migration)$conn->exec(file_get_contents('database/migrations/'.$migration.'.sql'));
    $insert=$conn->prepare("INSERT INTO users(firstname,lastname,email,password,contact,birthdate,role) VALUES(?,?,?,?,?,'2000-01-01',?)");
    foreach(['customer','admin'] as $role)$insert->execute([ucfirst($role),'Review',$role.'@example.test',password_hash(getenv('VELTRA_ADMIN_PASS'),PASSWORD_DEFAULT),'09123456789',$role]);
    $owner=(int)$conn->query("SELECT user_id FROM users WHERE email='customer@example.test'")->fetchColumn();

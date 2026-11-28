@@ -9,6 +9,7 @@ if (wizard) {
     const variant = wizard.querySelector("[data-variant]");
     const variantOptions = [...variant.options].slice(1);
     const preview = wizard.querySelector("[data-product-preview]");
+    const picker = wizard.querySelector('[data-shoe-picker]');
     const uploads = [...wizard.querySelectorAll("[data-request-upload]")];
     const review = wizard.querySelector("[data-review]");
     const error = wizard.querySelector("[data-request-error]");
@@ -46,6 +47,37 @@ if (wizard) {
         const hint = wizard.querySelector("[data-variant-hint]");
         if (hint) hint.textContent = !hasColor ? "Select a color to see available sizes." : hasChoices ? "Only available sizes for this color are shown." : "Choose another color to continue.";
         wizard.querySelector('#request-color-hint').textContent = !hasShoe ? "Select a shoe to see available colors." : "Choose the base color of your shoes.";
+        syncPicker();
+    }
+
+    function renderPickerChoices(container, items, name, selected, change) {
+        const key=JSON.stringify(items);
+        if(container.dataset.choices!==key){
+            container.dataset.choices=key;container.replaceChildren();
+            for(const item of items){
+                const label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span');
+                input.type='radio';input.name=name;input.value=item.value;text.textContent=item.label;
+                input.addEventListener('change',()=>{if(input.checked)change(input.value);});
+                label.append(input);
+                if(item.swatch){const swatch=document.createElement('span');swatch.className='reference-color-dot';swatch.setAttribute('aria-hidden','true');swatch.style.backgroundColor=/^#[a-f0-9]{6}$/i.test(item.swatch)?item.swatch:'#d4d0c5';label.append(swatch);}
+                label.append(text);container.append(label);
+            }
+        }
+        for(const input of container.querySelectorAll('input')){input.checked=input.value===selected;input.disabled=currentSource()!=='catalog';}
+    }
+
+    function syncPicker() {
+        if(!picker)return;
+        picker.querySelectorAll('[data-shoe-choice]').forEach(input=>{input.checked=input.value===product.value;});
+        const colors=[...color.options].filter(option=>option.value).map(option=>({value:option.value,label:option.textContent,swatch:variantOptions.find(v=>v.dataset.product===product.value&&v.dataset.color===option.value)?.dataset.swatch}));
+        renderPickerChoices(picker.querySelector('[data-color-choices]'),colors,'color_choice',color.value,value=>{color.value=value;updateVariantChoices();setError();});
+        const sizes=[...variant.options].filter(option=>option.value).map(option=>({value:option.value,label:option.textContent}));
+        renderPickerChoices(picker.querySelector('[data-size-choices]'),sizes,'size_choice',variant.value,value=>{variant.value=value;updateVariantAvailability();updateProductPreview();setError();});
+        picker.querySelector('[data-color-picker-hint]').textContent=product.value?(colors.length?'Choose the base color for your pair.':'No colors are available. Please choose another shoe.'):'Choose a shoe above to see its colors.';
+        picker.querySelector('[data-size-picker-hint]').textContent=color.value?(sizes.length?'Only sizes currently in stock are shown.':'No sizes are available in this color. Please choose another color.'):'Choose a color to see available sizes.';
+        const summary=picker.querySelector('[data-selection-summary]'),selected=variant.selectedOptions[0];
+        summary.hidden=!variant.value;
+        if(variant.value)summary.textContent=[selected.dataset.name,selected.dataset.color,selected.textContent.trim()].join(' · ');
     }
 
     function updateVariantChoices() {
@@ -85,6 +117,8 @@ if (wizard) {
             };
             preview.querySelector("figcaption").textContent = shoe.dataset.name + ' · ' + color.value + (shoe.dataset.photoAvailable === '0' ? ' — Photo unavailable' : '');
             image.src = shoe.dataset.image;
+            const card=picker&&[...picker.querySelectorAll('[data-shoe-choice]')].find(input=>input.value===product.value)?.closest('label');
+            if(card){const thumbnail=card.querySelector('img');thumbnail.style.cssText=image.style.cssText;thumbnail.src=shoe.dataset.image;}
         }
     }
 
@@ -95,11 +129,13 @@ if (wizard) {
 
     function focusInvalid(control, message) {
         setError(message);
+        if(picker&&[product,color,variant].includes(control))control=picker.querySelector(control===product?'[data-style-picker]':control===color?'[data-color-picker]':'[data-size-picker]').querySelector('input:not(:disabled)')||picker.querySelector(control===product?'[data-style-picker]':control===color?'[data-color-picker]':'[data-size-picker]');
         control.focus();
         return false;
     }
 
     function validStep(number) {
+        if(number===1&&currentSource()==='catalog'&&product.options.length<2)return focusInvalid(wizard.querySelector('[name="shoe_source"][value="own"]'),'No VELTRA pairs are currently in stock. Choose “Use my own shoes” or check back later.');
         if (number === 1 && currentSource() === "catalog" && !variant.value) {
             return focusInvalid(!product.value ? product : !color.value ? color : variant, "Choose an available shoe, color, and size.");
         }
@@ -214,6 +250,7 @@ if (wizard) {
     product.addEventListener("change", () => { updateColorChoices(); setError(); });
     color.addEventListener("change", () => { updateVariantChoices(); setError(); });
     variant.addEventListener("change", updateProductPreview);
+    picker?.querySelectorAll('[data-shoe-choice]').forEach(input=>input.addEventListener('change',()=>{product.value=input.value;updateColorChoices();setError();}));
     back.addEventListener("click", () => showStep(step - 1));
     next.addEventListener("click", () => { if (validStep(step)) showStep(step + 1); });
 
@@ -262,6 +299,14 @@ if (wizard) {
     });
 
     wizard.querySelector("[data-product-field]").hidden = false;
+    if(picker){
+        picker.hidden=product.options.length<2;wizard.classList.add('has-shoe-picker');
+        picker.querySelectorAll('.reference-shoe-card img').forEach(image=>{
+            const fallback=()=>{image.style.cssText='';image.src=new URL('../../images/products/placeholder.svg',document.querySelector('script[src*="custom-request.js"]').src).href;};
+            image.addEventListener('error',fallback,{once:true});
+            if(image.complete&&!image.naturalWidth)fallback();
+        });
+    }
     updateColorChoices(variant.selectedOptions[0]?.dataset.color || "");
     showSource();
     showStep(Number(wizard.dataset.start), false);

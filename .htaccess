@@ -1,0 +1,7 @@
+Options -Indexes
+<FilesMatch "^(?:\.env.*|composer\.(?:json|lock)|package(?:-lock)?\.json|autoload\.php|.*\.(?:sql|log|ini|bak))$">
+    Require all denied
+</FilesMatch>
+RewriteEngine On
+RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,END]
+RewriteRule ^(?:config|classes|database|tests|tools|docs|vendor|artifacts|storage)(?:/|$) - [F,END,NC]

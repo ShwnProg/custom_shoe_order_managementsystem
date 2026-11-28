@@ -15,11 +15,11 @@ final class StripeCardPayments
     }
     public static function publishableKey(): string
     {
-        $key=(string)getenv('STRIPE_PUBLISHABLE_KEY'); return str_starts_with($key,'pk_test_')?$key:'';
+        return PaymentEnvironment::configured(true)?(string)getenv('STRIPE_PUBLISHABLE_KEY'):'';
     }
     public static function available(PDO $db): bool
     {
-        return self::installed($db) && str_starts_with((string)getenv('STRIPE_SECRET_KEY'),'sk_test_') && self::publishableKey()!=='';
+        return self::installed($db) && PaymentEnvironment::configured() && self::publishableKey()!=='';
     }
     public function active(string $kind,int $id): ?array
     {
@@ -30,6 +30,7 @@ final class StripeCardPayments
     {
         $row=$this->ops->query('SELECT * FROM stripe_card_payments WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC);
         if (!$row || ($owner!==null && (int)$row['user_id']!==$owner)) throw new DomainException('Payment not found.');
+        PaymentEnvironment::check($row);
         return $row;
     }
     public function start(string $kind,int $id,int $owner): array
@@ -49,9 +50,10 @@ final class StripeCardPayments
             if ($amount<1) throw new DomainException('This order is already paid.');
             $attempt=$this->active($kind,$id);
             if (!$attempt) {
-                $attempt=['id'=>bin2hex(random_bytes(16)),'amount_centavos'=>$amount,'intent_id'=>null];
-                $this->ops->query('INSERT INTO stripe_card_payments(id,order_kind,order_id,user_id,amount_centavos) VALUES(?,?,?,?,?)',[$attempt['id'],$kind,$id,$owner,$amount]);
+                $attempt=['id'=>bin2hex(random_bytes(16)),'amount_centavos'=>$amount,'intent_id'=>null,'environment'=>PaymentEnvironment::mode()];
+                $this->ops->query('INSERT INTO stripe_card_payments(id,order_kind,order_id,user_id,amount_centavos,environment) VALUES(?,?,?,?,?,?)',[$attempt['id'],$kind,$id,$owner,$amount,$attempt['environment']]);
             }
+            PaymentEnvironment::check($attempt);
             if ((int)$attempt['amount_centavos']!==$amount) throw new DomainException('Close the previous payment before paying the updated balance.');
             $this->db->commit();
         } catch (Throwable $e) { $this->db->rollBack(); throw $e; }
@@ -74,7 +76,8 @@ final class StripeCardPayments
     }
     private function validate(array $attempt,array $intent): void
     {
-        if (($intent['livemode']??null)!==false || ($intent['currency']??'')!=='php' || (int)($intent['amount']??0)!==(int)$attempt['amount_centavos']
+        PaymentEnvironment::check($attempt);
+        if (($intent['livemode']??null)!==PaymentEnvironment::live() || ($intent['currency']??'')!=='php' || (int)($intent['amount']??0)!==(int)$attempt['amount_centavos']
             || ($intent['metadata']['veltra_card']??'')!==$attempt['id'] || !preg_match('/^pi_[A-Za-z0-9]+$/D',(string)($intent['id']??''))
             || (!empty($attempt['intent_id']) && $attempt['intent_id']!==$intent['id'])) throw new DomainException('Card payment details do not match this order.');
     }
@@ -109,7 +112,7 @@ final class StripeCardPayments
                     else $this->ops->query('UPDATE custom_design_requests SET payment_verified=1,version=version+1 WHERE id=?',[$orderId]);
                 }
                 $this->ops->query('UPDATE admin_order_work SET version=version+1 WHERE order_kind=? AND order_id=?',[$kind,$orderId]);
-                $this->ops->audit($owner,$kind,$orderId,$credit?'Card payment confirmed':'Card payment needs reconciliation',null,['intent'=>$intent['id'],'test_mode'=>true,'centavos'=>(int)$attempt['amount_centavos']]);
+                $this->ops->audit($owner,$kind,$orderId,$credit?'Card payment confirmed':'Card payment needs reconciliation',null,['intent'=>$intent['id'],'test_mode'=>!PaymentEnvironment::live(),'centavos'=>(int)$attempt['amount_centavos']]);
                 if (!$credit) $state='attention';
             }
             $this->ops->query('UPDATE stripe_card_payments SET state=? WHERE id=?',[$state,$id]); $this->db->commit(); return $state;

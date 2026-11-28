@@ -9,10 +9,10 @@ $statusLabels=['under_review'=>'Needs review','changes_requested'=>'Revision req
   <div class="admin-field"><label for="order-type">Type</label><select id="order-type" name="type"><?php foreach($typeChoices as $value=>$label): ?><option value="<?= $value ?>" <?= $typeFilter===$value?'selected':'' ?>><?= request_escape($label) ?></option><?php endforeach; ?></select></div>
   <div class="admin-filter-actions"><button class="request-primary">Apply</button><?php if($search!==''||$stageFilter!=='all'||$typeFilter!=='all'): ?><a class="admin-text-link" href="<?= request_escape($base) ?>">Clear filters</a><?php endif; ?></div>
  </form>
- <div class="admin-results-bar"><p><strong><?= count($filtered) ?></strong> orders</p><p>Page <?= $listPage ?> of <?= $pages ?></p></div>
+ <div class="admin-results-bar"><p><strong><?= $orderTotal ?></strong> orders</p><p>Page <?= $listPage ?> of <?= $pages ?></p></div>
  <?php if(!$filtered): ?><div class="admin-empty"><h2>No matching orders</h2><p><?= $orderCards?'Try another search or clear the filters.':'New purchases and design requests will appear here.' ?></p></div><?php else: ?>
  <ul class="admin-order-list">
- <?php foreach(array_slice($filtered,($listPage-1)*$pageSize,$pageSize) as $card):
+ <?php foreach($paged?$filtered:array_slice($filtered,($listPage-1)*$pageSize,$pageSize) as $card):
   $target=admin_request_url(['view'=>$card['kind']==='ready'?'ready':($card['source']==='studio'?'studio':'requests'),'from'=>'orders'],(int)$card['id']);
   $estimate=$card['shoe']['pricing']['lineCentavos']??null;
   $label=$card['kind']==='ready'||$card['source']==='studio'?$card['stage']['label']:($statusLabels[$card['status']]??$card['stage']['label']);

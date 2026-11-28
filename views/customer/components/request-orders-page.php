@@ -25,7 +25,8 @@ $readyOrder = null;
 $readyOrders = [];
 $isRequestAdmin = false;
 try {
-    $orderCards = OrderFlow::listing($conn, $userId);
+    if(!$id&&!$readyId){$orderPage=OrderFlow::page($conn,$userId,$_GET,10);$orderCards=$orderPage['rows'];}
+    else $orderCards = OrderFlow::listing($conn, $userId);
     $customerStage = null;
     foreach ($orderCards as $card) if (($readyId > 0 && $card['kind']==='ready' && (int)$card['id']===$readyId) || ($id > 0 && $card['kind']==='request' && (int)$card['id']===$id)) $customerStage=$card['stage'];
     if ($readyId > 0) {

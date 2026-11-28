@@ -4,7 +4,7 @@ $navigationGroups=[
     'Order operations'=>['orders','payments','production'],
     'Catalog'=>['products','templates'],
     'Reports'=>['reports'],
-    'Administration'=>['audit','settings','staff'],
+    'Administration'=>['security','audit','settings','staff'],
 ];
 $navigationAvailable=static function(string $key)use($conn,$currentUser,$operationsAvailable):bool{
     if(!$operationsAvailable&&in_array($key,['templates','reports','audit','settings','staff'],true))return false;

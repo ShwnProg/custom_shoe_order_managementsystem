@@ -45,16 +45,21 @@ try {
     if (isset($_GET['view']) && (!is_string($_GET['view']) || !isset($sections[$_GET['view']]))) {
         http_response_code(400); exit('Choose an available admin view.');
     }
-    if(!admin_section_allowed($conn,(int)$currentUser['user_id'],$section)){http_response_code(403);exit('This staff role cannot access this section.');}
+    if(!admin_section_allowed($conn,(int)$currentUser['user_id'],$section)){
+        http_response_code(403);$title='Access restricted';$section='dashboard';
+        ob_start(); ?>
+        <section class="request-panel"><h2>This section needs another access level</h2><p>Your staff role cannot access this section. Return to your dashboard or ask a full administrator to review your assigned permissions.</p><a class="request-primary" href="<?= request_escape(admin_request_url(['view'=>'dashboard'])) ?>">Back to dashboard</a></section>
+        <?php $content=ob_get_clean();require __DIR__.'/../layouts/admin.php';exit;
+    }
     if (isset($_GET['status']) && $_GET['status'] !== '' && (!is_string($_GET['status']) || !isset(admin_request_filters($section)[$_GET['status']]))) {
         http_response_code(400); exit('Choose an available status for this view.');
     }
 
     if ($section === 'orders') {
-        $orderCards=OrderFlow::listing($conn,null);
+        $orderPage=OrderFlow::page($conn,null,$_GET,20);$orderCards=$orderPage['rows'];
     } elseif ($section==='payments' && !$id && ($context['status']??'')!=='entries') {
-        $orderCards=OrderFlow::listing($conn,null);
-    } elseif(in_array($section,['templates','reports','notifications','audit','settings','staff'],true)) {
+        $paymentPage=OrderFlow::paymentPage($conn,$_GET);$orderCards=$paymentPage['rows'];
+    } elseif(in_array($section,['templates','reports','notifications','audit','settings','staff','security'],true)) {
         // Shared operations pages authorize before querying their records.
     } elseif ($section === 'products') {
         require __DIR__ . '/components/catalog-controller.php';
@@ -132,6 +137,8 @@ ob_start();
     <?php require __DIR__ . '/components/payments-page.php'; ?>
 <?php elseif ($section === 'products'): ?>
     <?php require __DIR__ . '/components/catalog-page.php'; ?>
+<?php elseif ($section==='security'): ?>
+    <?php require __DIR__.'/components/security-page.php'; ?>
 <?php elseif (in_array($section,['templates','reports','notifications','audit','settings','staff'],true)): ?>
     <?php require __DIR__ . '/components/operations-page.php'; ?>
 <?php elseif ($section === 'dashboard'): ?>

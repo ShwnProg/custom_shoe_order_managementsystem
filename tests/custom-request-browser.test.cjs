@@ -51,6 +51,7 @@ test("custom requests, both studio templates and ready pairs complete their work
       $conn->exec(file_get_contents("database/migrations/016_ready_pair_payment_methods.sql"));
       $conn->exec(file_get_contents("database/migrations/017_cart_checkout.sql"));
       $conn->exec(file_get_contents("database/migrations/018_studio_saved_designs.sql"));
+      $conn->exec(file_get_contents("database/migrations/025_admin_security.sql"));
       $conn->exec(file_get_contents("database/migrations/023_product_deletion.sql"));
       $conn->exec(file_get_contents("database/migrations/024_variant_management.sql"));
       $roles = $conn->query("SELECT role FROM users ORDER BY user_id")->fetchAll(PDO::FETCH_COLUMN);

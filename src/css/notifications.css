@@ -1,4 +1,6 @@
 /* Shared VELTRA notification design for customer and admin. */
+.notification-refresh-status{padding:12px 20px;margin:0;background:#f5f5ef;color:#65655b;font-size:12px;line-height:1.5}
+.notification-button [data-notification-count]:not([hidden]){display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:#242421;color:#fff;font:10px/1 Arial,sans-serif}
 .admin-notification-menu { position: relative; }
 .admin-page .admin-notification-menu > button { cursor: pointer; }
 .admin-topbar .notification-panel { position: absolute; top: calc(100% + 14px); right: 0; z-index: 10; }

@@ -1,0 +1,22 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {fixture}=require('./helpers/fixture.cjs');
+test('database order/payment pagination matches workflow stages and isolates customers',{timeout:120000},async()=>{
+ const f=await fixture();try{
+  f.php(`$q=$conn->prepare("INSERT INTO custom_design_requests(user_id,submission_key,shoe_source,shoe_snapshot,notes,status,payment_verified,shoes_received,shoes_inspected) VALUES(?,?,?,?,'Pagination fixture',?,?,?,?)");
+  foreach([2,3] as $owner)foreach(['own','catalog','studio'] as $source)foreach(['under_review','quoted','declined','changes_requested','accepted','in_production','quality_check','shipped','ready_for_pickup','completed','cancelled','rejected'] as $status)foreach([0,1] as $paid){$q->execute([$owner,bin2hex(random_bytes(16)),$source,json_encode(['name'=>'Fixture shoes']),$status,$paid,$paid,$paid]);}
+  $variant=$conn->query('SELECT id FROM product_variants LIMIT 1')->fetchColumn();
+  $q=$conn->prepare("INSERT INTO ready_pair_orders(user_id,variant_id,checkout_key,product_snapshot,quantity,unit_centavos,subtotal_centavos,total_centavos,fulfillment,contact_name,contact_phone,payment_method,status) VALUES(2,?,?,?,1,10000,10000,10000,'delivery','Test','09123456789',?,?)");
+  foreach(['awaiting_payment','paid','cod_pending','cancelled'] as $status)foreach(['unconfirmed','confirmed','packing','shipped','pickup','completed'] as $fulfillment){$q->execute([$variant,bin2hex(random_bytes(16)),json_encode(['name'=>'Fixture shoes']),$status==='cod_pending'?'cod':'card',$status]);$id=(int)$conn->lastInsertId();$w=$conn->prepare("INSERT INTO admin_order_work(order_kind,order_id,fulfillment) VALUES('ready',?,?)");$w->execute([$id,$fulfillment]);}
+  `);
+  const results=JSON.parse(f.php(`$errors=[];foreach([null,2,3] as $owner){$all=OrderFlow::listing($conn,$owner);foreach(['all','action','progress','completed','closed'] as $stage){$expected=array_values(array_filter($all,fn($r)=>$stage==='all'||($stage==='action'?$r['stage']['action']:($r['stage']['group']===$stage&&($owner===null||!$r['stage']['action'])))));$first=OrderFlow::page($conn,$owner,['stage'=>$stage],7);if($first['total']!==count($expected))$errors[]=['owner'=>$owner,'stage'=>$stage,'actual'=>$first['total'],'expected'=>count($expected)];$seen=[];for($p=1;$p<=$first['pages'];$p++){foreach(OrderFlow::page($conn,$owner,['stage'=>$stage,'p'=>$p],7)['rows'] as $r){$seen[]=$r['kind'].':'.$r['id'];if($owner!==null&&(int)$r['user_id']!==$owner)$errors[]='Owner leak';}}if(count(array_unique($seen))!==count($expected))$errors[]='Duplicate/missing page rows';}}
+  $p=OrderFlow::page($conn,null,['q'=>'no-such-order']);if($p['total']!==0||$p['rows']!==[])$errors[]='Empty search';
+  $p=OrderFlow::page($conn,null,['type'=>'studio']);foreach($p['rows'] as $r)if($r['source']!=='studio')$errors[]='Type filter';
+  $all=OrderFlow::listing($conn,null);$eligible=array_values(array_filter($all,fn($r)=>$r['kind']==='ready'||in_array($r['status'],['accepted','in_production','quality_check','shipped','ready_for_pickup','completed'],true)));
+  foreach(['','awaiting','verified','cod'] as $state){$expected=array_values(array_filter($eligible,function($r)use($state){if($state==='')return true;if(in_array($r['status'],['cancelled','rejected','declined'],true))return false;$s=$r['kind']==='ready'&&$r['status']==='cod_pending'?'cod':(($r['kind']==='ready'?$r['status']==='paid':(bool)$r['payment_verified'])?'verified':'awaiting');return $state===$s;}));$p=OrderFlow::paymentPage($conn,['status'=>$state],7);if(count($expected)!==$p['total'])$errors[]='Payment count '.$state;$seen=[];for($i=1;$i<=$p['pages'];$i++)foreach(OrderFlow::paymentPage($conn,['status'=>$state,'p'=>$i],7)['rows'] as $r)$seen[]=$r['kind'].':'.$r['id'];if(count(array_unique($seen))!==count($expected))$errors[]='Payment pagination';}
+  echo json_encode($errors);`));
+  assert.deepEqual(results,[]);
+  const admin=f.client();await f.login(admin);
+  for(const url of ['?view=orders&p=2','?view=payments&p=2','?view=payments&status=verified','?view=orders&q=no-such-order']){const r=await admin('/views/admin/customization-requests.php'+url);const html=await r.text();assert.equal(r.status,200,url);assert(!/Fatal error|Warning:|SQLSTATE/.test(html),url);}
+  const customer=f.client();await f.login(customer,'customer');const r=await customer('/views/customer/orders.php?p=2');assert.equal(r.status,200);const html=await r.text();assert(!/Fatal error|Warning:|Undefined variable/.test(html));
+ }finally{await f.close();}
+});

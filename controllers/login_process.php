@@ -9,8 +9,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST'
     json_response(false, 'This sign-in form expired. Refresh the page and try again.', [], 403);
 }
 
-$email = trim($_POST['email'] ?? '');
-$password = $_POST['password'] ?? '';
+$email = is_string($_POST['email']??null)?trim($_POST['email']):'';
+$password = is_string($_POST['password']??null)&&strlen($_POST['password'])<=4096?$_POST['password']:'';
 
 
 if ($email === '' || $password === '') {
@@ -24,22 +24,25 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 
 require_once __DIR__ . "/../autoload.php";
 require_once __DIR__ . '/../config/admin_requests.php';
+try {
+    if(!$conn instanceof PDO)throw new RuntimeException('Database unavailable.');
+    $ip=(string)($_SERVER['REMOTE_ADDR']??'unknown');
+    AuthSecurity::rate($conn,'login-ip',$ip,30);
+    AuthSecurity::rate($conn,'login-account',mb_strtolower($email).':'.$ip,5);
+}catch(DomainException $error){header('Retry-After: 900');json_response(false,$error->getMessage(),[],429);}
+catch(Throwable $error){error_log('Sign-in security unavailable: '.get_class($error));json_response(false,'Sign-in is temporarily unavailable. Please try again shortly.',[],503);}
 $users = new User($conn);
 $users->email = $email;
 $users->password = $password;
 
 if ($users->login()) {
-    session_regenerate_id(true);
-    $_SESSION['loggedin'] = true;
-    $_SESSION['user_id'] = $users->id;
-    $_SESSION['session_version'] = $users->sessionVersion;
-    $_SESSION['contact'] = $users->contact;
-    // Preserve the existing session key for pages that may still rely on it.
-    $_SESSION['username'] = $users->contact;
-    $_SESSION['email'] = $users->email;
+    try {
+    $destination=request_login_destination($conn,(int)$users->id,$_POST['request_draft']??null);
     json_response(true, 'Login successful.', [
-        'redirect' => request_login_destination($conn, (int) $users->id, $_POST['request_draft'] ?? null),
+        'redirect' => AuthSecurity::login($conn,['user_id'=>(int)$users->id,'session_version'=>$users->sessionVersion],$destination),
     ]);
+    }catch(DomainException $error){json_response(false,$error->getMessage(),[],401);}
+    catch(Throwable $error){error_log('Account security unavailable: '.get_class($error));json_response(false,'Sign-in is temporarily unavailable. Please try again shortly.',[],503);}
 } else {
     echo json_encode(['success' => false, 'message' => 'Invalid email or password.']);
 }

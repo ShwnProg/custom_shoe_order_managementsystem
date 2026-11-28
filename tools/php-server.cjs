@@ -31,7 +31,7 @@ async function startPhpServer(
   }
   const child = spawn(
     phpExecutable(),
-    ["-S", `127.0.0.1:${port}`, "-t", root],
+    ["-S", `127.0.0.1:${port}`, "-t", root, path.join(root, "tools/dev-router.php")],
     {
       cwd: root,
       env: childEnv,

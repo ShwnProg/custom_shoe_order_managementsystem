@@ -6,16 +6,18 @@ foreach($contextRows as $countRow){
  $countKey=$countStage['action']?'action':$countStage['group'];
  if(isset($tabCounts[$countKey]))$tabCounts[$countKey]++;
 }
-$visibleOrders=array_slice($filtered,($listPage-1)*$pageSize,$pageSize);
+if($paged){foreach(array_keys($customerTabs) as $key)$tabCounts[$key]=$orderPage['counts'][$key.'_count'];}
+$hasOrderContext=$orderCards||$search!==''||$typeFilter!=='all'||$stageFilter!=='all';
+$visibleOrders=$paged?$filtered:array_slice($filtered,($listPage-1)*$pageSize,$pageSize);
 $listProducts=[];foreach((new Catalog($conn))->products(true) as $product)$listProducts[$product['slug']]=$product;
 $previewIds=array_values(array_map(static fn($row)=>(int)$row['id'],array_filter($visibleOrders,static fn($row)=>$row['kind']==='request')));
 $listPreviews=[];
 if($previewIds){$previewQuery=$conn->prepare("SELECT request_id FROM custom_request_images WHERE kind='reference' AND request_id IN (".implode(',',array_fill(0,count($previewIds),'?')).')');$previewQuery->execute($previewIds);$listPreviews=array_fill_keys($previewQuery->fetchAll(PDO::FETCH_COLUMN),true);}
 ?>
 <section class="customer-orders-list" aria-label="Your orders">
- <div class="orders-list-heading"><h2>Order activity <span><?= count($orderCards) ?></span></h2>
+ <div class="orders-list-heading"><h2>Order activity <span><?= $paged?$orderPage['counts']['all_count']:count($orderCards) ?></span></h2>
  <?php if($orderCards): ?><a class="orders-shop-link" href="<?= request_escape(app_url('views/customer/collection.php')) ?>">Continue shopping <?= customer_icon('arrow') ?></a><?php endif; ?></div>
- <?php if($orderCards): ?>
+ <?php if($orderCards||$search!==''||$typeFilter!=='all'||$stageFilter!=='all'): ?>
  <nav class="orders-status-tabs" aria-label="Filter orders by status">
   <?php foreach($customerTabs as $tabKey=>$tabName): ?><a href="<?= request_escape($listUrl(['stage'=>$tabKey])) ?>"<?= $stageFilter===$tabKey?' aria-current="page"':'' ?>><span><?= $tabName ?></span><span class="orders-tab-count"><?= $tabCounts[$tabKey] ?></span></a><?php endforeach; ?>
  </nav>
@@ -26,10 +28,10 @@ if($previewIds){$previewQuery=$conn->prepare("SELECT request_id FROM custom_requ
   <button type="submit" class="request-primary">Apply</button>
   <?php if($search!==''||$typeFilter!=='all'||$stageFilter!=='all'): ?><a class="orders-reset" href="<?= request_escape($base) ?>">Clear filters</a><?php endif; ?>
  </form>
- <p class="orders-results" role="status"><?= count($filtered) ?> <?= count($filtered)===1?'order':'orders' ?><?= $search!==''?' matching your search':'' ?><?php if($pages>1): ?> <span>&middot; Page <?= $listPage ?> of <?= $pages ?></span><?php endif; ?></p>
+ <p class="orders-results" role="status"><?= $orderTotal ?> <?= $orderTotal===1?'order':'orders' ?><?= $search!==''?' matching your search':'' ?><?php if($pages>1): ?> <span>&middot; Page <?= $listPage ?> of <?= $pages ?></span><?php endif; ?></p>
  <?php endif; ?>
  <?php if(!$filtered): ?>
- <div class="orders-list-empty"><span class="orders-empty-icon"><?= customer_icon($orderCards?'search':'bag') ?></span><h3><?= $orderCards?'No matching orders':'No orders yet' ?></h3><p><?= $orderCards?'Try another status or order type, or clear your search.':'Your purchases and custom designs will appear here, ready to track in one place.' ?></p><a class="request-primary" href="<?= request_escape($orderCards?$base:app_url('views/customer/collection.php')) ?>"><?= $orderCards?'View all orders':'Explore the collection' ?><?= customer_icon('arrow') ?></a></div>
+ <div class="orders-list-empty"><span class="orders-empty-icon"><?= customer_icon($orderCards?'search':'bag') ?></span><h3><?= $hasOrderContext?'No matching orders':'No orders yet' ?></h3><p><?= $hasOrderContext?'Try another status or order type, or clear your search.':'Your purchases and custom designs will appear here, ready to track in one place.' ?></p><a class="request-primary" href="<?= request_escape($hasOrderContext?$base:app_url('views/customer/collection.php')) ?>"><?= $hasOrderContext?'View all orders':'Explore the collection' ?><?= customer_icon('arrow') ?></a></div>
  <?php else: ?>
  <ul class="customer-order-cards">
  <?php foreach($visibleOrders as $card):
@@ -64,6 +66,6 @@ if($previewIds){$previewQuery=$conn->prepare("SELECT request_id FROM custom_requ
  </ul>
  <?php endif; ?>
  <?php if($pages>1): ?>
- <nav class="orders-list-pagination" aria-label="Order pages"><p>Showing <?= ($listPage-1)*$pageSize+1 ?>&ndash;<?= min($listPage*$pageSize,count($filtered)) ?> of <?= count($filtered) ?> orders</p><div><?php if($listPage>1): ?><a class="request-secondary" href="<?= request_escape($listUrl(['p'=>$listPage-1])) ?>"><?= customer_icon('chevron','orders-previous') ?>Previous</a><?php endif; ?><?php if($listPage<$pages): ?><a class="request-secondary" href="<?= request_escape($listUrl(['p'=>$listPage+1])) ?>">Next<?= customer_icon('chevron') ?></a><?php endif; ?></div></nav>
+ <nav class="orders-list-pagination" aria-label="Order pages"><p>Showing <?= ($listPage-1)*$pageSize+1 ?>&ndash;<?= min($listPage*$pageSize,$orderTotal) ?> of <?= $orderTotal ?> orders</p><div><?php if($listPage>1): ?><a class="request-secondary" href="<?= request_escape($listUrl(['p'=>$listPage-1])) ?>"><?= customer_icon('chevron','orders-previous') ?>Previous</a><?php endif; ?><?php if($listPage<$pages): ?><a class="request-secondary" href="<?= request_escape($listUrl(['p'=>$listPage+1])) ?>">Next<?= customer_icon('chevron') ?></a><?php endif; ?></div></nav>
  <?php endif; ?>
 </section>

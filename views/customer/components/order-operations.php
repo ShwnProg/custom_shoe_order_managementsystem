@@ -30,7 +30,7 @@ $opAction=app_url('controllers/admin_operations.php');
 <section class="request-panel ops-panel" aria-labelledby="payment-records-title">
  <?php if(!$opAdmin):require __DIR__.'/customer-payment-summary.php';else: ?>
  <h2 id="payment-records-title">Payments</h2>
- <p><?= $opStripeActive?'A card payment is open. Continue payment or check its status below.':($opCanPay?($opKind==='ready'&&$opOrder['status']==='cod_pending'?'Pay in cash when your order is delivered.':($opStripeReady&&$opStripeCanPay?'Pay securely by credit or debit card below.':'Contact VELTRA for payment arrangements.')):($opPending?'Your payment record is under review. Please wait for verification.':($opWork['legacy_verified']||($opDue!==false&&$opTotals['received']>=(int)$opDue)?'Your payment has been verified. Keep the entries below for your records.':'No payment is requested at this stage. Refunds are handled separately by the shop.'))) ?></p>
+ <p>Review collections, pending entries and refunds below. Verify each entry against the actual payment record before confirming it.</p>
  <?php if(!$opAdmin&&$opStripeReady&&($opStripeCanPay||$opStripeActive)): ?>
  <?php require __DIR__.'/order-card-payment.php'; ?>
  <?php elseif($opAdmin&&$opStripeActive): ?><p class="request-notice">The customer has an open card payment. Ask them to check or close it before recording another payment or cancellation.</p><?php endif; ?>

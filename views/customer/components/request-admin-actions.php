@@ -14,13 +14,14 @@ if ($status === 'under_review'): ?>
     <?php if(!$studio): ?>
     <details class="request-admin-form" open>
         <summary>Send a quote</summary>
-        <form action="<?= request_escape($actionUrl) ?>" method="post">
+        <form action="<?= request_escape($actionUrl) ?>" method="post" data-quote-form>
             <?php $fields(); ?>
+            <?php $quoteRecovery=$_SESSION['operation_form']??null;if(($quoteRecovery['action']??'')==='quote'&&(int)($quoteRecovery['id']??0)===$id&&!empty($quoteRecovery['error'])): ?><p class="request-notice" role="alert"><?= request_escape($quoteRecovery['error']) ?> Your quote has not been sent. Check the details and try again.</p><?php endif; ?>
             <?php if ($catalog): ?><p>The quote includes the selected shoe’s current catalog price.</p><?php endif; ?>
             <?php if ($studio): ?><p>The amount below includes the shoes and customization for all <?= (int) $shoe['quantity'] ?> pair(s).</p><?php endif; ?>
             <div class="request-two-columns">
                 <div class="request-field"><label for="customization-cost"><?= $studio ? 'Total shoe and customization cost for all pairs (PHP)' : 'Customization cost (PHP)' ?></label><input id="customization-cost" name="customization_cost" type="number" min="0" max="9999999.99" step=".01" value="<?= $studio ? request_escape(number_format(($shoe['pricing']['lineCentavos']??0)/100,2,'.','')) : '' ?>" required></div>
-                <div class="request-field"><label for="delivery-cost">Delivery charges (PHP)</label><input id="delivery-cost" name="delivery_cost" type="number" min="0" max="9999999.99" step=".01" value="0" required></div>
+                <div class="request-field"><label for="delivery-cost">Delivery charges (PHP)</label><input id="delivery-cost" name="delivery_cost" type="number" min="0" max="9999999.99" step=".01" value="0" <?= ($shoe['request_details']['fulfillment']??null)==='pickup'?'readonly aria-describedby="quote-pickup-note"':'' ?> required><?php if(($shoe['request_details']['fulfillment']??null)==='pickup'): ?><small id="quote-pickup-note">The customer selected pickup. No delivery fee applies.</small><?php endif; ?></div>
             </div>
             <div class="request-field"><label for="payment-instructions">Payment instructions</label><textarea id="payment-instructions" name="payment_instructions" rows="3" maxlength="1500" placeholder="Include the payment method and how to share a payment reference." required><?= request_escape($quoteDefaults['payment_instructions']??'') ?></textarea></div>
             <?php if ($own): ?><div class="request-field"><label for="shoe-instructions">Shipping or drop-off instructions</label><textarea id="shoe-instructions" name="shoe_instructions" rows="3" maxlength="1500" required></textarea></div><?php endif; ?>

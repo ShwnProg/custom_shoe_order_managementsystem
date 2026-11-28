@@ -20,7 +20,7 @@ $revision = filter_var($_GET['revise'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 $submitted = filter_var($_GET['submitted'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 $activePage = 'templates';
 $title = 'Customize Your Pair';
-$additionalStyles = ['src/css/custom-request.css'];
+$additionalStyles = ['src/css/custom-request.css?v=visual-picker-2'];
 $flash = request_take_flash();
 $state = 'form';
 $catalog = [];
@@ -78,6 +78,8 @@ $products = [];
 foreach ($catalog as $variant) {
     $products[$variant['slug']][] = $variant;
 }
+$pickerCovers=[];
+if($products)foreach((new Catalog($conn))->products() as $catalogProduct)$pickerCovers[$catalogProduct['slug']]=Catalog::coverPath($catalogProduct);
 $upload = static function (string $kind) use ($existing, $revision, $draft, $draftKey): void {
     $label = CustomDesignRequests::IMAGES[$kind];
     $kept = in_array($kind, $existing, true);
@@ -141,8 +143,18 @@ ob_start();
                         <div class="request-two-columns"><?php $upload('side'); $upload('top'); ?></div>
                     </div>
                     <div class="request-fields" data-source="catalog">
-                        <?php if (!$products): ?><p>No VELTRA sizes are currently available.</p><?php endif; ?>
-                        <div class="request-field" data-product-field hidden>
+                        <?php if (!$products): ?><p>No VELTRA pairs are currently in stock. You can use your own shoes or check back later.</p><?php endif; ?>
+                        <div class="reference-picker" data-shoe-picker hidden>
+                            <fieldset class="reference-picker-group" data-style-picker tabindex="-1"><legend><span>01</span> Choose a style</legend><p>Tap a shoe to see its colors and available sizes.</p><div class="reference-shoe-grid">
+                                <?php foreach($products as $slug=>$variants):$card=$variants[0];foreach($variants as $candidate)if($candidate['image']){$card=$candidate;break;}$sprite=$card['image']&&$card['sprite_column']!==null&&$card['sprite_row']!==null; ?>
+                                <label class="reference-shoe-card"><input type="radio" name="shoe_choice" value="<?= request_escape($slug) ?>" data-shoe-choice <?= $product===$slug?'checked':'' ?>><span class="reference-shoe-card-content"><span class="reference-shoe-card-photo"><img src="<?= request_escape(app_url($card['image']?:($pickerCovers[$slug]??'images/products/placeholder.svg'))) ?>" alt="" loading="lazy" <?= $sprite?'style="position:absolute;max-width:none;width:300%;height:300%;left:'.(-100*(int)$card['sprite_column']).'%;top:'.(-100*(int)$card['sprite_row']).'%;object-fit:fill"':'' ?>></span><span class="reference-shoe-card-title"><?= request_escape($card['name']) ?></span><span class="reference-shoe-card-meta"><?= count(array_unique(array_column($variants,'color'))) ?> colors available</span><span class="reference-shoe-card-check" aria-hidden="true">✓</span></span></label>
+                                <?php endforeach; ?>
+                            </div></fieldset>
+                            <fieldset class="reference-picker-group" data-color-picker tabindex="-1"><legend><span>02</span> Choose a color</legend><p data-color-picker-hint>Choose a shoe above to see its colors.</p><div class="reference-color-grid" data-color-choices></div></fieldset>
+                            <fieldset class="reference-picker-group" data-size-picker tabindex="-1"><legend><span>03</span> Choose your size</legend><p data-size-picker-hint>Choose a color to see available sizes.</p><div class="reference-size-grid" data-size-choices></div></fieldset>
+                            <p class="reference-selection-summary" data-selection-summary role="status" hidden></p>
+                        </div>
+                        <div class="request-field" data-product-field data-native-shoe-field hidden>
                             <label for="request-product">Shoe</label>
                             <select id="request-product" data-product>
                                 <option value="">Choose a shoe</option>
@@ -151,19 +163,19 @@ ob_start();
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="request-field">
+                        <div class="request-field" data-native-shoe-field>
                             <label for="request-color">Color</label>
                             <select id="request-color" data-color aria-describedby="request-color-hint" disabled><option value="">Choose a shoe first</option></select>
                             <small id="request-color-hint">Select a shoe to see available colors.</small>
                         </div>
-                        <div class="request-field">
+                        <div class="request-field" data-native-shoe-field>
                             <label for="request-variant">Size</label>
                             <select id="request-variant" name="variant_id" data-variant aria-describedby="request-variant-hint">
                                 <option value="">Choose a color first</option>
                                 <?php foreach ($products as $slug => $variants): ?>
                                     <optgroup label="<?= request_escape($variants[0]['name']) ?>">
                                         <?php foreach ($variants as $variant): ?>
-                                            <option value="<?= (int) $variant['id'] ?>" data-product="<?= request_escape($slug) ?>" data-color="<?= request_escape($variant['color']) ?>" data-size="<?= (int) $variant['eu_size'] ?>" data-name="<?= request_escape($variant['name']) ?>" data-image="<?= request_escape(app_url($variant['image'] ?: 'images/products/placeholder.svg')) ?>" data-photo-available="<?= $variant['image'] ? '1' : '0' ?>" data-sprite-column="<?= request_escape((string) ($variant['sprite_column'] ?? '')) ?>" data-sprite-row="<?= request_escape((string) ($variant['sprite_row'] ?? '')) ?>" <?= (int) ($shoe['id'] ?? 0) === (int) $variant['id'] ? 'selected' : '' ?>>Size <?= (int) $variant['eu_size'] ?></option>
+                                            <option value="<?= (int) $variant['id'] ?>" data-product="<?= request_escape($slug) ?>" data-color="<?= request_escape($variant['color']) ?>" data-swatch="<?= request_escape($variant['swatch_hex']??'#d4d0c5') ?>" data-size="<?= (int) $variant['eu_size'] ?>" data-name="<?= request_escape($variant['name']) ?>" data-image="<?= request_escape(app_url($variant['image'] ?: 'images/products/placeholder.svg')) ?>" data-photo-available="<?= $variant['image'] ? '1' : '0' ?>" data-sprite-column="<?= request_escape((string) ($variant['sprite_column'] ?? '')) ?>" data-sprite-row="<?= request_escape((string) ($variant['sprite_row'] ?? '')) ?>" <?= (int) ($shoe['id'] ?? 0) === (int) $variant['id'] ? 'selected' : '' ?>>Size <?= (int) $variant['eu_size'] ?></option>
                                         <?php endforeach; ?>
                                     </optgroup>
                                 <?php endforeach; ?>
@@ -199,7 +211,7 @@ ob_start();
                 <p class="reference-assurance"><span aria-hidden="true">✓</span> A quote first. Your approval before payment.</p>
             </form>
             <p class="request-alternate">Want to try colors and materials? <a href="<?= request_escape($studioUrl) ?>">Design in 3D</a></p>
-            <script defer src="<?= request_escape(app_url('src/js/custom-request.js')) ?>"></script>
+            <script defer src="<?= request_escape(app_url('src/js/custom-request.js?v=visual-picker-2')) ?>"></script>
         <?php endif; ?>
     </div>
 </main>

@@ -28,7 +28,7 @@ final class OrderFlow
         return $make('Awaiting Confirmation',$status === 'cod_pending' ? 'VELTRA will confirm your delivery order. Pay in cash when it arrives.' : 'Your payment is confirmed. Waiting for VELTRA to confirm your order.');
     }
 
-    public static function listing(PDO $db, ?int $owner): array
+    private static function source(PDO $db, ?int $owner): array
     {
         $where = $owner === null ? '' : ' WHERE o.user_id=?';
         $payments = AdminOperations::enabled($db);
@@ -40,9 +40,48 @@ final class OrderFlow
           UNION ALL
           SELECT o.id,'ready' AS kind,o.user_id,'ready' AS source,o.product_snapshot AS snapshot,o.status,0,0,0,o.created_at,o.updated_at,CONCAT_WS(' ',u.firstname,u.lastname),o.total_centavos,o.quantity,(SELECT COUNT(*) FROM ready_pair_order_items oi WHERE oi.order_id=o.id)
           FROM ready_pair_orders o JOIN users u ON u.user_id=o.user_id $where
-        ) k $join ORDER BY k.updated_at DESC,k.id DESC";
-        $query=$db->prepare($sql); $query->execute($owner === null ? [] : [$owner,$owner]);
-        $rows=$query->fetchAll(PDO::FETCH_ASSOC);
+        ) k $join";
+        return [$sql,$owner===null?[]:[$owner,$owner]];
+    }
+    public static function listing(PDO $db, ?int $owner): array {
+        [$sql,$params]=self::source($db,$owner);$q=$db->prepare($sql.' ORDER BY k.updated_at DESC,k.id DESC');$q->execute($params);return self::hydrate($q->fetchAll(PDO::FETCH_ASSOC));
+    }
+    public static function page(PDO $db,?int $owner,array $filters=[],int $size=20): array {
+        [$base,$params]=self::source($db,$owner);$admin=$owner===null;$size=max(1,min(100,$size));
+        $closed="(z.status IN ('cancelled','rejected') OR (z.status='declined' AND z.source<>'studio'))";
+        $completed="(z.status='completed' OR (z.kind='ready' AND z.fulfillment_status='completed'))";
+        $paid="(CASE WHEN z.kind='request' THEN z.payment_verified=1 ELSE z.status='paid' END)";
+        $action="CASE WHEN $closed OR $completed THEN 0 WHEN z.status='changes_requested' THEN 1 WHEN z.source='studio' AND z.status IN ('under_review','quoted','declined') THEN 1 WHEN z.status='quoted' THEN 1 WHEN z.status IN ('under_review','shipped','in_production','quality_check') OR (z.kind='ready' AND z.fulfillment_status='shipped') THEN 0 WHEN z.status='ready_for_pickup' OR (z.kind='ready' AND z.fulfillment_status='pickup') THEN 1 WHEN NOT $paid AND z.pending_payments>0 THEN 0 WHEN NOT $paid AND z.status<>'cod_pending' THEN 1 WHEN z.kind='request' AND z.source='own' AND (z.shoes_received=0 OR z.shoes_inspected=0) THEN 1 ELSE 0 END";
+        $review="(z.kind='request' AND z.source<>'studio' AND z.status='under_review')";
+        $adminAction="CASE WHEN $closed OR $completed THEN 0 WHEN z.pending_payments>0 OR $review THEN 1 WHEN z.kind='request' AND (z.status IN ('in_production','quality_check','shipped','ready_for_pickup') OR (z.status='accepted' AND z.payment_verified=1 AND (z.source<>'own' OR z.shoes_received=1))) THEN 1 WHEN z.kind='ready' AND ((z.fulfillment_status IN ('unconfirmed','confirmed','packing') AND z.status IN ('paid','cod_pending')) OR (z.fulfillment_status IN ('shipped','pickup') AND z.status='paid')) THEN 1 ELSE 0 END";
+        $sql="SELECT z.*,CASE WHEN $closed THEN 'closed' WHEN $completed THEN 'completed' ELSE 'progress' END AS flow_group,$action AS flow_action,$review AS flow_review,$adminAction AS flow_admin FROM ($base) z";
+        $where=[];$type=is_string($filters['type']??null)?$filters['type']:'all';
+        if($type==='studio')$where[]="f.source='studio'";elseif($type==='ready')$where[]="f.kind='ready'";elseif($type==='reference')$where[]="f.kind='request' AND f.source IN ('own','catalog')";
+        $search=is_string($filters['q']??null)?mb_substr(trim($filters['q']),0,100):'';
+        if($search!==''){$where[]="LOCATE(?,CONCAT_WS(' ',CONCAT(IF(f.kind='ready','VP-','VR-'),LPAD(f.id,GREATEST(5,CHAR_LENGTH(f.id)),'0')),f.customer_name,COALESCE(JSON_UNQUOTE(JSON_EXTRACT(f.snapshot,'$.name')),'Customer-owned shoes'),IF(f.source='studio','3D Design',IF(f.kind='ready','Ready-to-wear','Reference Design'))))>0";$params[]=$search;}
+        $context='SELECT * FROM ('.$sql.') f'.($where?' WHERE '.implode(' AND ',$where):'');
+        $q=$db->prepare("SELECT COUNT(*) AS all_count,COALESCE(SUM(flow_action),0) AS action_count,COALESCE(SUM(flow_review),0) AS review_count,COALESCE(SUM(flow_admin),0) AS admin_count,COALESCE(SUM(flow_group='progress'),0) AS progress_all,COALESCE(SUM(flow_group='progress' AND flow_action=0),0) AS progress_count,COALESCE(SUM(flow_group='completed'),0) AS completed_count,COALESCE(SUM(flow_group='closed'),0) AS closed_count FROM ($context) c");$q->execute($params);$counts=$q->fetch(PDO::FETCH_ASSOC);
+        $counts=array_map('intval',$counts);$stage=is_string($filters['stage']??null)?$filters['stage']:'all';
+        $conditions=['all'=>'1=1','action'=>'flow_action=1','review'=>'flow_review=1','admin'=>'flow_admin=1','progress'=>$admin?"flow_group='progress'":"flow_group='progress' AND flow_action=0",'completed'=>"flow_group='completed'",'closed'=>"flow_group='closed'"];
+        if(!isset($conditions[$stage]))$stage='all';
+        $total=$counts[$stage==='progress'&&$admin?'progress_all':$stage.'_count']??$counts['all_count'];
+        $pages=max(1,(int)ceil($total/$size));$page=max(1,min($pages,(int)($filters['p']??1)));$offset=($page-1)*$size;
+        $q=$db->prepare("SELECT * FROM ($context) page_rows WHERE {$conditions[$stage]} ORDER BY updated_at DESC,id DESC,kind LIMIT $size OFFSET $offset");$q->execute($params);
+        return ['rows'=>self::hydrate($q->fetchAll(PDO::FETCH_ASSOC)),'total'=>$total,'counts'=>$counts,'page'=>$page,'pages'=>$pages,'size'=>$size];
+    }
+    public static function paymentPage(PDO $db,array $filters=[],int $size=25): array {
+        [$base,$params]=self::source($db,null);
+        $sql="SELECT z.*,CASE WHEN status IN ('cancelled','rejected','declined') THEN 'closed' WHEN kind='ready' AND status='cod_pending' THEN 'cod' WHEN (kind='ready' AND status='paid') OR (kind='request' AND payment_verified=1) THEN 'verified' ELSE 'awaiting' END AS payment_state FROM ($base) z WHERE kind='ready' OR status IN ('accepted','in_production','quality_check','shipped','ready_for_pickup','completed')";
+        $search=is_string($filters['q']??null)?mb_substr(trim($filters['q']),0,100):'';
+        if($search!==''){$sql="SELECT * FROM ($sql) s WHERE LOCATE(?,CONCAT_WS(' ',CONCAT(IF(kind='ready','VP-','VR-'),LPAD(id,GREATEST(5,CHAR_LENGTH(id)),'0')),customer_name))>0";$params[]=$search;}
+        $q=$db->prepare("SELECT COUNT(*) AS all_count,COALESCE(SUM(payment_state='awaiting'),0) AS awaiting,COALESCE(SUM(payment_state='verified'),0) AS verified,COALESCE(SUM(payment_state='cod'),0) AS cod FROM ($sql) c");$q->execute($params);$counts=array_map('intval',$q->fetch(PDO::FETCH_ASSOC));$counts['all']=$counts['all_count'];
+        $state=in_array($filters['status']??'', ['awaiting','verified','cod'],true)?$filters['status']:'';
+        $total=$counts[$state?:'all'];$size=max(1,min(100,$size));$pages=max(1,(int)ceil($total/$size));$page=max(1,min($pages,(int)($filters['p']??1)));$offset=($page-1)*$size;
+        $where=$state!==''?' WHERE payment_state=?':'';if($state!=='')$params[]=$state;
+        $q=$db->prepare("SELECT * FROM ($sql) rows_page$where ORDER BY updated_at DESC,id DESC,kind LIMIT $size OFFSET $offset");$q->execute($params);
+        return ['rows'=>self::hydrate($q->fetchAll(PDO::FETCH_ASSOC)),'total'=>$total,'counts'=>$counts,'page'=>$page,'pages'=>$pages,'size'=>$size];
+    }
+    private static function hydrate(array $rows): array {
         foreach ($rows as &$row) {
             $row['stage']=self::stage($row);
             $row['shoe']=json_decode($row['snapshot'] ?? 'null', true) ?? [];

@@ -26,7 +26,7 @@ $initials = strtoupper(substr($currentUser['firstname'] ?? 'S', 0, 1) . substr($
         </nav>
         <div class="customer-header__actions">
             <button class="icon-button notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="customer-notifications" data-notification-toggle>
-                <?= customer_icon('bell') ?><span aria-hidden="true"></span>
+                <?= customer_icon('bell') ?><span aria-hidden="true" data-notification-count hidden></span>
             </button>
             <a class="icon-button cart-button <?= $activePage === 'cart' ? 'is-active' : '' ?>" href="<?= htmlspecialchars(app_url('views/customer/cart.php'), ENT_QUOTES, 'UTF-8') ?>" aria-label="Shopping cart">
                 <?= customer_icon('cart') ?><span class="cart-count" data-cart-count hidden>0</span>
@@ -36,7 +36,7 @@ $initials = strtoupper(substr($currentUser['firstname'] ?? 'S', 0, 1) . substr($
                 <span><strong><?= htmlspecialchars($currentUser['firstname'] ?? 'Member', ENT_QUOTES, 'UTF-8') ?></strong><small>Customer</small></span>
             </button>
         </div>
-        <div class="notification-panel" id="customer-notifications" role="region" aria-labelledby="notification-panel-title" data-notification-panel hidden>
+        <div class="notification-panel" id="customer-notifications" role="region" aria-labelledby="notification-panel-title" data-notification-panel data-refresh-url="<?= htmlspecialchars(app_url('controllers/notifications.php'),ENT_QUOTES,'UTF-8') ?>" hidden>
             <?php require __DIR__.'/operation-notifications.php'; ?>
         </div>
         <div class="account-menu" id="account-menu" data-account-menu hidden>

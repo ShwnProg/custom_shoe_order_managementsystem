@@ -1,4 +1,29 @@
 /* Reference request presentation. All rules are scoped to this customer flow. */
+.reference-request-page .has-shoe-picker [data-native-shoe-field]{display:none}
+.reference-request-page .reference-picker{grid-column:1/-1;min-width:0}
+.reference-request-page .reference-picker-group{border:0;padding:0;margin:0 0 26px;min-width:0}
+.reference-request-page .reference-picker-group legend{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;color:#242421;margin-bottom:8px}
+.reference-request-page .reference-picker-group legend>span{font-size:10px;letter-spacing:.04em;color:#77776e;background:#f3f3ee;border-radius:50%;width:26px;height:26px;display:inline-grid;place-items:center}
+.reference-request-page .reference-picker-group>p{font-size:12px;color:#77776e;line-height:1.6;margin:0 0 14px}
+.reference-request-page .reference-shoe-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.reference-request-page .reference-shoe-card{position:relative;cursor:pointer;min-width:0}
+.reference-request-page .reference-picker input[type=radio]{position:absolute;opacity:0;width:1px;height:1px}
+.reference-request-page .reference-shoe-card-content{position:relative;display:flex;flex-direction:column;min-height:100%;padding:10px;border:1px solid #e3e2dc;border-radius:8px;background:#fff;transition:border-color .15s,background .15s}
+.reference-request-page .reference-shoe-card-photo{display:block;position:relative;overflow:hidden;aspect-ratio:4/3;background:#f4f3ef;border-radius:4px;margin-bottom:12px}
+.reference-request-page .reference-shoe-card-photo img{display:block;width:100%;height:100%;object-fit:contain;border:0}
+.reference-request-page .reference-shoe-card-title{font-size:13px;font-weight:600;line-height:1.5;padding-right:17px}
+.reference-request-page .reference-shoe-card-meta{font-size:11px;color:#77776e;margin-top:5px}
+.reference-request-page .reference-shoe-card-check{display:none;position:absolute;right:9px;top:9px;place-items:center;width:22px;height:22px;border-radius:50%;background:#242421;color:white;font-size:12px}
+.reference-request-page .reference-shoe-card:has(input:checked) .reference-shoe-card-content{border-color:#242421;box-shadow:0 0 0 1px #242421;background:#fafaf7}
+.reference-request-page .reference-shoe-card:has(input:checked) .reference-shoe-card-check{display:grid}
+.reference-request-page .reference-color-grid,.reference-request-page .reference-size-grid{display:flex;flex-wrap:wrap;gap:9px}
+.reference-request-page :is(.reference-color-grid,.reference-size-grid)>label{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;box-sizing:border-box;padding:10px 14px;border:1px solid #deded5;border-radius:5px;background:white;font-size:12px;cursor:pointer}
+.reference-request-page :is(.reference-color-grid,.reference-size-grid)>label:has(input:checked){border-color:#242421;box-shadow:0 0 0 1px #242421;background:#f3f3ee;color:#191919;font-weight:600}
+.reference-request-page .reference-size-grid>label{min-width:78px}
+.reference-request-page .reference-color-dot{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002;flex-shrink:0}
+.reference-request-page .reference-picker label:has(input:focus-visible){outline:2px solid #242421;outline-offset:4px;border-radius:7px}
+.reference-request-page .reference-selection-summary{margin:0 0 16px;padding:13px 15px;border-radius:5px;background:#f4f4ee;font-size:12px;line-height:1.7;color:#4c4c42}
+@media(max-width:600px){.reference-request-page .reference-shoe-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.reference-request-page .reference-shoe-card-title{font-size:12px}.reference-request-page .reference-shoe-card-content{padding:8px}.reference-request-page .reference-size-grid>label{min-width:70px}}
 .reference-request-page { background: #fafaf8; }
 .reference-request-page .request-shell { max-width: 960px; padding-top: 32px; }
 .reference-request-page .request-wizard { padding: clamp(22px, 4vw, 44px); border-color: #e3e2dc; border-radius: 8px; background: #fff; box-shadow: 0 6px 24px #19191903; }

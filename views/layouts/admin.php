@@ -18,7 +18,9 @@ $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->que
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-polish.css?v=1')) ?>">
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/notifications.css?v=1')) ?>">
-    <script src="<?= request_escape(app_url('src/js/admin.js?v=admin-icons-8')) ?>" defer></script>
+    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-security.css')) ?>">
+    <script src="<?= request_escape(app_url('src/js/admin.js?v=quote-delivery-10')) ?>" defer></script>
+    <script src="<?= request_escape(app_url('src/js/notifications-live.js?v=1')) ?>" defer></script>
     <?php require __DIR__ . '/components/icons.php'; ?>
 </head>
 <body class="customer-page admin-page" data-admin-id="<?= (int) $currentUser['user_id'] ?>" data-admin-section="<?= request_escape($section) ?>">
@@ -44,7 +46,7 @@ $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->que
                     <div class="admin-page-identity"><p>VELTRA / ADMIN</p><h1><?= request_escape($title) ?></h1></div>
                 </div>
                 <div class="admin-topbar-actions">
-                <?php if($operationsAvailable): ?><div class="admin-notification-menu"><button class="admin-notifications" type="button" aria-label="Notifications, <?= $unreadNotifications ?> unread" aria-expanded="false" aria-controls="admin-notification-panel" data-admin-notification-toggle><?= customer_icon('bell') ?><?php if($unreadNotifications): ?><span class="admin-unread-count" aria-hidden="true"><?= $unreadNotifications>99?'99+':$unreadNotifications ?></span><?php endif; ?></button><div class="notification-panel" id="admin-notification-panel" role="region" aria-labelledby="admin-notification-title" data-admin-notification-panel hidden><?php $notificationAudience='admin'; $notificationLimit=10; $notificationHeadingId='admin-notification-title'; require __DIR__.'/../customer/components/operation-notifications.php'; ?></div></div><?php endif; ?>
+                <?php if($operationsAvailable): ?><div class="admin-notification-menu"><button class="admin-notifications" type="button" aria-label="Notifications, <?= $unreadNotifications ?> unread" aria-expanded="false" aria-controls="admin-notification-panel" data-admin-notification-toggle><?= customer_icon('bell') ?><?php if($unreadNotifications): ?><span class="admin-unread-count" aria-hidden="true"><?= $unreadNotifications>99?'99+':$unreadNotifications ?></span><?php endif; ?></button><div class="notification-panel" id="admin-notification-panel" role="region" aria-labelledby="admin-notification-title" data-admin-notification-panel data-refresh-url="<?= request_escape(app_url('controllers/notifications.php?audience=admin')) ?>" hidden><?php $notificationAudience='admin'; $notificationLimit=10; $notificationHeadingId='admin-notification-title'; require __DIR__.'/../customer/components/operation-notifications.php'; ?></div></div><?php endif; ?>
                 <details class="admin-account">
                     <summary aria-label="Account: <?= request_escape($adminName) ?>"><span class="admin-account-icon" aria-hidden="true"><?= request_escape($adminInitials) ?></span><span class="admin-account-identity"><strong><?= request_escape($adminName) ?></strong><small>Admin account</small></span><?= customer_icon('chevron', 'admin-account-chevron') ?></summary>
                     <div class="admin-account-actions">

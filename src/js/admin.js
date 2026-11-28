@@ -112,6 +112,21 @@ document.addEventListener("click", event => {
 });
 
 const dialog = document.querySelector(".admin-confirm");
+// Keep keyboard focus inside modal controls, including at the browser's tab boundary.
+document.querySelectorAll('dialog').forEach(modal => {
+    modal.addEventListener('keydown', event => {
+        if (event.key !== 'Tab') return;
+        const controls = [...modal.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')]
+            .filter(control => !control.disabled && control.tabIndex >= 0 && control.getClientRects().length);
+        const first = controls[0], last = controls[controls.length - 1];
+        if (!first) { event.preventDefault(); return; }
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault(); last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault(); first.focus();
+        }
+    });
+});
 const confirmations = {
     delete_variant: "Remove this color and size from the shop? Existing orders and their history will be preserved. Other sizes and their color photo stay available.",
     delete_product: "Remove this product from the catalog and shop? Existing orders and their history will be preserved.",
@@ -139,7 +154,7 @@ let pending = null;
 let confirmed = false;
 
 document.addEventListener("submit", event => {
-    const button = event.submitter;
+    const button = event.submitter || event.target.querySelector('[data-admin-confirm]');
     const message = button?.hasAttribute("data-admin-confirm") ? confirmations[button.value] : null;
     if (!message || confirmed) return;
     event.preventDefault();
@@ -164,6 +179,36 @@ dialog.addEventListener("close", () => {
     pending = null;
 });
 document.querySelectorAll("[data-admin-confirm]").forEach(button => { button.disabled = false; });
+
+function quoteFeedback(form,message) {
+    let notice=form.querySelector('[data-quote-feedback]');
+    if(!notice){notice=document.createElement('p');notice.dataset.quoteFeedback='';notice.className='request-notice';notice.setAttribute('role','alert');notice.tabIndex=-1;form.prepend(notice);}
+    notice.textContent=message;
+    return notice;
+}
+
+// Keep quote failures on the form and send the action explicitly, including Enter submissions.
+document.addEventListener('submit',async event=>{
+    const form=event.target;
+    if(event.defaultPrevented||!form.matches('[data-quote-form]'))return;
+    event.preventDefault();
+    if(form.getAttribute('aria-busy')==='true')return;
+    const button=form.querySelector('button[value="quote"]');
+    const label=button.textContent;const body=new FormData(form);body.set('action','quote');
+    form.setAttribute('aria-busy','true');button.disabled=true;button.setAttribute('aria-disabled','true');button.textContent='Sending quote…';
+    form.querySelector('[data-quote-feedback]')?.remove();
+    try{
+        const response=await fetch(form.getAttribute('action'),{method:'POST',body,credentials:'same-origin',headers:{Accept:'application/json'},signal:AbortSignal.timeout(20000)});
+        const data=await response.json();
+        if(!response.ok||!data.success){quoteFeedback(form,'Quote not sent. '+(data.message||'Check the details and try again.')).focus();return;}
+        if(!data.redirect)throw Error('Missing confirmation');
+        location.assign(data.redirect);
+    }catch(error){
+        quoteFeedback(form,'We couldn’t confirm that the quote was sent. Your details are still here. Refresh this order to check its status before retrying.').focus();
+    }finally{
+        form.removeAttribute('aria-busy');button.disabled=false;button.removeAttribute('aria-disabled');button.textContent=label;
+    }
+});
 
 // Preserve list position when opening a record and returning to its filtered queue.
 const scrollKey = 'veltra_admin_scroll:' + document.body.dataset.adminId + ':' + location.pathname + location.search;
@@ -201,6 +246,7 @@ document.querySelectorAll('form[method="post"]').forEach(form => {
         }
     });
     form.addEventListener('invalid', event => {
+        if(form.matches('[data-quote-form]'))quoteFeedback(form,'Complete the highlighted fields before sending the quote.');
         const field = event.target;
         field.closest('details')?.setAttribute('open', '');
         field.setAttribute('aria-invalid', 'true');

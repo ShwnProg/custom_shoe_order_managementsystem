@@ -2,7 +2,7 @@
 
 require_once __DIR__ . '/security.php';
 
-function authenticated_user(PDO $conn): ?array
+function authenticated_user(PDO $conn,bool $touchActivity=true): ?array
 {
     auth_session_start();
     if (empty($_SESSION['loggedin']) || empty($_SESSION['user_id']) || !isset($_SESSION['session_version'])) {
@@ -10,17 +10,23 @@ function authenticated_user(PDO $conn): ?array
     }
 
     $statement = $conn->prepare(
-        'SELECT user_id, firstname, lastname, email, contact, session_version FROM users WHERE user_id = :user_id LIMIT 1'
+        'SELECT user_id, firstname, lastname, email, contact, session_version, role FROM users WHERE user_id = :user_id LIMIT 1'
     );
     $statement->execute([':user_id' => $_SESSION['user_id']]);
     $user = $statement->fetch(PDO::FETCH_ASSOC);
 
-    if (!$user || (int) $user['session_version'] !== (int) $_SESSION['session_version']) {
+    $now=time();$idle=$user&&$user['role']==='admin'?1800:7200;
+    $expired=isset($_SESSION['auth_last_seen'])&&$now-(int)$_SESSION['auth_last_seen']>$idle;
+    $expired=$expired||(isset($_SESSION['auth_started'])&&$now-(int)$_SESSION['auth_started']>28800);
+    if (!$user || $expired || (int) $user['session_version'] !== (int) $_SESSION['session_version']) {
         session_unset();
         session_destroy();
         return null;
     }
-
+    if($user['role']==='admin'&&empty($_SESSION['mfa_verified'])&&(AuthSecurity::required()||(new AdminMfa($conn))->enrolled((int)$user['user_id'])))return null;
+    $_SESSION['auth_started']??=$now;
+    if($touchActivity)$_SESSION['auth_last_seen']=$now;
+    else $_SESSION['auth_last_seen']??=$now;
     return $user;
 }
 

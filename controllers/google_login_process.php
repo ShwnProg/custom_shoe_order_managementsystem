@@ -49,6 +49,9 @@ if ($requestOrigin === '' || !hash_equals($requestOrigin, $redirectUri)) {
 $identityVerified = false;
 
 try {
+    require_once __DIR__.'/../autoload.php';
+    if(!$conn instanceof PDO)throw new RuntimeException('Database unavailable.');
+    AuthSecurity::rate($conn,'google-ip',(string)($_SERVER['REMOTE_ADDR']??''),30);
     $curl = curl_init('https://oauth2.googleapis.com/token');
     curl_setopt_array($curl, [
         CURLOPT_POST => true,
@@ -140,22 +143,17 @@ try {
     ]);
 
     auth_session_start();
-    session_regenerate_id(true);
-    $_SESSION['loggedin'] = true;
-    $_SESSION['user_id'] = $result['user']['user_id'];
-    $_SESSION['session_version'] = (int) $result['user']['session_version'];
-    $_SESSION['contact'] = $result['user']['contact'] ?? '';
-    $_SESSION['username'] = $result['user']['contact'] ?: $result['user']['email'];
-    $_SESSION['email'] = $result['user']['email'];
+    $destination=AuthSecurity::login($conn,$result['user'],request_login_destination($conn,(int)$result['user']['user_id'],$_POST['request_draft']??null));
     unset($_SESSION['csrf_token']);
 
     json_response(true, $result['created'] ? 'Your VELTRA account is ready.' : 'Welcome back to VELTRA.', [
-        'redirect' => request_login_destination($conn, (int) $result['user']['user_id'], $_POST['request_draft'] ?? null),
+        'redirect' => $destination,
     ]);
 } catch (DomainException $exception) {
+    if($exception->getCode()===429){header('Retry-After: 900');json_response(false,$exception->getMessage(),[],429);}
     json_response(false, 'Unable to sign in with Google. Please try again.', [], 409);
 } catch (Throwable $exception) {
-    error_log('Google sign-in failed: ' . $exception->getMessage());
+    error_log('Google sign-in failed: ' . get_class($exception));
     json_response(
         false,
         $identityVerified

@@ -34,6 +34,7 @@ if (!isset($content, $currentUser, $activePage)) {
     <?= $content ?>
     <div class="customer-toast" role="status" aria-live="polite" data-customer-toast hidden></div>
     <script src="<?= htmlspecialchars(app_url('src/js/customer.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+    <script src="<?= htmlspecialchars(app_url('src/js/notifications-live.js?v=1'), ENT_QUOTES, 'UTF-8') ?>"></script>
 <?php require_once __DIR__.'/../../config/operation_forms.php';operation_recovery_markup(); ?>
 </body>
 </html>

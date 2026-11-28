@@ -14,7 +14,7 @@ try {
     $conn->exec('CREATE DATABASE '.$testDb.' CHARACTER SET utf8mb4'); $created = true;
     $conn->exec('USE '.$testDb); $conn->exec($usersDefinition); $conn->exec('ALTER TABLE users DROP COLUMN role');
     $conn->exec(file_get_contents(__DIR__.'/../database/schema.sql'));
-    foreach (['012_custom_design_requests','013_user_roles','014_manage_catalog','015_ready_pair_orders','016_ready_pair_payment_methods','017_cart_checkout','018_studio_saved_designs','020_admin_operations','021_stripe_demo','022_stripe_card_fields','023_product_deletion','024_variant_management'] as $m) $conn->exec(file_get_contents(__DIR__.'/../database/migrations/'.$m.'.sql'));
+    foreach (['012_custom_design_requests','013_user_roles','014_manage_catalog','015_ready_pair_orders','016_ready_pair_payment_methods','017_cart_checkout','018_studio_saved_designs','025_admin_security','020_admin_operations','021_stripe_demo','022_stripe_card_fields','026_payment_environments','023_product_deletion','024_variant_management'] as $m) $conn->exec(file_get_contents(__DIR__.'/../database/migrations/'.$m.'.sql'));
     $ops = new AdminOperations($conn);
     foreach (['customer','other','admin'] as $who) $ops->query("INSERT INTO users(firstname,lastname,email,password,contact,birthdate,role) VALUES(?,'Test',?,'unused','09123456789','2000-01-01',?)",[$who,$who.'@example.test',$who==='admin'?'admin':'customer']);
     $owner = (int)$conn->query("SELECT user_id FROM users WHERE firstname='customer'")->fetchColumn();

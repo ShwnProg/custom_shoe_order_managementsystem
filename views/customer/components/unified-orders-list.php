@@ -2,11 +2,12 @@
 $stageFilter=is_string($_GET['stage']??null)?$_GET['stage']:'all';
 $typeFilter=is_string($_GET['type']??null)?$_GET['type']:'all';
 $search=is_string($_GET['q']??null)?mb_substr(trim($_GET['q']),0,100):'';
-$stageChoices=['all'=>'All','action'=>($adminList?'Needs Customer Action':'Needs Your Action'),'progress'=>'In Progress','completed'=>'Completed'];
-if($adminList)$stageChoices=['all'=>'All','review'=>'Needs Review']+$stageChoices;
-else $stageChoices['closed']='Closed';
+$stageChoices=['all'=>'All','action'=>($adminList?'Waiting for customer':'Needs your action'),'progress'=>'In progress','completed'=>'Completed','closed'=>'Closed'];
+if($adminList)$stageChoices=['all'=>'All','admin'=>'Needs admin action','review'=>'Reference review']+$stageChoices;
 $typeChoices=['all'=>'All types','studio'=>'3D Design','reference'=>'Reference Design','ready'=>'Ready-to-wear'];
 if(!isset($stageChoices[$stageFilter]))$stageFilter='all';if(!isset($typeChoices[$typeFilter]))$typeFilter='all';
+$paged=isset($orderPage);
+if(!$paged){
 $contextRows=array_values(array_filter($orderCards,static function($row)use($typeFilter,$search){
     $type=$row['source']==='studio'?'studio':($row['kind']==='ready'?'ready':'reference');
     $name=$row['shoe']['name']??($row['source']==='own'?'Your shoe customization':'Custom shoe design');
@@ -19,6 +20,8 @@ $filtered=array_values(array_filter($contextRows,static function($row)use($stage
 }));
 $pageSize=$adminList?20:10;
 $listPage=max(1,(int)(filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1));$pages=max(1,(int)ceil(count($filtered)/$pageSize));$listPage=min($listPage,$pages);
+}else{$contextRows=$filtered=$orderPage['rows'];$pageSize=$orderPage['size'];$listPage=$orderPage['page'];$pages=$orderPage['pages'];}
+$orderTotal=$paged?$orderPage['total']:count($filtered);
 $base=$adminList?admin_request_url(['view'=>'orders']):request_order_url();
 $listUrl=static fn(array $changes=[]):string=>$base.(str_contains($base,'?')?'&':'?').http_build_query(array_merge(['stage'=>$stageFilter,'type'=>$typeFilter,'q'=>$search],$changes));
 if(!$adminList){require __DIR__.'/customer-orders-list.php';return;}

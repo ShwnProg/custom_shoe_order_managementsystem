@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . "/config/env.php";
 load_local_env(__DIR__ . "/.env");
+require_once __DIR__.'/config/runtime.php';
 require_once __DIR__ . "/config/paths.php";
 require_once __DIR__ . "/config/db.php";
 $composerAutoloader = __DIR__ . "/vendor/autoload.php";

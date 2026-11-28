@@ -22,6 +22,12 @@ function finish_request(string $url, ?string $error = null, int $status = 422): 
     exit;
 }
 
+function remember_quote_form(int $id,string $error): void
+{
+    $values=[];foreach(['customization_cost','delivery_cost','payment_instructions','shoe_instructions','message'] as $field)if(is_string($_POST[$field]??null))$values[$field]=mb_substr($_POST[$field],0,1500);
+    $_SESSION['operation_form']=['action'=>'quote','id'=>$id,'values'=>$values,'error'=>$error];
+}
+
 $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
 $id = filter_var($_POST['request'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 $version = filter_var($_POST['version'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
@@ -68,7 +74,7 @@ try {
     }
 
     if ($owner === null) {
-        finish_request(app_url('views/auth/login.php'));
+        finish_request(app_url('views/auth/login.php'),'Your session expired. Sign in again before sending changes.',401);
     }
     if ($admin && !$requests->isAdmin($owner)) {
         http_response_code(403);
@@ -90,12 +96,15 @@ try {
         $design['shoe'] = ($design['shoe'] ?? []) + ['request_details'=>RequestDetails::validate($_POST, $user)];
     }
     $requests->change($id, $owner, $admin, $version, $action, $_POST, $design);
-    request_flash($action === 'revise' ? 'Your revised design was submitted.' : 'Request updated.');
+    if($action==='quote')unset($_SESSION['operation_form']);
+    request_flash($action === 'quote' ? 'Quote sent. The customer can review and accept it in My Orders.' : ($action === 'revise' ? 'Your revised design was submitted.' : 'Request updated.'));
     finish_request($detailUrl);
 } catch (DomainException $error) {
+    if($action==='quote'&&$admin&&isset($request)&&$request)remember_quote_form($id,$error->getMessage());
     finish_request($return, $error->getMessage());
 } catch (Throwable $error) {
-    error_log('Custom design request failed: ' . $error->getMessage());
+    if($action==='quote'&&$admin&&isset($request)&&$request)remember_quote_form($id,'The quote could not be saved. Your entered details are preserved.');
+    error_log('Custom design request failed: ' . get_class($error));
     finish_request($return, 'We couldn’t save the request. Please try again.', 503);
 }
 

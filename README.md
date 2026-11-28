@@ -9,10 +9,12 @@ Custom Shoe Order Management System with a PHP storefront and interactive Three.
 From the project root:
 
 ```sh
-php -S localhost:8080 -t .
+php -S localhost:8080 -t . tools/dev-router.php
 ```
 
 Open `http://localhost:8080/index.php?page=shop` for the MySQL-backed shop or `http://localhost:8080/index.php?page=customize&template=white-court` for the browser-based 3D studio. The landing page is `index.php`.
+
+Start with the [current installation, migration, security and production acceptance guide](docs/PRODUCTION_READINESS.md). It supersedes older manual migration instructions below. Database credentials and APP_KEY must be configured privately; there are no hardcoded credential fallbacks.
 
 The six former root storefront wrappers have been removed; use the query routes above. Existing authenticated pages remain under `views/customer/`; login and registration remain under `views/auth/`. The shop and product pages use the configured MySQL catalog for both public and signed-in views.
 
@@ -67,16 +69,16 @@ Sign in to that account to open the [admin dashboard](views/admin/customization-
 
 Apply `database/migrations/014_manage_catalog.sql` after the earlier migrations to enable product management. It publishes Form One Low, Studio High, and Ease Slip from the existing seed and hides the sample placeholder styles. The **Products** item in the admin sidebar manages descriptions, prices, badges, cover photos, visibility, and inventory by color and size. New colors start at zero stock. The custom design request selector uses published products with available sizes.
 
-## Ready-pair checkout
+## Ready-to-wear checkout
 
-Apply `database/migrations/015_ready_pair_orders.sql` and `database/migrations/016_ready_pair_payment_methods.sql`, followed by 021 and 022. Customer payment choices are credit/debit card and delivery COD. Selecting Card opens Stripe's secure fields inside checkout; Pay now prepares and pays the order. COD uses Place order and requires configured delivery. Configure both Stripe test keys in .env; see the [Stripe setup guide](docs/STRIPE_SETUP.md). GCash and customer proof uploads are not offered. Historical records remain readable. Pending card payments must be closed before cancellation; cancelling a COD order releases reserved stock.
+Install or upgrade using the tracked migration commands in the production guide. Customer payment choices are credit/debit card and delivery COD. Selecting Card opens Stripe's secure fields inside checkout; Pay now prepares and pays the order. COD uses Place order and requires configured delivery. Configure both Stripe test keys in .env; see the [Stripe setup guide](docs/STRIPE_SETUP.md). GCash and customer proof uploads are not offered. Historical records remain readable. Pending card payments must be closed before cancellation; cancelling a COD order releases reserved stock.
 
 Run `node --test tests/custom-request-browser.test.cjs` with the browser test dependencies described above. The test copies the account table definition into a temporary MySQL database, exercises both request paths, and removes that database afterward. The test connection needs permission to create and drop that temporary database.
 
 ## Design It Yourself templates
 
-VELTRA Court and VELTRA Street share a template-aware editor and the catalog in `assets/models/studio-catalog.json`. Apply `database/migrations/017_cart_checkout.sql` and `database/migrations/018_studio_saved_designs.sql` after the earlier migrations to enable complete studio request snapshots and account-owned saved designs. Street's configurable PHP 2,400 base price is provisional. See the [Street template handover](docs/STREET_TEMPLATE.md) for model provenance, geometry limitations, maintenance and verification.
+VELTRA Court and VELTRA Street share a template-aware editor and the catalog in `assets/models/studio-catalog.json`. Tracked migrations include complete studio snapshots and account-owned saved designs. Street's configurable PHP 2,400 base price is provisional. See the [Street template handover](docs/STREET_TEMPLATE.md) for model provenance, geometry limitations, maintenance and verification.
 
 ## Simplified project workflow
 
-See [Project flow and presentation guide](docs/PROJECT_FLOW.md) for direct customization submissions, manual GCash verification, unified order tracking, account management, and the complete regression command. Custom designs submit directly for review; cart checkout is reserved for ready-made pairs. Existing custom cart rows remain recoverable through Continue customization.
+3D designs use server-calculated fixed checkout totals, payment, production, QC and fulfillment; they do not use quotes. Reference uploads retain admin review, quote and customer acceptance. Customer-owned shoes additionally require receipt and inspection before production. Ready-to-wear prepaid and COD orders retain their separate payment and stock rules. Older unpaid studio submissions remain recoverable through checkout; accepted and paid historical records keep their snapshots. See the [current deployment and verification guide](docs/PRODUCTION_READINESS.md) for release checks.

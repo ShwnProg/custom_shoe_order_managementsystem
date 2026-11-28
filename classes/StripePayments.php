@@ -16,7 +16,7 @@ final class StripePayments
 
     public static function available(PDO $db): bool
     {
-        return str_starts_with((string)getenv('STRIPE_SECRET_KEY'), 'sk_test_') && self::installed($db);
+        return PaymentEnvironment::configured() && self::installed($db);
     }
 
     public function active(string $kind, int $id): ?array
@@ -48,7 +48,7 @@ final class StripePayments
     public function api(string $method, string $path, array $fields = [], ?string $key = null): array
     {
         $secret = (string)getenv('STRIPE_SECRET_KEY');
-        if (!str_starts_with($secret,'sk_test_')) throw new DomainException('Card payments are not configured.');
+        if (!PaymentEnvironment::configured()) throw new DomainException('Card payments are not configured for this environment.');
         if ($this->transport) return ($this->transport)($method,$path,$fields,$key);
         if (!function_exists('curl_init')) throw new DomainException('Stripe requires PHP cURL.');
         $caBundle=self::caBundle();
@@ -107,9 +107,10 @@ final class StripePayments
             $amount = $this->eligible($kind,$order);
             $attempt = $this->active($kind,$id);
             if (!$attempt) {
-                $attempt = ['id'=>bin2hex(random_bytes(16)), 'amount_centavos'=>$amount,'expires_at'=>time()+3600,'session_id'=>null,'return_base'=>$base];
-                $this->ops->query('INSERT INTO stripe_demo_checkouts(id,order_kind,order_id,user_id,amount_centavos,expires_at,return_base) VALUES(?,?,?,?,?,?,?)',[$attempt['id'],$kind,$id,$owner,$amount,$attempt['expires_at'],$base]);
+                $attempt = ['id'=>bin2hex(random_bytes(16)), 'amount_centavos'=>$amount,'expires_at'=>time()+3600,'session_id'=>null,'return_base'=>$base,'environment'=>PaymentEnvironment::mode()];
+                $this->ops->query('INSERT INTO stripe_demo_checkouts(id,order_kind,order_id,user_id,amount_centavos,expires_at,return_base,environment) VALUES(?,?,?,?,?,?,?,?)',[$attempt['id'],$kind,$id,$owner,$amount,$attempt['expires_at'],$base,$attempt['environment']]);
             }
+            PaymentEnvironment::check($attempt);
             if ((int)$attempt['amount_centavos']!==$amount) throw new DomainException('Close the previous checkout before paying the updated balance.');
             $this->db->commit();
         } catch (Throwable $e) { $this->db->rollBack(); throw $e; }
@@ -142,10 +143,11 @@ final class StripePayments
 
     private function validate(array $attempt, array $session): void
     {
-        if (($session['livemode']??null)!==false || ($session['mode']??'')!=='payment'
+        PaymentEnvironment::check($attempt);
+        if (($session['livemode']??null)!==PaymentEnvironment::live() || ($session['mode']??'')!=='payment'
             || ($session['currency']??'')!=='php' || (int)($session['amount_total']??0)!==(int)$attempt['amount_centavos']
             || ($session['client_reference_id']??'')!==$attempt['id'] || ($session['metadata']['veltra_attempt']??'')!==$attempt['id']
-            || !preg_match('/^cs_test_[A-Za-z0-9]+$/D',(string)($session['id']??''))
+            || !preg_match(PaymentEnvironment::live()?'/^cs_live_[A-Za-z0-9]+$/D':'/^cs_test_[A-Za-z0-9]+$/D',(string)($session['id']??''))
             || (!empty($attempt['session_id']) && $attempt['session_id']!==$session['id'])) throw new DomainException('Stripe payment details do not match this order.');
     }
 
@@ -153,6 +155,7 @@ final class StripePayments
     {
         $row = $this->ops->query('SELECT * FROM stripe_demo_checkouts WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC);
         if (!$row || ($owner!==null && (int)$row['user_id']!==$owner)) throw new DomainException('Checkout not found.');
+        PaymentEnvironment::check($row);
         return $row;
     }
 
@@ -194,7 +197,7 @@ final class StripePayments
                 }
                 $this->ops->work($kind,$order,true);
                 $this->ops->query('UPDATE admin_order_work SET version=version+1 WHERE order_kind=? AND order_id=?',[$kind,$orderId]);
-                $this->ops->audit($owner,$kind,$orderId,$credit?'Card payment confirmed':'Card payment needs reconciliation',null,['session'=>$session['id'],'centavos'=>(int)$attempt['amount_centavos'],'test_mode'=>true]);
+                $this->ops->audit($owner,$kind,$orderId,$credit?'Card payment confirmed':'Card payment needs reconciliation',null,['session'=>$session['id'],'centavos'=>(int)$attempt['amount_centavos'],'test_mode'=>!PaymentEnvironment::live()]);
                 $state = $credit?'paid':'attention';
             }
             $this->ops->query('UPDATE stripe_demo_checkouts SET state=? WHERE id=?',[$state,$id]);
@@ -231,7 +234,7 @@ final class StripePayments
         foreach ($signatures as $signature) $valid = hash_equals($expected,$signature) || $valid;
         if (!$valid) throw new DomainException('Invalid webhook signature.');
         $event = json_decode($body,true,512,JSON_THROW_ON_ERROR);
-        if (!is_array($event) || ($event['livemode']??null)!==false) throw new DomainException('Only Stripe sandbox events are accepted.');
+        if (!is_array($event) || ($event['livemode']??null)!==PaymentEnvironment::live()) throw new DomainException('Payment event environment mismatch.');
         return $event;
     }
 

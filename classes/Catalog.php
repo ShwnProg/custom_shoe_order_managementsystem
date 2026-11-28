@@ -62,7 +62,7 @@ final class Catalog
     {
         if ($colorPreviews) {
             return $this->query(
-                "SELECT p.slug, p.name, v.id, v.price, s.eu_size, c.name AS color,
+                "SELECT p.slug, p.name, v.id, v.price, s.eu_size, c.name AS color, c.swatch_hex,
                     CASE WHEN cp.color_id IS NOT NULL THEN CONCAT('controllers/color_photo.php?id=', c.id) ELSE i.image_url END AS image,
                     CASE WHEN cp.color_id IS NULL THEN i.sprite_column END AS sprite_column,
                     CASE WHEN cp.color_id IS NULL THEN i.sprite_row END AS sprite_row
