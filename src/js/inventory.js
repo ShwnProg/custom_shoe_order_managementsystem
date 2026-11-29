@@ -4,13 +4,17 @@
   try{const open=sessionStorage.getItem('veltra-stock-open-'+card.dataset.inventoryProduct);if(open!==null)card.open=open==='true';}catch{}
   card.addEventListener('toggle',()=>{try{sessionStorage.setItem('veltra-stock-open-'+card.dataset.inventoryProduct,String(card.open));}catch{}});
   let selected;try{selected=sessionStorage.getItem('veltra-stock-color-'+card.dataset.inventoryProduct);}catch{}
+  if(card.hasAttribute('data-stock-target-color')){card.open=true;selected=card.dataset.stockTargetColor;}
   const select=button=>{buttons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));panels.forEach(panel=>panel.hidden=panel.dataset.stockColorPanel!==button.dataset.stockColor);
    const image=panels.find(panel=>panel.dataset.stockColorPanel===button.dataset.stockColor)?.querySelector('img'),thumbnail=card.querySelector('[data-stock-thumbnail]');
    if(image&&thumbnail){thumbnail.src=image.src;thumbnail.style.cssText=image.style.cssText;}
+   if(card.hasAttribute('data-stock-target-color')){const context=document.querySelector('.inventory-focus-notice span');if(context)context.textContent=card.querySelector('h2').textContent.trim()+' · '+button.textContent.trim();}
    try{sessionStorage.setItem('veltra-stock-color-'+card.dataset.inventoryProduct,button.dataset.stockColor);}catch{}};
   buttons.forEach(button=>button.addEventListener('click',()=>select(button)));
   if(buttons.length)select(buttons.find(button=>button.dataset.stockColor===selected)||buttons[0]);
  });
+ const target=document.querySelector('[data-stock-target-color]');
+ if(target)target.scrollIntoView({block:'start',behavior:'instant'});
  const template=document.querySelector('[data-stock-modal-template]');
  if(!template||!window.Swal){const fallback=document.querySelector('[data-stock-fallback]');if(fallback)fallback.hidden=false;return;}
  const key=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -18,6 +22,8 @@
   let saving=false;
   Swal.fire({titleText:'Adjust stock',html:template.innerHTML,showConfirmButton:false,showCloseButton:true,closeButtonAriaLabel:'Close stock movement',customClass:{popup:'veltra-message stock-modal'},returnFocus:false,allowOutsideClick:()=>!saving,allowEscapeKey:()=>!saving,didClose:()=>(trigger||document.getElementById('inventory-search'))?.focus(),didOpen:popup=>{
    const form=popup.querySelector('form'),quantity=form.elements.quantity;
+   if(trigger){const product=trigger.closest('[data-inventory-product]'),color=trigger.closest('[data-stock-color-panel]');if(product&&color){const action=new URL(form.action);action.searchParams.set('focus_product',product.dataset.inventoryProduct);action.searchParams.set('focus_color',color.dataset.stockColorPanel);form.action=action.href;}}
+
    form.elements.variant_id.value=variant;form.elements.direction.value=direction;form.elements.expected_stock.value=stock;form.elements.submission_key.value=values.submission_key||key();
    quantity.value=values.quantity||'';form.elements.reason.value=values.reason||'';
    popup.querySelector('[data-modal-product]').textContent=label;popup.querySelector('[data-modal-before]').textContent=`${stock} pairs`;

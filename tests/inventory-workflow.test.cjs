@@ -25,9 +25,15 @@ test('initial color batches and Inventory are atomic, idempotent, private and in
   assert.equal((grouped.match(/data-stock-color-panel=/g)||[]).length,3,'Colors have separate image and size panels');
   const historyPage=await (await admin(inventory+'&tab=history')).text();assert(/tab=history[^>]*" aria-current="page"/.test(historyPage));
   let html=await (await admin(inventory)).text();assert(html.includes('Movement history'));assert(html.includes('Stock In'));
+  const focused=await(await admin(inventory+'&focus_product='+product+'&focus_color='+brown.color_id)).text();
+  assert((focused.match(/data-inventory-product=/g)||[]).length>1,'Manage stock retains other products in the list');
+  assert(focused.includes('data-stock-target-color="'+brown.color_id+'"'));assert(focused.includes('is-stock-target'));
+  assert(!focused.includes('matching your filters'),'A focus target is not a search filter');
+  const lastProduct=Number(f.php(`echo $conn->query("SELECT id FROM products WHERE name='Slip-On Sneaker 02'")->fetchColumn();`));
+  const lastPage=await(await admin(inventory+'&focus_product='+lastProduct)).text();assert(lastPage.includes('Page 2 of 2'));assert(lastPage.includes('data-inventory-product="'+lastProduct+'"'));
   const stock=()=>Number(f.php(`echo $conn->query('SELECT stock_quantity FROM product_variants WHERE id=${id}')->fetchColumn();`));
-  const move=(values)=>admin(inventory,{method:'POST',body:new URLSearchParams({csrf_token:csrf,variant_id:String(id),expected_stock:String(stock()),quantity:'3',direction:'in',reason:'New delivery',submission_key:'d'.repeat(32),...values})});
-  const first={expected_stock:'5'};response=await move(first);assert.equal(response.status,303);assert.equal(stock(),8);
+  const move=(values)=>admin(inventory+'&focus_product='+product+'&focus_color='+brown.color_id,{method:'POST',body:new URLSearchParams({csrf_token:csrf,variant_id:String(id),expected_stock:String(stock()),quantity:'3',direction:'in',reason:'New delivery',submission_key:'d'.repeat(32),...values})});
+  const first={expected_stock:'5'};response=await move(first);assert.equal(response.status,303);assert.equal(stock(),8);assert.equal(new URL(response.headers.get('location'),f.server.url).searchParams.get('focus_color'),String(brown.color_id));
   response=await move(first);assert.equal(response.status,303);assert.equal(stock(),8,'Duplicate stock submission does not add twice');
   response=await move({direction:'out',quantity:'2',reason:'Damaged pairs',submission_key:'e'.repeat(32)});assert.equal(response.status,303);assert.equal(stock(),6);
   response=await move({expected_stock:'8',submission_key:'f'.repeat(32)});assert.equal(response.status,200);assert((await response.text()).includes('Stock changed while you were editing'));assert.equal(stock(),6);

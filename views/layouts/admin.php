@@ -30,7 +30,7 @@ $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->que
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-messages.css?v=2')) ?>">
     <script src="<?= request_escape(app_url('src/vendor/sweetalert2/sweetalert2.min.js')) ?>" defer></script>
     <script src="<?= request_escape(app_url('src/js/admin-messages.js?v=3')) ?>" defer></script>
-    <?php if($section==='products'&&!empty($editing)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-product-editor.css?v=6')) ?>"><?php endif; ?>
+    <?php if($section==='products'&&!empty($editing)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-product-editor.css?v=9')) ?>"><?php endif; ?>
     <?php require __DIR__ . '/components/icons.php'; ?>
 </head>
 <body class="customer-page admin-page" data-admin-id="<?= (int) $currentUser['user_id'] ?>" data-admin-section="<?= request_escape($section) ?>">

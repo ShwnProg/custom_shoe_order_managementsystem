@@ -2,13 +2,15 @@
 $inventoryUrl=admin_request_url(['view'=>'inventory']);$inventoryError=null;
 $stockSearch=is_string($_GET['q']??null)?trim(mb_substr($_GET['q'],0,100)):'';
 $stockFilter=in_array($_GET['stock']??'',['low','out'],true)?$_GET['stock']:'all';
+$focusProduct=filter_var($_GET['focus_product']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
+$focusColor=filter_var($_GET['focus_color']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0;
 $inventoryTab=($_GET['tab']??'stock')==='history'?'history':'stock';
 if($_SERVER['REQUEST_METHOD']==='POST'){
     try{
         if(!csrf_is_valid(is_string($_POST['csrf_token']??null)?$_POST['csrf_token']:null)){http_response_code(403);throw new DomainException('This form expired. Reload before changing stock.');}
         (new Inventory($conn))->move((int)$currentUser['user_id'],$_POST);
         request_flash('Stock movement recorded. Available quantities are up to date.');
-        header('Location: '.admin_request_url(['view'=>'inventory','q'=>$stockSearch,'stock'=>$stockFilter,'ip'=>max(1,min(10000,(int)($_GET['ip']??1)))]),true,303);exit;
+        header('Location: '.admin_request_url(['view'=>'inventory','q'=>$stockSearch,'stock'=>$stockFilter,'ip'=>max(1,min(10000,(int)($_GET['ip']??1))),'focus_product'=>$focusProduct,'focus_color'=>$focusColor]),true,303);exit;
     }catch(DomainException $e){$inventoryError=$e->getMessage();}
     catch(Throwable $e){error_log('Inventory adjustment: '.$e->getMessage());$inventoryError='Stock could not be updated. Reload to check its status before retrying.';}
 }
@@ -22,6 +24,11 @@ if($stockFilter==='low')$where.=' AND v.stock_quantity BETWEEN 1 AND 5';
 if($stockFilter==='out')$where.=' AND v.stock_quantity=0';
 $stockCount=(int)$inventoryOps->query('SELECT COUNT(*)'.$joins.' WHERE '.$where,$args)->fetchColumn();
 $stockProductCount=(int)$inventoryOps->query('SELECT COUNT(DISTINCT p.id)'.$joins.' WHERE '.$where,$args)->fetchColumn();
+$focusStock=$focusProduct?$inventoryOps->query('SELECT p.id,p.name,c.id AS color_id,c.name AS color'.$joins.' WHERE '.$where.' AND p.id=? AND (?=0 OR c.id=?) ORDER BY c.name LIMIT 1',array_merge($args,[$focusProduct,$focusColor,$focusColor]))->fetch(PDO::FETCH_ASSOC):null;
+if($focusStock&&!isset($_GET['ip'])){
+    $before=(int)$inventoryOps->query('SELECT COUNT(DISTINCT p.id)'.$joins.' WHERE '.$where.' AND (p.name<? OR (p.name=? AND p.id<?))',array_merge($args,[$focusStock['name'],$focusStock['name'],$focusProduct]))->fetchColumn();
+    $stockPage=(int)floor($before/6)+1;
+}
 $stockPage=min($stockPage,max(1,(int)ceil($stockProductCount/6)));$offset=($stockPage-1)*6;
 $stockProductIds=$inventoryOps->query('SELECT p.id'.$joins.' WHERE '.$where.' GROUP BY p.id,p.name ORDER BY p.name,p.id LIMIT 6 OFFSET '.$offset,$args)->fetchAll(PDO::FETCH_COLUMN);
 $stockRows=$stockProductIds?$inventoryOps->query('SELECT v.*,p.name,p.is_active,c.name AS color,c.swatch_hex,s.eu_size'.$joins.' WHERE '.$where.' AND p.id IN ('.implode(',',array_fill(0,count($stockProductIds),'?')).') ORDER BY p.name,p.id,c.name,s.eu_size',array_merge($args,$stockProductIds))->fetchAll(PDO::FETCH_ASSOC):[];
@@ -46,4 +53,4 @@ if(Inventory::installed($conn)){
     $historyPage=min($historyPage,max(1,(int)ceil($historyCount/20)));$historyOffset=($historyPage-1)*20;
     $historyRows=$inventoryOps->query('SELECT m.*,p.name,c.name AS color,s.eu_size,u.firstname,u.lastname'.$historyJoin.$historyWhere.' ORDER BY m.id DESC LIMIT 20 OFFSET '.$historyOffset,$historyArgs)->fetchAll(PDO::FETCH_ASSOC);
 }
-$stockLink=static fn(array $extra=[])=>admin_request_url(['view'=>'inventory']+$extra+['q'=>$stockSearch,'stock'=>$stockFilter,'tab'=>$inventoryTab,'ip'=>$stockPage]);
+$stockLink=static fn(array $extra=[])=>admin_request_url(['view'=>'inventory']+$extra+['q'=>$stockSearch,'stock'=>$stockFilter,'tab'=>$inventoryTab,'ip'=>$stockPage,'focus_product'=>$focusProduct,'focus_color'=>$focusColor]);

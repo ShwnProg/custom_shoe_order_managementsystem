@@ -43,7 +43,7 @@ if ($productId > 0 && !$product) {
             request_flash('Variant removed. Existing order history is preserved.');
         } elseif($_POST['action']==='save_variant_group'){
             (new CatalogSubmission($conn))->save((int)$currentUser['user_id'],'variants',$productId,$_POST,null,$_FILES['group_photos']??[]);
-            request_flash('Color and size variants added with initial stock.');
+            request_flash('Color and size variants added with their quantities.');
         } else {
             $variantService->save($productId,$variantId,(int)$currentUser['user_id'],$_POST,$_FILES['variant_photo']??null);
             request_flash('Variant saved. Its color photo is shared across sizes of the same color.');
@@ -59,7 +59,7 @@ if ($productId > 0 && !$product) {
     } else {
         try {
             $savedId = $isNew?(new CatalogSubmission($conn))->save((int)$currentUser['user_id'],'product',0,$_POST,$_FILES['cover']??null,$_FILES['group_photos']??[]):$catalog->save($productId, $_POST, $_FILES['cover'] ?? null,(int)$currentUser['user_id']);
-            request_flash($isNew ? (!empty($_POST['initial_enabled'])?'Product created with color variants and initial stock.':'Product created. Add color and size variants when you are ready.') : 'Product saved.');
+            request_flash($isNew ? (!empty($_POST['initial_enabled'])?'Product created with colors, sizes and quantities.':'Product created. Add color and size variants when you are ready.') : 'Product saved.');
             header('Location: ' . $catalogUrl . '&product=' . $savedId, true, 303);
             exit;
         } catch (DomainException $failure) {

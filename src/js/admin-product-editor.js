@@ -37,6 +37,15 @@
     const originalStatus = status.textContent;
     let objectUrl;
     const release = () => { if (objectUrl) URL.revokeObjectURL(objectUrl); objectUrl = undefined; };
+    function previewMainColor(){
+        if(!form.hasAttribute('data-new-product')||file.files.length)return;
+        release();
+        const selected=form.querySelector('[data-group-list] > [data-variant-group] [data-group-photo]')?.files[0];
+        const valid=selected&&['image/jpeg','image/png','image/webp'].includes(selected.type)&&selected.size>0&&selected.size<=2*1024*1024;
+        photo.hidden=!valid;empty.hidden=!!valid;undo.hidden=true;
+        if(valid){objectUrl=URL.createObjectURL(selected);photo.src=objectUrl;photo.alt='Product color photo used as cover';status.textContent='Using the product color photo as the cover.';}
+        else{photo.removeAttribute('src');status.textContent=originalStatus;}
+    }
     const restore = () => {
         release();
         file.value = '';
@@ -46,6 +55,7 @@
         if (original) photo.src = original; else photo.removeAttribute('src');
         status.textContent = originalStatus;
         undo.hidden = true;
+        previewMainColor();
     };
     file.addEventListener('change', () => {
         release();
@@ -84,5 +94,10 @@
         file.removeAttribute('aria-invalid');
         file.focus();
     });
+    if(form.hasAttribute('data-new-product')){
+        form.addEventListener('change',event=>{if(event.target.matches('[data-group-photo]'))previewMainColor();});
+        const groups=form.querySelector('[data-group-list]');
+        if(groups){const observer=new MutationObserver(previewMainColor);observer.observe(groups,{childList:true});window.addEventListener('pagehide',()=>observer.disconnect());}
+    }
     window.addEventListener('pagehide', release);
 })();

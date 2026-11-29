@@ -96,15 +96,16 @@ final class ProductVariants
             if ($own) $this->db->commit(); return $id;
         } catch (Throwable $error) { if ($own) $this->db->rollBack(); throw $error; }
     }
-    public function saveGroup(int $product,int $actor,array $in,?array $photo,mixed $defaultPrice=null): void {
+    public function saveGroup(int $product,int $actor,array $in,?array $photo,bool $allowPriceOverride=true): void {
         $this->authorize($actor);
         $own=!$this->db->inTransaction();if($own)$this->db->beginTransaction();
-        try{$this->saveGroupRows($product,$actor,$in,$photo,$defaultPrice);if($own)$this->db->commit();}
+        try{$this->saveGroupRows($product,$actor,$in,$photo,$allowPriceOverride);if($own)$this->db->commit();}
         catch(Throwable $error){if($own&&$this->db->inTransaction())$this->db->rollBack();throw $error;}
     }
-    private function saveGroupRows(int $product,int $actor,array $in,?array $photo,mixed $defaultPrice): void {
+    private function saveGroupRows(int $product,int $actor,array $in,?array $photo,bool $allowPriceOverride): void {
         $this->authorize($actor);
-        if(!$this->query('SELECT id FROM products WHERE id=? AND deleted_at IS NULL FOR UPDATE',[$product])->fetchColumn())throw new DomainException('Product not found.');
+        $productRow=$this->query('SELECT id,base_price FROM products WHERE id=? AND deleted_at IS NULL FOR UPDATE',[$product])->fetch(PDO::FETCH_ASSOC);
+        if(!$productRow)throw new DomainException('Product not found.');
         $sizes=$in['sizes']??[];
         if(array_key_exists('rows',$in)){
             if(!is_array($in['rows'])||!$in['rows']||count($in['rows'])>50)throw new DomainException('Add at least one size and its starting quantity.');
@@ -121,8 +122,8 @@ final class ProductVariants
         if(!is_array($sizes)||count($sizes)>50)throw new DomainException('Choose available sizes and their initial quantities.');
         $sizes=array_filter($sizes,static fn($v)=>$v!=='');
         if(!$sizes)throw new DomainException('Enter an initial quantity for at least one size. Use 0 for a size with no stock.');
-        $fallback=$defaultPrice??$this->query('SELECT base_price FROM products WHERE id=?',[$product])->fetchColumn();
-        $price=isset($in['price'])&&$in['price']!==''?$in['price']:(string)$fallback;
+        // The main option inherits the product price; other colors may set an explicit price.
+        $price=$allowPriceOverride&&isset($in['price'])&&$in['price']!==''?$in['price']:(string)$productRow['base_price'];
         $color=$in['color_id']??'new';
         foreach($sizes as $size=>$quantity){
             $id=$this->save($product,0,$actor,['size_id'=>$size,'variant_stock'=>$quantity,'variant_price'=>$price,'color_id'=>$color,'new_color_name'=>$in['name']??'','new_color_swatch'=>$in['swatch']??'#8c6c51'],$photo);

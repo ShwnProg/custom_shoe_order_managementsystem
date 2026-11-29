@@ -12,11 +12,12 @@ foreach ($variantColors as $colorRow) {
 }
 $variantGroups=[];foreach($variants as $variant)$variantGroups[(int)$variant['color_id']][]=$variant;
 ?>
-<section class="request-panel admin-variants" id="product-variants" aria-labelledby="variant-heading">
-    <header class="admin-section-heading admin-section-heading--split"><div><h2 id="variant-heading">Available options</h2><p>Add or edit the colors, sizes, prices and photos customers can choose.</p></div><a class="request-primary" data-open-variant-add href="<?= request_escape($variantBase.'&variant=new#add-variant-form') ?>"><?= customer_icon('plus') ?> Add color / size</a></header>
+<section class="request-panel admin-variants" id="product-variants" aria-label="Product variants">
+    <header class="product-variants-toolbar">
+        <p class="product-variants-overview"><span><strong><?= count($variantGroups) ?></strong> <?= count($variantGroups)===1?'color':'colors' ?></span><span><strong><?= count($variants) ?></strong> <?= count($variants)===1?'variant':'variants' ?></span><span><strong><?= array_sum(array_column($variants,'stock_quantity')) ?></strong> pairs available</span></p>
+        <a class="request-primary" data-open-variant-add href="<?= request_escape($variantBase.'&variant=new#add-variant-form') ?>"><?= customer_icon('plus') ?> Add color / size</a>
+    </header>
     <?php if ($variantFormError): ?><p hidden data-admin-message="error" class="request-notice" role="alert"><?= request_escape($variantFormError) ?></p><noscript><p><?= request_escape($variantFormError) ?></p></noscript><?php endif; ?>
-    <p class="product-color-summary"><?= count($variantGroups) ?> <?= count($variantGroups)===1?'color':'colors' ?> · <?= count($variants) ?> <?= count($variants)===1?'variant':'variants' ?> · <?= array_sum(array_column($variants,'stock_quantity')) ?> pairs available</p>
-    <p class="product-workspace-context">Changes to each variant are saved separately. Use Manage stock for restocks or stock removals.</p>
     <dialog class="variant-add-modal" data-variant-add-modal aria-labelledby="variant-add-title">
         <header class="variant-add-modal__header"><div><h2 id="variant-add-title">Add color or size</h2><p><?= request_escape($product['name']) ?></p></div><button type="button" class="variant-add-modal__close" data-close-variant-add aria-label="Close add variants">×</button></header>
         <div data-variant-modal-body></div>
@@ -44,7 +45,7 @@ $variantGroups=[];foreach($variants as $variant)$variantGroups[(int)$variant['co
                     <div class="request-field"><label for="variant-size">Size</label><input id="variant-size" type="number" name="size_value" min="1" max="99" step="1" required placeholder="e.g. 38" value="<?= $variantValue('size_value',$selectedVariant['eu_size']??'') ?>"><small>Enter the size shown by your supplier. New sizes are saved automatically.</small></div>
                 </div>
                 <fieldset class="admin-variant-new-color" data-new-color><legend>New color</legend><div class="request-two-columns"><div class="request-field"><label for="variant-color-name">Color name</label><input id="variant-color-name" name="new_color_name" maxlength="80" value="<?= $variantValue('new_color_name') ?>" placeholder="e.g. Brown"></div><div class="request-field"><label for="variant-swatch">Color swatch</label><input type="color" id="variant-swatch" name="new_color_swatch" value="<?= $variantValue('new_color_swatch','#8c6c51') ?>"></div></div></fieldset>
-                <div class="request-two-columns"><div class="request-field"><label for="variant-price">Price (PHP)</label><input id="variant-price" name="variant_price" type="number" min="0" max="99999999.99" step="0.01" required value="<?= $variantValue('variant_price',$selectedVariant['price']??$product['base_price']) ?>"></div><div class="request-field"><label>Available stock</label><p><strong><?= (int)($selectedVariant['stock_quantity']??0) ?> pairs</strong> · <a class="request-link" href="<?= request_escape(admin_request_url(['view'=>'inventory','variant'=>(int)($selectedVariant['id']??0),'direction'=>'in'])) ?>">Adjust in Inventory</a></p></div></div>
+                <div class="request-two-columns"><div class="request-field"><label for="variant-price">Price (PHP)</label><input id="variant-price" name="variant_price" type="number" min="0" max="99999999.99" step="0.01" required value="<?= $variantValue('variant_price',$selectedVariant['price']??$product['base_price']) ?>"><small>Applies only to this color and size.</small></div><div class="request-field"><label>Available stock</label><p><strong><?= (int)($selectedVariant['stock_quantity']??0) ?> pairs</strong> · <a class="request-link" href="<?= request_escape(admin_request_url(['view'=>'inventory','variant'=>(int)($selectedVariant['id']??0),'direction'=>'in'])) ?>">Adjust in Inventory</a></p></div></div>
             </div>
             <div class="admin-variant-photo">
                 <label for="variant-photo">Color photo</label>
