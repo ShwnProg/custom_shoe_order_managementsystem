@@ -211,7 +211,7 @@ ob_start();
                 <p class="reference-assurance"><span aria-hidden="true">✓</span> A quote first. Your approval before payment.</p>
             </form>
             <p class="request-alternate">Want to try colors and materials? <a href="<?= request_escape($studioUrl) ?>">Design in 3D</a></p>
-            <script defer src="<?= request_escape(app_url('src/js/custom-request.js?v=visual-picker-2')) ?>"></script>
+            <script defer src="<?= request_escape(app_url('src/js/custom-request.js?v=journey-3')) ?>"></script>
         <?php endif; ?>
     </div>
 </main>

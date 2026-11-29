@@ -42,7 +42,7 @@ Main navigation: Dashboard, Orders, Payments, Production & Fulfillment, Catalog,
 
 ## Configuration before actual use
 
-In Administration > Settings, enter the shop contact, pickup location and delivery charge. Configure STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY and STRIPE_RETURN_BASE_URL in .env. Historical manual-payment notes are retained for staff but are not displayed to customers. Signed webhooks additionally confirm payments while the browser is closed. This school-project integration remains restricted to Stripe test keys. Configure Google sign-in and email separately.
+In Administration > Settings, enter the shop contact, pickup location and delivery charge. Configure STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY and STRIPE_RETURN_BASE_URL in .env. Historical manual-payment notes are retained for Admin but are not displayed to customers. Signed webhooks additionally confirm payments while the browser is closed. This school-project integration remains restricted to Stripe test keys. Configure Google sign-in and email separately.
 
 Font Awesome is served from `src/vendor/fontawesome/` so navigation icons also work without a CDN connection.
 
@@ -55,3 +55,7 @@ Existing `tests/admin-operations.test.cjs` covers stock, COD, partial payments, 
 ## Presentation walkthrough
 
 Use separate customer and admin browser sessions. Create a design, submit it, request one revision, resubmit, send and accept a quote, pay by card, start production after payment confirmation, complete QC, mark ready for pickup, and complete the order. Also demonstrate ready-made checkout: Card opens secure fields immediately, while delivery COD places an order without card details. Use Stripe test credentials for the school presentation; no live funds are processed by this integration.
+
+## Simplified access model
+
+See [Customer and Admin](TWO_ROLE_MODEL.md) for the current two-role model, navigation, migration and category-specific flows. Quotation and acceptance apply only to reference requests; 3D designs use fixed-price checkout.

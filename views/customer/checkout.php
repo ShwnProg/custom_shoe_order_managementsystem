@@ -180,6 +180,7 @@ ob_start();
 <main id="main-content" class="customer-container ready-checkout<?= $studioOnly?' studio-order-checkout':'' ?>">
     <a class="ready-back" href="<?= request_escape($productUrl) ?>"><?= customer_icon('arrow') ?><?= $cartMode ? 'Back to cart' : ($selection ? 'Back to product' : 'Back to shop') ?></a>
     <h1>Checkout</h1>
+    <?php if($available): ?><div class="flow-checkout-intro"><strong>Review your <?= $studioOnly?'custom design':'pair' ?> before placing the order.</strong>Confirm the size, quantity, contact details and fulfillment method. Your total below includes the selected delivery charge. <?= $studioOnly?'Your 3D price is calculated from your design options.':'Card payments and delivery cash on delivery have different payment steps.' ?></div><?php endif; ?>
     <?php if($studioOnly): ?><ol class="studio-checkout-steps" aria-label="Checkout progress"><li>01 · Your design</li><li aria-current="step">02 · Checkout</li><li>03 · Payment</li></ol><?php endif; ?>
     <?php if($studioOnly): ?><p class="ready-payment-note">Your 3D design price is calculated from your selected options. No separate quote is needed.</p><?php endif; ?>
     <?php if ($error): ?><p class="request-notice" role="alert"><?= request_escape($error) ?></p><?php endif; ?>
@@ -267,7 +268,7 @@ ob_start();
                 <button type="submit" class="request-primary" data-checkout-submit><?= $payment==='card'?'Pay now':($studioOnly?'Place 3D order':'Place order') ?></button>
             </section>
         </form>
-        <script src="<?= request_escape(app_url('src/js/card-payment.js')) ?>" defer></script>
+        <script src="<?= request_escape(app_url('src/js/card-payment.js?v=journey-2')) ?>" defer></script>
         <script src="<?= request_escape(app_url('src/js/ready-checkout.js')) ?>" defer></script>
     <?php endif; ?>
 </main>

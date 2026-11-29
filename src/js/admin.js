@@ -146,9 +146,8 @@ const confirmations = {
     shipped: "Mark this order as shipped?",
     ready_for_pickup: "Mark this order as ready for pickup?",
     complete: "Mark this order as completed?",
-    staff_permissions: "Apply this access level to the account entered? Removing admin access prevents that account from opening the admin panel. Keep at least one full administrator.",
     qc_pass: "Confirm that the recorded checks passed quality control?",
-    qc_fail: "Record this quality check as failed? Include findings so staff can complete the rework.",
+    qc_fail: "Record this quality check as failed? Include findings so Admin can complete the rework.",
 };
 let pending = null;
 let confirmed = false;

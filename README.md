@@ -82,3 +82,5 @@ VELTRA Court and VELTRA Street share a template-aware editor and the catalog in 
 ## Simplified project workflow
 
 3D designs use server-calculated fixed checkout totals, payment, production, QC and fulfillment; they do not use quotes. Reference uploads retain admin review, quote and customer acceptance. Customer-owned shoes additionally require receipt and inspection before production. Ready-to-wear prepaid and COD orders retain their separate payment and stock rules. Older unpaid studio submissions remain recoverable through checkout; accepted and paid historical records keep their snapshots. See the [current deployment and verification guide](docs/PRODUCTION_READINESS.md) for release checks.
+
+Current roles and workflows: [Customer and Admin](docs/TWO_ROLE_MODEL.md). Apply tracked migration 027 when upgrading; restricted legacy staff become Customers, with historical records preserved.

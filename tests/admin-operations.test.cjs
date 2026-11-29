@@ -27,7 +27,7 @@ test('operations transactions: partial payments, rejection, refund, QC/rework, C
   $entry('request',$id,'50');$review('request',$id);check($ops->totals('request',$id)['received']===5000,'Partial credit');check(!$requests->find($id,null)['payment_verified'],'Partial payment must not unlock production');
   $entry('request',$id,'70','payment','ref-retry');$review('request',$id,false);$entry('request',$id,'70','payment','ref-retry');$review('request',$id);
   check($requests->find($id,null)['payment_verified']==1,'Full balance unlocks payment flag');denied(fn()=>$entry('request',$id,'1'));
-  $act('request',$id,'work_save',['receipt_notes'=>'Both shoes received; light wear','internal_notes'=>'Blue panels only','due_date'=>date('Y-m-d'),'assignee'=>(string)$worker]);
+  $act('request',$id,'work_save',['receipt_notes'=>'Both shoes received; light wear','internal_notes'=>'Blue panels only','due_date'=>date('Y-m-d')]);
   $change('receive');$change('inspect');$change('produce');$change('quality_check');denied(fn()=>$change('shipped'));
   $act('request',$id,'qc_fail',['checks'=>['size'],'qc_notes'=>'Finish needs correction']);$act('request',$id,'rework',['checks'=>[],'qc_notes'=>'Reapply finish']);$change('quality_check');
   denied(fn()=>$act('request',$id,'qc_pass',['checks'=>['size'],'qc_notes'=>'Incomplete']));
@@ -43,7 +43,7 @@ test('operations transactions: partial payments, rejection, refund, QC/rework, C
   denied(fn()=>$act('ready',$rid2,'work_save',[], $owner));denied(fn()=>$act('ready',$rid,'payment_entry',['amount'=>'1'],$worker));
   $settings->shop($admin,['settings_version'=>'0','delivery_fee'=>'150','payment_instructions'=>'Verified shop transfer instructions','contact'=>'Contact shop','pickup'=>'Shop pickup']);check(ready_delivery_fee()===15000,'Settings fee');
   denied(fn()=>$settings->shop($worker,['settings_version'=>'1','delivery_fee'=>'1']));denied(fn()=>$settings->staff($admin,['staff_id'=>(string)$admin,'staff_role'=>'customer']));
-  $settings->staff($admin,['staff_id'=>(string)$worker,'staff_role'=>'review']);check(!$ops->can($worker,'payments')&&$ops->can($worker,'review'),'Role scopes');
+  denied(fn()=>$settings->staff($admin,['staff_id'=>(string)$worker,'staff_role'=>'review']));check(!$ops->can($worker,'payments')&&!$ops->can($worker,'review'),'Legacy staff never gain admin access');
   $base=json_decode(file_get_contents('assets/models/studio-catalog.json'),true);$tpl=$base['templates'][1];$form=['themes'=>array_keys(AdminSettings::THEMES),'template_id'=>'102','template_name'=>$tpl['name'],'available'=>'1','base_price'=>'2500','settings_version'=>'0'];
   foreach(['colors','finishes','patterns'] as $group)foreach($base[$group] as $o){$form[$group.'_'.$o['id']]='1';if($group!=='colors')$form[$group.'_'.$o['id'].'_price']=number_format(($o['surchargeCentavos']??0)/100,2,'.','');}
   foreach($tpl['components'] as $p)if(empty($p['retired']))$form['default_color_'.$p['id']]=(string)(($p['defaultColorOffset']??101)===100?2101:2000+($p['defaultColorOffset']??101));

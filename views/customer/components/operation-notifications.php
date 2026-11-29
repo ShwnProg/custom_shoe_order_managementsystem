@@ -10,7 +10,7 @@ if(($conn??null) instanceof PDO&&AdminOperations::enabled($conn)){
 }
 $notificationEscape=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
 ?>
-<div class="notification-panel__heading"><div><strong id="<?= $notificationEscape($notificationHeadingId) ?>">Notifications</strong><p>Your latest order updates</p></div><span class="notification-unread-count"><?= $notificationUnread ?> unread</span></div>
+<div class="notification-panel__heading"><div><strong id="<?= $notificationEscape($notificationHeadingId) ?>" <?= !empty($notificationEmbeddedPage)?'class="sr-only"':'' ?>>Notifications</strong><p>Your latest order updates</p></div><span class="notification-unread-count"><?= $notificationUnread ?> unread</span></div>
 <div class="notification-panel__list">
 <?php foreach($notificationRows as $notification):
     $notificationLink=app_url('views/customer/orders.php?'.($notification['order_kind']==='ready'?'ready=':'request=').(int)$notification['order_id']);

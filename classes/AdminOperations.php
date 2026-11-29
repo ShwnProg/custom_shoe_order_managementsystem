@@ -4,7 +4,6 @@
 final class AdminOperations
 {
     public const QC = ['design'=>'Design matches approval','size'=>'Size and pair match','finish'=>'Finish and construction checked','clean'=>'Clean and ready for handover'];
-    public const ROLES = ['full'=>'Administrator','review'=>'Design review','payments'=>'Payments','production'=>'Production and fulfillment','inventory'=>'Inventory'];
     public function __construct(public PDO $db) {}
     public static function enabled(PDO $db): bool
     {
@@ -14,8 +13,7 @@ final class AdminOperations
     public function query(string $sql,array $args=[]): PDOStatement { $s=$this->db->prepare($sql);$s->execute($args);return $s; }
     public function can(int $actor,string $cap): bool
     {
-        $role=$this->query("SELECT p.role_key FROM users u LEFT JOIN admin_staff_permissions p ON p.user_id=u.user_id WHERE u.user_id=? AND u.role='admin'",[$actor])->fetch(PDO::FETCH_ASSOC);
-        return $role!==false && (($role['role_key']??'full')==='full'||($role['role_key']??'')===$cap);
+        return in_array($cap,['full','review','payments','production','inventory'],true)&&AdminAccess::allowed($this->db,$actor);
     }
     public function require(int $actor,string $cap): void { if(!$this->can($actor,$cap))throw new DomainException('You do not have permission for this action.'); }
     public static function money(mixed $input): int
@@ -79,7 +77,7 @@ final class AdminOperations
             $order=$this->order($kind,$id,$admin?null:$actor,true);$work=$this->work($kind,$order,true);
             $rules=OrderManagement::rules($kind,$order,$work,$this->totals($kind,$id)['received']);
             if(in_array($action,['payment_entry','payment_verify','cancel','reject'],true))StripePayments::guardManual($this->db,$kind,$id);
-            if($admin&&!$this->query("SELECT 1 FROM users WHERE user_id=? AND role='admin'",[$actor])->fetchColumn())throw new DomainException('Administrator access required.');
+            if($admin&&!AdminAccess::allowed($this->db,$actor))throw new DomainException('Administrator access required.');
             if($action==='payment_entry'&&preg_match('/^[a-f0-9]{32}$/D',(string)($in['submission_key']??''))&&$this->query('SELECT 1 FROM admin_payments WHERE submission_key=?',[$in['submission_key']])->fetchColumn()){$this->db->commit();return;}
             if((string)$work['version']!==($in['work_version']??null))throw new DomainException('This order changed. Reload before continuing.');
             $before=$work;
@@ -103,9 +101,8 @@ final class AdminOperations
                 if(!$rules['workEditable'])throw new DomainException('Workshop details can only be edited for active, placed orders.');
                 if(!$rules['own']&&trim((string)($in['receipt_notes']??''))!=='')throw new DomainException('Shoe receipt and inspection notes apply only to customer-owned shoes.');
                 $due=self::text($in,'due_date',10);if($due!==''&&!self::validDate($due))throw new DomainException('Enter a valid target date.');
-                $assigned=filter_var($in['assignee']??'',FILTER_VALIDATE_INT)?:null;
-                if($assigned&&!$this->can($assigned,'production'))throw new DomainException('Choose a staff member with production and fulfillment access.');
-                $this->query('UPDATE admin_order_work SET assignee=?,due_date=?,internal_notes=?,receipt_notes=? WHERE order_kind=? AND order_id=?',[$assigned,$due?:null,self::text($in,'internal_notes',3000),$rules['own']?self::text($in,'receipt_notes',3000):($work['receipt_notes']??''),$kind,$id]);
+                if(array_key_exists('assignee',$in))throw new DomainException('Assignments have been removed. Admin manages each order directly.');
+                $this->query('UPDATE admin_order_work SET due_date=?,internal_notes=?,receipt_notes=? WHERE order_kind=? AND order_id=?',[$due?:null,self::text($in,'internal_notes',3000),$rules['own']?self::text($in,'receipt_notes',3000):($work['receipt_notes']??''),$kind,$id]);
             }elseif($admin&&in_array($action,['qc_pass','qc_fail','rework'],true)){
                 $this->require($actor,'production');if($kind!=='request'||$order['status']!=='quality_check')throw new DomainException('This order is not in quality control.');
                 $notes=self::text($in,'qc_notes',1500,true);$checks=$in['checks']??[];
@@ -143,13 +140,14 @@ final class AdminOperations
         $before=$this->query('SELECT stock_quantity FROM product_variants WHERE id=? FOR UPDATE',[$variant])->fetchColumn();
         if($before===false||(int)$before+$delta<0)throw new DomainException('Insufficient stock. Resolve availability before fulfillment.');
         $this->query('UPDATE product_variants SET stock_quantity=stock_quantity+? WHERE id=?',[$delta,$variant]);
+        Inventory::record($this->db,$variant,(int)$before,(int)$before+$delta,$actor,'order',$reason,$context);
         $this->audit($actor,'inventory',$variant,$reason,['quantity'=>(int)$before],['quantity'=>(int)$before+$delta]+$context);
     }
     private function entry(string $kind,array $order,int $actor,bool $admin,array $in,?array $proof): void
     {
         if (!$admin) throw new DomainException('Pay by card from your order details. Cash on Delivery is available for delivery orders.');
         if(!in_array($in['entry_kind']??'payment',['payment','refund'],true))throw new DomainException('Choose an available entry type.');
-        $refund=($in['entry_kind']??'payment')==='refund';if($admin)$this->require($actor,'payments');elseif($refund)throw new DomainException('Only staff can record a refund request.');
+        $refund=($in['entry_kind']??'payment')==='refund';if($admin)$this->require($actor,'payments');elseif($refund)throw new DomainException('Only Admin can record a refund request.');
         if($refund&&!in_array($order['status'],['cancelled','rejected','completed'],true)&&$this->work($kind,$order)['fulfillment']!=='completed')throw new DomainException('Refunds require a cancelled or completed order and a recorded reason.');
         if(!$order['due_centavos']||in_array($order['status'],['under_review','changes_requested','quoted','declined'],true))throw new DomainException($kind==='request'&&$order['shoe_source']==='studio'?'The customer must complete 3D checkout before payment can be recorded.':'The customer must accept the quote before payment can be recorded.');
         if(!$refund&&in_array($order['status'],['cancelled','rejected'],true))throw new DomainException('This order is closed. New payments cannot be recorded.');
@@ -158,14 +156,9 @@ final class AdminOperations
         if(!$refund&&$amount>(int)$order['due_centavos']-$t['received'])throw new DomainException('This payment exceeds the outstanding balance.');
         $method=self::text($in,'method',40,true);if(!in_array($method,['cash','cod','gcash','card','bank'],true))throw new DomainException('Choose an available payment method.');
         if(!$refund&&$method==='cod'&&($kind!=='ready'||$order['payment_method']!=='cod'))throw new DomainException('COD collection applies only to ready-to-wear cash-on-delivery orders.');
-        if (!$admin && $method !== 'gcash') throw new DomainException('Customer payment submissions use GCash. Contact the shop about other methods.');
-        if (!$admin && !ReadyPairOrders::gcashAvailable($this->db)) throw new DomainException('GCash instructions are unavailable. Contact VELTRA before transferring money.');
-        if (!$admin && $this->query("SELECT 1 FROM admin_payments WHERE order_kind=? AND order_id=? AND entry_kind='payment' AND status='pending'",[$kind,$order['id']])->fetchColumn()) throw new DomainException('Your payment is already awaiting verification.');
         $ref=self::text($in,'reference',120,!$refund&&!in_array($method,['cash','cod'],true));
         $date=$refund?null:self::text($in,'payment_date',10,true);if(!$refund&&(!self::validDate($date)||$date>date('Y-m-d')))throw new DomainException('Choose a valid payment date, not a future date.');
         $key=$in['submission_key']??'';if(!is_string($key)||!preg_match('/^[a-f0-9]{32}$/D',$key))throw new DomainException('Reopen the payment form.');
-        if(!$admin&&!$proof)throw new DomainException('Attach an image of your payment proof.');
-        if(!$admin && $this->work($kind,$order)['legacy_verified']) throw new DomainException('This payment was already verified. Contact VELTRA for its receipt details.');
         $hash=$ref!==''?hash('sha256',($refund?'refund':'payment').':'.$method.':'.mb_strtolower(preg_replace('/\s+/u','',$ref))):null;
         try{$this->query('INSERT INTO admin_payments(order_kind,order_id,entry_kind,amount_centavos,method,reference,reference_key,payment_date,submitted_by,reason,proof_mime,proof,submission_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',[$kind,$order['id'],$refund?'refund':'payment',$amount,$method,$ref,$hash,$date,$actor,self::text($in,'reason',1500,$refund),$proof['mime']??null,$proof['content']??null,$key]);}
         catch(PDOException $e){if($e->getCode()==='23000')throw new DomainException('That payment reference was already submitted.');throw $e;}

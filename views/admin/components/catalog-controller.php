@@ -9,7 +9,9 @@ $editing = $isNew || $productId > 0;
 $productFormError = null;
 $variantService = new ProductVariants($conn);
 $variantFormError = null;
-$variantAction = is_string($_POST['action'] ?? null) && in_array($_POST['action'], ['save_variant','delete_variant'], true);
+$oversizedPost=$_SERVER['REQUEST_METHOD']==='POST'&&!$_POST&&(int)($_SERVER['CONTENT_LENGTH']??0)>0;
+if($oversizedPost){http_response_code(413);$productFormError='The upload is too large. Keep combined photos under 6 MB, then select your photos again.';}
+$variantAction = is_string($_POST['action'] ?? null) && in_array($_POST['action'], ['save_variant','save_variant_group','delete_variant'], true);
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_product') {
     try {
         if (!csrf_is_valid(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) throw new DomainException('This form expired. Reload the page and try again.');
@@ -39,22 +41,25 @@ if ($productId > 0 && !$product) {
         if ($_POST['action'] === 'delete_variant') {
             $variantService->delete($productId,$variantId,(int)$currentUser['user_id'],$_POST);
             request_flash('Variant removed. Existing order history is preserved.');
+        } elseif($_POST['action']==='save_variant_group'){
+            (new CatalogSubmission($conn))->save((int)$currentUser['user_id'],'variants',$productId,$_POST,null,$_FILES['group_photos']??[]);
+            request_flash('Color and size variants added with initial stock.');
         } else {
             $variantService->save($productId,$variantId,(int)$currentUser['user_id'],$_POST,$_FILES['variant_photo']??null);
             request_flash('Variant saved. Its color photo is shared across sizes of the same color.');
         }
-        header('Location: '.$catalogUrl.'&product='.$productId.'#product-variants',true,303); exit;
+        header('Location: '.$catalogUrl.'&product='.$productId.'&panel=variants#product-variants',true,303); exit;
     } catch (DomainException $failure) { $variantFormError = $failure->getMessage(); }
     catch (Throwable $failure) { error_log('Variant update failed: '.$failure->getMessage()); $variantFormError='This variant could not be saved. Reload and try again.'; }
-} elseif ($editing && $_SERVER['REQUEST_METHOD'] === 'POST') {
+} elseif ($editing && $_SERVER['REQUEST_METHOD'] === 'POST' && !$oversizedPost) {
     $csrf = $_POST['csrf_token'] ?? null;
     if (!csrf_is_valid(is_string($csrf) ? $csrf : null)) {
         http_response_code(403);
         $productFormError = 'This form expired. Reload the page and try again.';
     } else {
         try {
-            $savedId = $catalog->save($productId, $_POST, $_FILES['cover'] ?? null,(int)$currentUser['user_id']);
-            request_flash($isNew ? 'Product created. Add your first color and size variant below.' : 'Product saved.');
+            $savedId = $isNew?(new CatalogSubmission($conn))->save((int)$currentUser['user_id'],'product',0,$_POST,$_FILES['cover']??null,$_FILES['group_photos']??[]):$catalog->save($productId, $_POST, $_FILES['cover'] ?? null,(int)$currentUser['user_id']);
+            request_flash($isNew ? (!empty($_POST['initial_enabled'])?'Product created with color variants and initial stock.':'Product created. Add color and size variants when you are ready.') : 'Product saved.');
             header('Location: ' . $catalogUrl . '&product=' . $savedId, true, 303);
             exit;
         } catch (DomainException $failure) {

@@ -21,6 +21,7 @@ final class AuthSecurity
   if(!$fresh)throw new DomainException('Sign in again.');session_regenerate_id(true);unset($_SESSION['loggedin'],$_SESSION['user_id'],$_SESSION['mfa_verified']);
   if(isset($user['session_version'])&&(int)$user['session_version']!==(int)$fresh['session_version'])throw new DomainException('Account security changed. Please sign in again.');
   if($fresh['role']==='admin'){
+   if(!AdminAccess::allowed($db,(int)$user['user_id']))throw new DomainException('This account no longer has administrator access. Contact the system owner.');
    $enrolled=(new AdminMfa($db))->enrolled((int)$user['user_id']);
    if($enrolled||self::required()){
     $_SESSION['pending_admin_auth']=['user_id'=>(int)$user['user_id'],'version'=>(int)$fresh['session_version'],'expires'=>time()+600,'destination'=>$destination,'enroll'=>!$enrolled];

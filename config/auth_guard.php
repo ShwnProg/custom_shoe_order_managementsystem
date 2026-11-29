@@ -18,7 +18,7 @@ function authenticated_user(PDO $conn,bool $touchActivity=true): ?array
     $now=time();$idle=$user&&$user['role']==='admin'?1800:7200;
     $expired=isset($_SESSION['auth_last_seen'])&&$now-(int)$_SESSION['auth_last_seen']>$idle;
     $expired=$expired||(isset($_SESSION['auth_started'])&&$now-(int)$_SESSION['auth_started']>28800);
-    if (!$user || $expired || (int) $user['session_version'] !== (int) $_SESSION['session_version']) {
+    if (!$user || $expired || (int) $user['session_version'] !== (int) $_SESSION['session_version'] || ($user['role']==='admin'&&!AdminAccess::allowed($conn,(int)$user['user_id']))) {
         session_unset();
         session_destroy();
         return null;

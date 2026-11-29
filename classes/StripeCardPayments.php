@@ -3,6 +3,7 @@
 /** Card details remain inside Stripe Elements; the application handles only Intent IDs. */
 final class StripeCardPayments
 {
+    public const INSTRUCTIONS = 'Pay securely by card through Stripe in My Orders. Payment is confirmed automatically.';
     private AdminOperations $ops;
     private StripePayments $stripe;
     public function __construct(private PDO $db, ?Closure $transport=null)
@@ -106,7 +107,7 @@ final class StripeCardPayments
                 $credit=($kind==='ready'?$order['status']==='awaiting_payment':$order['status']==='accepted') && $balance===(int)$attempt['amount_centavos'];
                 $this->ops->query("INSERT INTO admin_payments(order_kind,order_id,entry_kind,amount_centavos,method,reference,reference_key,status,payment_date,submitted_by,verified_at,reason,submission_key) VALUES(?,?,'payment',?,'card',?,?,?,CURRENT_DATE(),?,IF(?=1,NOW(),NULL),?,?)",[
                     $kind,$orderId,$attempt['amount_centavos'],$intent['id'],hash('sha256','stripe-card:'.$intent['id']),$credit?'verified':'pending',$owner,(int)$credit,
-                    $credit?'Card payment confirmed automatically by Stripe.':'Card payment requires staff reconciliation.',$id]);
+                    $credit?'Card payment confirmed automatically by Stripe.':'Card payment requires admin reconciliation.',$id]);
                 if ($credit) {
                     if ($kind==='ready') $this->ops->query("UPDATE ready_pair_orders SET status='paid' WHERE id=?",[$orderId]);
                     else $this->ops->query('UPDATE custom_design_requests SET payment_verified=1,version=version+1 WHERE id=?',[$orderId]);

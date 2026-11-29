@@ -1,4 +1,5 @@
 /* Reference request presentation. All rules are scoped to this customer flow. */
+.reference-request-page .reference-upload-file-meta{font-size:11px;color:#656556;overflow-wrap:anywhere;padding:8px 0;margin:0}
 .reference-request-page .has-shoe-picker [data-native-shoe-field]{display:none}
 .reference-request-page .reference-picker{grid-column:1/-1;min-width:0}
 .reference-request-page .reference-picker-group{border:0;padding:0;margin:0 0 26px;min-width:0}

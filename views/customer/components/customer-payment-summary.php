@@ -3,14 +3,14 @@ $summaryLegacy=!empty($opWork['legacy_verified'])&&$opTotals['received']===0;
 $summaryStudio=$opKind==='request'&&($opOrder['shoe_source']??'')==='studio';
 $summaryPaid=$summaryLegacy||($opDue!==false&&(int)$opDue>0&&$opTotals['received']>=(int)$opDue);
 $summaryCOD=$opKind==='ready'&&$opOrder['payment_method']==='cod';
-$summaryBalance=$opDue!==false?max(0,(int)$opDue-$opTotals['received']):null;
+$summaryBalance=$opOrder['status']==='cancelled'?0:($opDue!==false?max(0,(int)$opDue-$opTotals['received']):null);
 [$summaryState,$summaryTone]=match(true){
  $opTotals['refunded']>0&&$opTotals['refunded']>=$opTotals['received']=>['Refunded','neutral'],
  $opTotals['refunded']>0=>['Partially refunded','neutral'],
  $opTotals['refund_pending']>0=>['Refund pending','pending'],
  $summaryPaid=>['Paid','paid'],
  $opPending>0=>['Under review','pending'],
- $opOrder['status']==='cancelled'=>['No payment collected','neutral'],
+ $opOrder['status']==='cancelled'=>[$opTotals['received']>0?'Payment recorded':'No payment collected','neutral'],
  $summaryCOD=>['Pay on delivery','neutral'],
  $opStripeActive!==null=>['Payment in progress','pending'],
  $summaryBalance===0=>['No payment due','neutral'],
@@ -18,6 +18,7 @@ $summaryBalance=$opDue!==false?max(0,(int)$opDue-$opTotals['received']):null;
 };
 $summaryLatest=null;foreach($opPayments as $summaryPayment)if($summaryPayment['entry_kind']==='payment'&&$summaryPayment['status']==='verified'){$summaryLatest=$summaryPayment;break;}
 $summaryMethod=$summaryLatest['method']??($opKind==='ready'?$opOrder['payment_method']:'card');
+if(!$summaryPaid&&!$summaryCOD&&$opStripeCanPay)$summaryMethod='card';
 $summaryMethodLabel=['card'=>'Credit or debit card','cod'=>'Cash on Delivery','cash'=>'Cash','gcash'=>'GCash','bank'=>'Bank transfer'][$summaryMethod]??'Payment';
 $summaryMessage=match(true){
  $summaryLegacy=>'Payment verified. Contact the shop for the original receipt.',
@@ -35,7 +36,7 @@ $summaryMessage=match(true){
  <div><dt>Subtotal</dt><dd><?= request_money((int)$opOrder['subtotal_centavos']) ?></dd></div>
  <div><dt><?= $opOrder['fulfillment']==='pickup'?'Store pickup':'Delivery' ?></dt><dd><?= (int)$opOrder['delivery_centavos']===0?'Free':request_money((int)$opOrder['delivery_centavos']) ?></dd></div>
  <?php endif; ?>
- <div class="order-cost-total"><dt><?= $opKind==='ready'||$summaryStudio?'Order total':'Accepted quote' ?></dt><dd><?= $opDue!==false?request_money((int)$opDue):($summaryStudio?'Confirm at checkout':'Awaiting quote') ?></dd></div>
+ <div class="order-cost-total"><dt><?= $opOrder['status']==='cancelled'?'Original order total':($opKind==='ready'||$summaryStudio?'Order total':'Accepted quote') ?></dt><dd><?= $opDue!==false?request_money((int)$opDue):($summaryStudio?'Confirm at checkout':'Awaiting quote') ?></dd></div>
  <?php if(!$summaryLegacy): ?>
  <div><dt>Amount paid</dt><dd><?= request_money($opTotals['received']) ?></dd></div>
  <?php if($opTotals['refunded']): ?><div><dt>Refunded</dt><dd><?= request_money($opTotals['refunded']) ?></dd></div><?php endif; ?>
@@ -45,7 +46,7 @@ $summaryMessage=match(true){
 </dl>
 <div class="order-payment-method"><?= customer_icon($summaryCOD?'fulfillment':'payments') ?><div><strong><?= request_escape($summaryMethodLabel) ?></strong>
  <p><?= request_escape($summaryMessage) ?></p></div></div>
-<?php if($opStripeReady&&($opStripeCanPay||$opStripeActive)):require __DIR__.'/order-card-payment.php';endif; ?>
+<?php if($opStripeReady&&($opStripeCanPay||$opStripeActive)):require __DIR__.'/order-card-payment.php';elseif(!$summaryPaid&&!$summaryCOD&&$opStripeCanPay): ?><p class="request-notice" role="status">Card payments are temporarily unavailable. Please try again later or contact VELTRA for help.</p><?php endif; ?>
 <?php if($opStripeActive): ?><p class="order-muted order-payment-help">You can check payment status or close an unfinished payment before trying another method.</p><?php endif; ?>
 <?php if($opPayments): ?>
 <details class="order-receipt"><summary>Payment history <span><?= count($opPayments) ?></span><?= customer_icon('chevron') ?></summary>

@@ -4,11 +4,10 @@ if(AdminOperations::enabled($conn)){
  if($status==='under_review'&&!$permissionOps->can($permissionActor,'review'))return;
  if(in_array($status,['in_production','quality_check','shipped','ready_for_pickup'],true)&&!$permissionOps->can($permissionActor,'production'))return;
 }
-$quoteDefaults=AdminOperations::enabled($conn)?(new AdminSettings(new AdminOperations($conn)))->get('shop',[]):[];
 $requestWork=AdminOperations::enabled($conn)?(new AdminOperations($conn))->work('request',$order):['qc_state'=>'pass'];
 $requestRules=OrderManagement::rules('request',$order,$requestWork);
 if ($status === 'under_review'): ?>
-<section class="request-panel">
+<section class="request-panel" id="order-review">
     <h2><?= $studio?'3D checkout':'Review the request' ?></h2>
     <?php if($studio): ?><p>3D designs use calculated catalog prices. The customer must confirm fulfillment and place this order through checkout. No manual quote is needed.</p><?php endif; ?>
     <?php if(!$studio): ?>
@@ -23,7 +22,7 @@ if ($status === 'under_review'): ?>
                 <div class="request-field"><label for="customization-cost"><?= $studio ? 'Total shoe and customization cost for all pairs (PHP)' : 'Customization cost (PHP)' ?></label><input id="customization-cost" name="customization_cost" type="number" min="0" max="9999999.99" step=".01" value="<?= $studio ? request_escape(number_format(($shoe['pricing']['lineCentavos']??0)/100,2,'.','')) : '' ?>" required></div>
                 <div class="request-field"><label for="delivery-cost">Delivery charges (PHP)</label><input id="delivery-cost" name="delivery_cost" type="number" min="0" max="9999999.99" step=".01" value="0" <?= ($shoe['request_details']['fulfillment']??null)==='pickup'?'readonly aria-describedby="quote-pickup-note"':'' ?> required><?php if(($shoe['request_details']['fulfillment']??null)==='pickup'): ?><small id="quote-pickup-note">The customer selected pickup. No delivery fee applies.</small><?php endif; ?></div>
             </div>
-            <div class="request-field"><label for="payment-instructions">Payment instructions</label><textarea id="payment-instructions" name="payment_instructions" rows="3" maxlength="1500" placeholder="Include the payment method and how to share a payment reference." required><?= request_escape($quoteDefaults['payment_instructions']??'') ?></textarea></div>
+            <p class="request-notice">After accepting the quote, the customer pays securely by card through Stripe in My Orders. Payment is confirmed automatically.</p>
             <?php if ($own): ?><div class="request-field"><label for="shoe-instructions">Shipping or drop-off instructions</label><textarea id="shoe-instructions" name="shoe_instructions" rows="3" maxlength="1500" required></textarea></div><?php endif; ?>
             <div class="request-field"><label for="quote-message">Message to customer <small>(required if the quote changes the design estimate)</small></label><textarea id="quote-message" name="message" rows="3" maxlength="1500"></textarea></div>
             <button class="request-primary" name="action" value="quote" data-admin-confirm disabled>Send Quote</button>
@@ -40,7 +39,7 @@ if ($status === 'under_review'): ?>
     </details>
 </section>
 <?php elseif ($status === 'accepted'): ?>
-<section class="request-panel">
+<section class="request-panel" id="order-review">
     <h2><?= $studio?'3D order · Production':'Prepare for production' ?></h2>
     <?php if($studio): ?><p>The order price is confirmed. Production can start once payment is verified.</p><?php endif; ?>
     <ul>
@@ -60,7 +59,7 @@ if ($status === 'under_review'): ?>
     </div>
 </section>
 <?php elseif (in_array($status, ['in_production', 'quality_check', 'shipped', 'ready_for_pickup'], true)): ?>
-<section class="request-panel">
+<section class="request-panel" id="order-review">
     <h2>Update production</h2>
     <?php if ($status === 'in_production'): $buttonForm('quality_check', 'Move to Quality Check', true); ?>
     <?php elseif ($status === 'quality_check'): ?>

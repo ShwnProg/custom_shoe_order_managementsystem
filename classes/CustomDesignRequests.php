@@ -64,7 +64,7 @@ final class CustomDesignRequests
 
     public function isAdmin(int $user): bool
     {
-        return (bool) $this->rows("SELECT 1 FROM users WHERE user_id = ? AND role = 'admin'", [$user]);
+        return AdminAccess::allowed($this->db,$user);
     }
 
     public function catalog(): array
@@ -353,7 +353,7 @@ final class CustomDesignRequests
                     throw new DomainException('Enter a quote amount greater than zero.');
                 }
                 $this->write('REPLACE INTO custom_request_quotes VALUES (?, ?, ?, ?, ?, ?, ?)', [
-                    $id, $custom, $shoe, $delivery, $this->message($input, 'payment_instructions', true),
+                    $id, $custom, $shoe, $delivery, StripeCardPayments::INSTRUCTIONS,
                     $own ? $this->message($input, 'shoe_instructions', true) : '', $message,
                 ]);
                 $status = 'quoted';
@@ -367,6 +367,7 @@ final class CustomDesignRequests
                     }
                     if(AdminOperations::enabled($this->db)){
                         $quantity=(int)$this->db->query('SELECT stock_quantity FROM product_variants WHERE id='.(int)$request['variant_id'])->fetchColumn();
+                        Inventory::record($this->db,(int)$request['variant_id'],$quantity+1,$quantity,$actor,'order','Customization quote accepted',['request_id'=>$id]);
                         (new AdminOperations($this->db))->audit($actor,'inventory',(int)$request['variant_id'],'Customization quote accepted',['quantity'=>$quantity+1],['quantity'=>$quantity,'request_id'=>$id]);
                     }
                 }

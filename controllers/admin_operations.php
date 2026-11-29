@@ -8,13 +8,14 @@ $context=admin_request_context($_POST);$url=$admin?admin_request_url($context,$i
 if($admin&&$action==='catalog_settings')$url=admin_request_url(['view'=>'templates']).'&template_id='.(int)($_POST['template_id']??0);
 try{
  if(!csrf_is_valid(is_string($_POST['csrf_token']??null)?$_POST['csrf_token']:null)){http_response_code(403);exit('This form expired. Reload to continue.');}
+ if($action==='staff_permissions'){http_response_code($admin?410:403);exit('Staff permissions have been retired.');}
  if(!AdminOperations::enabled($conn))throw new DomainException('Apply migration 020 before using operations.');
  $ops=new AdminOperations($conn);$settings=new AdminSettings($ops);
  if($action==='mark_read'){$ops->query('UPDATE admin_notifications SET read_at=NOW() WHERE id=? AND user_id=?',[(int)($_POST['notification_id']??0),$actor]);$url=$admin?admin_request_url(['view'=>'notifications']):request_order_url();}
- elseif(in_array($action,['shop_settings','catalog_settings','staff_permissions'],true)){
+ elseif(in_array($action,['shop_settings','catalog_settings'],true)){
   if(!$admin)throw new DomainException('Administrator access required.');
-  match($action){'shop_settings'=>$settings->shop($actor,$_POST),'catalog_settings'=>$settings->templates($actor,$_POST),'staff_permissions'=>$settings->staff($actor,$_POST)};
-  $url=admin_request_url(['view'=>match($action){'shop_settings'=>'settings','catalog_settings'=>'templates',default=>'staff'}]);
+  match($action){'shop_settings'=>$settings->shop($actor,$_POST),'catalog_settings'=>$settings->templates($actor,$_POST)};
+  $url=admin_request_url(['view'=>match($action){'shop_settings'=>'settings','catalog_settings'=>'templates',default=>'settings'}]);
   if($action==='catalog_settings')$url.='&template_id='.(int)($_POST['template_id']??0);
  }else{$ops->act((string)$kind,$id,$actor,$admin,(string)$action,$_POST,$ops->proof($_FILES['proof']??null));}
  request_flash('Changes saved.');

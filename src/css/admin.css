@@ -447,3 +447,16 @@ body.admin-page {
     .admin-product-row .admin-row-link { grid-column: 3; grid-row: 2; }
 }
 
+/* The shared top bar owns the page title and primary page actions. */
+.admin-page-action { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; padding:9px 14px; border-radius:7px; font-size:.8125rem; text-decoration:none; white-space:nowrap; }
+.admin-page-action .system-icon { width:15px; font-size:14px; }
+.admin-topbar-heading { flex:1; }
+.admin-page-identity { min-width:0; }
+.admin-context-note { margin:0 0 18px; color:var(--admin-muted); font-size:.8125rem; }
+.admin-content > .flow-workload:first-child,.admin-content > .inventory-summary:first-child { margin-top:0; }
+.admin-manage-heading__title .admin-eyebrow { margin:0; }
+@media(max-width:650px) {
+ .admin-page-action { width:42px; min-width:42px; padding:9px; }
+ .admin-page-action-label { display:none; }
+ .admin-topbar-actions { gap:6px; }
+}

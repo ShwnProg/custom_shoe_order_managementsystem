@@ -12,7 +12,7 @@ test('variants: add, edit, photo replacement, validation, authorization, deletio
     const query = code => php(`require 'autoload.php';$conn->exec('USE '.getenv('VARIANT_TEST_DB'));${code}`);
     let server;
     try {
-        php(`require 'autoload.php';$definition=$conn->query('SHOW CREATE TABLE users')->fetch(PDO::FETCH_NUM)[1];$conn->exec('CREATE DATABASE '.getenv('VARIANT_TEST_DB').' CHARACTER SET utf8mb4');$conn->exec('USE '.getenv('VARIANT_TEST_DB'));$conn->exec($definition);if($conn->query("SHOW COLUMNS FROM users LIKE 'role'")->fetch())$conn->exec('ALTER TABLE users DROP COLUMN role');$conn->exec(file_get_contents('database/schema.sql'));foreach(['012_custom_design_requests','013_user_roles','014_manage_catalog','015_ready_pair_orders','016_ready_pair_payment_methods','017_cart_checkout','018_studio_saved_designs','025_admin_security','020_admin_operations','023_product_deletion','024_variant_management'] as $m)$conn->exec(file_get_contents('database/migrations/'.$m.'.sql'));$q=$conn->prepare("INSERT INTO users(firstname,lastname,email,password,contact,birthdate,role) VALUES(?,'Test',?,?,'09123456789','2000-01-01',?)");foreach(['admin','customer'] as $role)$q->execute([$role,$role.'@example.test',password_hash(getenv('VARIANT_TEST_PASSWORD'),PASSWORD_DEFAULT),$role]);`);
+        php(`require 'autoload.php';$definition=$conn->query('SHOW CREATE TABLE users')->fetch(PDO::FETCH_NUM)[1];$conn->exec('CREATE DATABASE '.getenv('VARIANT_TEST_DB').' CHARACTER SET utf8mb4');$conn->exec('USE '.getenv('VARIANT_TEST_DB'));$conn->exec($definition);if($conn->query("SHOW COLUMNS FROM users LIKE 'role'")->fetch())$conn->exec('ALTER TABLE users DROP COLUMN role');$conn->exec(file_get_contents('database/schema.sql'));foreach(['012_custom_design_requests','013_user_roles','014_manage_catalog','015_ready_pair_orders','016_ready_pair_payment_methods','017_cart_checkout','018_studio_saved_designs','025_admin_security','020_admin_operations','023_product_deletion','024_variant_management','028_inventory_workspace'] as $m)$conn->exec(file_get_contents('database/migrations/'.$m.'.sql'));$q=$conn->prepare("INSERT INTO users(firstname,lastname,email,password,contact,birthdate,role) VALUES(?,'Test',?,?,'09123456789','2000-01-01',?)");foreach(['admin','customer'] as $role)$q->execute([$role,$role.'@example.test',password_hash(getenv('VARIANT_TEST_PASSWORD'),PASSWORD_DEFAULT),$role]);`);
         server = await startPhpServer(process.cwd(), {env:{DB_NAME:db}});
         function client() {
             const cookies = new Map();
@@ -54,6 +54,8 @@ test('variants: add, edit, photo replacement, validation, authorization, deletio
         assert((await response.text()).includes('controllers/color_photo.php?id='+variant.color_id));
         response=await save({},null); assert.equal(response.status,200);assert((await response.text()).includes('already exists'));
         const edit={variant_id:variant.id,color_id:variant.color_id,size_id:36,variant_version:variant.version,original_stock:variant.stock_quantity,variant_stock:7,variant_price:'2050.00',stock_reason:'New delivery'};
+        response=await save(edit,null);assert.equal(response.status,200);assert((await response.text()).includes('Use Inventory'));
+        query(`(new Inventory($conn))->move((int)$conn->query("SELECT user_id FROM users WHERE role='admin' LIMIT 1")->fetchColumn(),['variant_id'=>'${variant.id}','quantity'=>'2','expected_stock'=>'5','direction'=>'in','reason'=>'New delivery','submission_key'=>str_repeat('b',32)]);`);variant=row();edit.variant_version=variant.version;edit.original_stock=7;
         response=await save(edit,null);assert.equal(response.status,303);variant=row();assert.equal(Number(variant.stock_quantity),7);assert.equal(Number(variant.price),2050);
         response=await save(edit,null);assert.equal(response.status,200);assert((await response.text()).includes('changed while you were editing'));
         response=await save({...edit,variant_version:variant.version,original_stock:7},Buffer.from('invalid image'));assert.equal(response.status,200);assert((await response.text()).includes('JPG, PNG or WebP'));
@@ -72,7 +74,7 @@ test('variants: add, edit, photo replacement, validation, authorization, deletio
         assert.equal(query(`echo count(array_filter((new Catalog($conn))->availablePairs(true),fn($v)=>(int)$v['id']===${variant.id}));`),'0');
         assert.equal(query(`$owner=(int)$conn->query("SELECT user_id FROM users WHERE role='customer' LIMIT 1")->fetchColumn();echo (new ReadyPairOrders($conn))->cancel($owner,${orderId},'Test cancellation')?'cancelled':'failed';`),'cancelled');
         // Re-adding the same combination restores its reference instead of violating the unique key.
-        response=await save({color_id:variant.color_id,size_id:36},null);assert.equal(response.status,303);assert.equal(row().id,variant.id);assert.equal(row().deleted_at,null);
+        response=await save({color_id:variant.color_id,size_id:36,variant_stock:row().stock_quantity},null);assert.equal(response.status,303);assert.equal(row().id,variant.id);assert.equal(row().deleted_at,null);
         console.log('Verified actual admin forms, multipart image upload, customer previews, validation and deletion.');
     } finally {
         await server?.close();

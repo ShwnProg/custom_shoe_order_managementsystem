@@ -5,7 +5,7 @@ $pending=$_SESSION['pending_admin_auth']??null;$signed=authenticated_user($conn)
 if($pending&&($pending['expires']??0)>time()){
  $q=$conn->prepare("SELECT * FROM users WHERE user_id=? AND role='admin' AND session_version=?");$q->execute([$pending['user_id'],$pending['version']]);$user=$q->fetch();
 }elseif($signed&&$signed['role']==='admin')$user=$signed;
-if(!$user){unset($_SESSION['pending_admin_auth']);header('Location: '.app_url('views/auth/login.php'));exit;}
+if(!$user||!AdminAccess::allowed($conn,(int)$user['user_id'])){unset($_SESSION['pending_admin_auth']);header('Location: '.app_url('views/auth/login.php'));exit;}
 $mfa=new AdminMfa($conn);$enroll=!$mfa->enrolled((int)$user['user_id']);
 if(!$pending&&!$enroll){header('Location: '.admin_request_url(['view'=>'security']));exit;}
 if($enroll){$setup=$_SESSION['mfa_setup']??null;if(!$setup||$setup['user_id']!==(int)$user['user_id']||$setup['expires']<time())$_SESSION['mfa_setup']=['user_id'=>(int)$user['user_id'],'secret'=>AdminMfa::secret(),'expires'=>time()+600];}

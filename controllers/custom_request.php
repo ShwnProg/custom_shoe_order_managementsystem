@@ -24,7 +24,7 @@ function finish_request(string $url, ?string $error = null, int $status = 422): 
 
 function remember_quote_form(int $id,string $error): void
 {
-    $values=[];foreach(['customization_cost','delivery_cost','payment_instructions','shoe_instructions','message'] as $field)if(is_string($_POST[$field]??null))$values[$field]=mb_substr($_POST[$field],0,1500);
+    $values=[];foreach(['customization_cost','delivery_cost','shoe_instructions','message'] as $field)if(is_string($_POST[$field]??null))$values[$field]=mb_substr($_POST[$field],0,1500);
     $_SESSION['operation_form']=['action'=>'quote','id'=>$id,'values'=>$values,'error'=>$error];
 }
 

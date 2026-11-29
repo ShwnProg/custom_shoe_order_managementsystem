@@ -1,4 +1,6 @@
 <?php
+if(!empty($readyOrder))$title='Manage '.ready_order_number((int)$readyOrder['id']);
+elseif(!empty($order))$title='Manage '.request_number((int)$order['id']);
 $adminName = trim(($currentUser['firstname'] ?? '') . ' ' . ($currentUser['lastname'] ?? '')) ?: $currentUser['email'];
 $adminInitials=mb_strtoupper(mb_substr(trim($currentUser['firstname']??''),0,1).mb_substr(trim($currentUser['lastname']??''),0,1)) ?: 'VA';
 $orderMenuView = !empty($readyOrder) ? 'ready' : (!empty($order) ? ($order['shoe_source'] === 'studio' ? 'studio' : 'requests') : $section);
@@ -14,13 +16,21 @@ $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->que
     <title><?= request_escape($title) ?> | VELTRA Admin</title>
     <link rel="icon" href="<?= request_escape(app_url('assets/brand/veltra-symbol.png')) ?>">
     <?php foreach (['customer.css', 'custom-request.css', 'admin.css', 'flow.css'] as $style): ?>
-        <link rel="stylesheet" href="<?= request_escape(app_url('src/css/' . $style . '?v=admin-header-11')) ?>">
+        <link rel="stylesheet" href="<?= request_escape(app_url('src/css/' . $style . '?v=single-title-12')) ?>">
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-polish.css?v=1')) ?>">
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/notifications.css?v=1')) ?>">
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-security.css')) ?>">
     <script src="<?= request_escape(app_url('src/js/admin.js?v=quote-delivery-10')) ?>" defer></script>
     <script src="<?= request_escape(app_url('src/js/notifications-live.js?v=1')) ?>" defer></script>
+    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/journey.css?v=1')) ?>">
+    <script src="<?= request_escape(app_url('src/js/journey.js?v=1')) ?>" defer></script>
+
+    <link rel="stylesheet" href="<?= request_escape(app_url('src/vendor/sweetalert2/sweetalert2.min.css')) ?>">
+    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-messages.css?v=2')) ?>">
+    <script src="<?= request_escape(app_url('src/vendor/sweetalert2/sweetalert2.min.js')) ?>" defer></script>
+    <script src="<?= request_escape(app_url('src/js/admin-messages.js?v=3')) ?>" defer></script>
+    <?php if($section==='products'&&!empty($editing)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-product-editor.css?v=6')) ?>"><?php endif; ?>
     <?php require __DIR__ . '/components/icons.php'; ?>
 </head>
 <body class="customer-page admin-page" data-admin-id="<?= (int) $currentUser['user_id'] ?>" data-admin-section="<?= request_escape($section) ?>">
@@ -46,6 +56,7 @@ $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->que
                     <div class="admin-page-identity"><p>VELTRA / ADMIN</p><h1><?= request_escape($title) ?></h1></div>
                 </div>
                 <div class="admin-topbar-actions">
+                <?= $pageHeaderActions??'' ?>
                 <?php if($operationsAvailable): ?><div class="admin-notification-menu"><button class="admin-notifications" type="button" aria-label="Notifications, <?= $unreadNotifications ?> unread" aria-expanded="false" aria-controls="admin-notification-panel" data-admin-notification-toggle><?= customer_icon('bell') ?><?php if($unreadNotifications): ?><span class="admin-unread-count" aria-hidden="true"><?= $unreadNotifications>99?'99+':$unreadNotifications ?></span><?php endif; ?></button><div class="notification-panel" id="admin-notification-panel" role="region" aria-labelledby="admin-notification-title" data-admin-notification-panel data-refresh-url="<?= request_escape(app_url('controllers/notifications.php?audience=admin')) ?>" hidden><?php $notificationAudience='admin'; $notificationLimit=10; $notificationHeadingId='admin-notification-title'; require __DIR__.'/../customer/components/operation-notifications.php'; ?></div></div><?php endif; ?>
                 <details class="admin-account">
                     <summary aria-label="Account: <?= request_escape($adminName) ?>"><span class="admin-account-icon" aria-hidden="true"><?= request_escape($adminInitials) ?></span><span class="admin-account-identity"><strong><?= request_escape($adminName) ?></strong><small>Admin account</small></span><?= customer_icon('chevron', 'admin-account-chevron') ?></summary>

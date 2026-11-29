@@ -26,6 +26,8 @@ if (!isset($content, $currentUser, $activePage)) {
     <?php foreach (($additionalStyles ?? []) as $stylesheet): ?>
         <link rel="stylesheet" href="<?= htmlspecialchars(app_url($stylesheet), ENT_QUOTES, 'UTF-8') ?>">
     <?php endforeach; ?>
+    <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/journey.css?v=1'),ENT_QUOTES,'UTF-8') ?>">
+    <script src="<?= htmlspecialchars(app_url('src/js/journey.js?v=1'),ENT_QUOTES,'UTF-8') ?>" defer></script>
     <?php require __DIR__ . '/components/icons.php'; ?>
 </head>
 <body data-contact-name="<?= htmlspecialchars(trim($currentUser['firstname'] . ' ' . $currentUser['lastname']), ENT_QUOTES, 'UTF-8') ?>" data-contact-phone="<?= htmlspecialchars($currentUser['contact'] ?? '', ENT_QUOTES, 'UTF-8') ?>" class="customer-page" data-base-url="<?= htmlspecialchars(app_base_url(), ENT_QUOTES, 'UTF-8') ?>" data-studio-customer-id="<?= htmlspecialchars('customer-' . $currentUser['user_id'], ENT_QUOTES, 'UTF-8') ?>" data-studio-csrf="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">

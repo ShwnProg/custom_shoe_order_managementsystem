@@ -4,9 +4,26 @@ if(AdminOperations::enabled($conn)){
     $manageOps=new AdminOperations($conn);$manageOrder=$manageOps->order($manageKind,(int)$manageOrder['id']);$manageWork=$manageOps->work($manageKind,$manageOrder);$manageReceived=$manageOps->totals($manageKind,(int)$manageOrder['id'])['received'];
 }else{$manageWork=['fulfillment'=>'unconfirmed'];$manageReceived=$manageReady&&$manageOrder['status']==='paid'?(int)$manageOrder['total_centavos']:0;}
 $manageRules=OrderManagement::rules($manageKind,$manageOrder,$manageWork,$manageReceived);
+$manageNext=$manageRules['next'];
+$managePending=isset($manageOps)?(int)$manageOps->query("SELECT COUNT(*) FROM admin_payments WHERE order_kind=? AND order_id=? AND status='pending'",[$manageKind,(int)$manageOrder['id']])->fetchColumn():0;
+$flowProgress=OrderPresentation::progress($manageKind,$manageOrder,$manageWork);
+$manageTarget='';$manageButton='';$manageOwner='Waiting for customer';
+$manageStatus=$manageOrder['status'];$manageCanWork=isset($manageOps)&&$manageOps->can((int)$currentUser['user_id'],'production');$manageCanReview=isset($manageOps)&&$manageOps->can((int)$currentUser['user_id'],'review');$manageCanPay=isset($manageOps)&&$manageOps->can((int)$currentUser['user_id'],'payments');
+if($manageRules['closed'])$manageOwner='Closed order';
+elseif($manageReady&&$manageRules['nextReady']!==null&&$manageCanWork){$manageTarget='#order-fulfillment';$manageButton='Continue fulfillment';}
+elseif(!$manageReady&&$manageStatus==='under_review'&&!$manageRules['studio']&&$manageCanReview){$manageTarget='#order-review';$manageButton='Review and quote';}
+elseif($managePending>0&&$manageCanPay){$manageTarget='#payment-records-title';$manageButton='Review payment entries';$manageNext='Verify the pending payment or refund entries against the actual collection records.';}
+elseif(!$manageReady&&($manageRules['production']||$manageRules['inspection']||in_array($manageStatus,['in_production','quality_check','shipped','ready_for_pickup'],true))&&$manageCanWork){$manageTarget=$manageStatus==='quality_check'&&!$manageRules['dispatch']?'#order-quality':'#order-review';$manageButton='Review next action';}
+elseif(($manageReady&&$manageStatus==='awaiting_payment')||(!$manageReady&&$manageStatus==='accepted'&&!$manageOrder['payment_verified']))$manageOwner='Waiting for customer';
+elseif(!in_array($manageStatus,['quoted','changes_requested','declined'],true)&&!($manageRules['studio']&&$manageStatus==='under_review'))$manageOwner='Waiting for Admin';
+if($manageTarget)$manageOwner='Admin action needed';
 ?>
 <section class="admin-manage-heading" aria-label="Order workflow">
-    <div class="admin-manage-heading__title"><div><p class="admin-eyebrow"><?= request_escape($manageRules['label']) ?></p><h2>Manage <?= request_escape($manageReady?ready_order_number((int)$manageOrder['id']):request_number((int)$manageOrder['id'])) ?></h2></div><span class="admin-manage-mode"><?= $manageRules['ready']?'Stock & fulfillment':($manageRules['studio']?'Calculated pricing':'Reference & quote') ?></span></div>
-    <ol class="admin-manage-steps" aria-label="Category workflow"><?php foreach($manageRules['steps'] as $manageStep): ?><li><?= request_escape($manageStep) ?></li><?php endforeach; ?></ol>
-    <p class="admin-manage-next"><strong><?= $manageRules['closed']?'Order status':'Next step' ?></strong><?= request_escape($manageRules['next']) ?></p>
+    <div class="admin-manage-heading__title"><div><p class="admin-eyebrow"><?= request_escape($manageRules['label']) ?></p></div><span class="admin-manage-mode"><?= $manageRules['ready']?'Stock & fulfillment':($manageRules['studio']?'Calculated pricing':'Reference & quote') ?></span></div>
+    <?php require __DIR__.'/../../customer/components/flow-progress.php'; ?>
 </section>
+<section class="flow-manage-next" aria-label="Next required action"><div><span class="flow-owner"><?= request_escape($manageOwner) ?></span><p><?= request_escape($manageNext) ?></p>
+<?php if(!$manageReady&&in_array($manageStatus,['accepted','in_production','quality_check'],true)):
+$manageChecks=['Payment verified'=>(bool)$manageOrder['payment_verified']];if($manageRules['own'])$manageChecks+=['Shoes received'=>(bool)$manageOrder['shoes_received'],'Inspection passed'=>(bool)$manageOrder['shoes_inspected']];if($manageStatus==='quality_check')$manageChecks['QC passed']=($manageWork['qc_state']??'pending')==='pass'; ?>
+<ul class="flow-requirements"><?php foreach($manageChecks as $checkLabel=>$checkDone): ?><li data-done="<?= $checkDone?'true':'false' ?>"><?= customer_icon($checkDone?'check':'clock') ?><?= request_escape($checkLabel) ?> · <?= $checkDone?'Complete':'Pending' ?></li><?php endforeach; ?></ul>
+<?php endif; ?></div><?php if($manageTarget): ?><a class="flow-next-link" href="<?= request_escape($manageTarget) ?>"><?= request_escape($manageButton) ?> <?= customer_icon('arrow') ?></a><?php endif; ?></section>

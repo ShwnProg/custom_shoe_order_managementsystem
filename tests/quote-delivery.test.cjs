@@ -11,7 +11,8 @@ test('reference quotes reach only their customer, recover errors, and notify exa
   const stale=await (await customer('/views/customer/collection.php')).text();assert(!stale.includes('Quote sent'));
   for(const id of ids){
    const page=await (await admin('/views/admin/customization-requests.php?request='+id)).text();
-   const body={csrf_token:f.token(page),area:'admin',request:String(id),version:'1',action:'quote',customization_cost:'1250.50',delivery_cost:'0',payment_instructions:'Test collection instructions',shoe_instructions:'Bring shoes to the test shop',message:'Quote delivery test'};
+   const body={csrf_token:f.token(page),area:'admin',request:String(id),version:'1',action:'quote',customization_cost:'1250.50',delivery_cost:'0',shoe_instructions:'Bring shoes to the test shop',message:'Quote delivery test'};
+   if(id===ids[1])body.payment_instructions='Ignore this obsolete transfer instruction';
    if(id===ids[0]){
     response=await admin('/controllers/custom_request.php',{method:'POST',body:new URLSearchParams({...body,delivery_cost:'50'})});assert.equal(response.status,303);
     const errorPage=await (await admin(response.headers.get('location'))).text();assert(errorPage.includes('Your quote has not been sent'));assert(errorPage.includes('operation-form-recovery'));assert(errorPage.includes('1250.50'));
@@ -19,7 +20,7 @@ test('reference quotes reach only their customer, recover errors, and notify exa
    }
    response=await admin('/controllers/custom_request.php',{method:'POST',headers:id===ids[1]?{Accept:'application/json'}:{},body:new URLSearchParams(body)});assert.equal(response.status,id===ids[1]?200:303);
    if(id===ids[1]){const result=await response.json();assert(result.success);assert(result.redirect.includes('request='+id));}
-   const detail=await (await customer('/views/customer/orders.php?request='+id)).text();assert(detail.includes('Quote Ready'));assert(detail.includes('Accept Quote'));assert(detail.includes('1,250.50'));
+   const detail=await (await customer('/views/customer/orders.php?request='+id)).text();assert(detail.includes('Quote Ready'));assert(detail.includes('Accept Quote'));assert(!page.includes('name="payment_instructions"'));assert.equal(f.php(`echo $conn->query('SELECT payment_instructions FROM custom_request_quotes WHERE request_id=${id}')->fetchColumn();`),'Pay securely by card through Stripe in My Orders. Payment is confirmed automatically.');assert(detail.includes('1,250.50'));
    response=await customer('/controllers/notifications.php');let updates=await response.json();assert(updates.success);assert(updates.html.includes('Quote sent'));assert(updates.html.includes('request='+id));assert.equal(response.headers.get('cache-control'),'private, no-store');
    response=await other('/controllers/notifications.php?user_id=2');updates=await response.json();assert(!updates.html.includes('Quote sent'));
    response=await other('/views/customer/orders.php?request='+id);assert.equal(response.status,404);

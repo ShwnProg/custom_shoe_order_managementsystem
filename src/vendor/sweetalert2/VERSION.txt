@@ -1,0 +1,4 @@
+SweetAlert2 11.26.26
+Source: https://github.com/sweetalert2/sweetalert2
+Pinned distribution: https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/
+License: MIT (see LICENSE)

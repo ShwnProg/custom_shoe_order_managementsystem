@@ -13,12 +13,17 @@
         return stripeScript;
     }
     window.VeltraCardFields = class {
-        constructor(form, amount) { this.form = form; this.amount = amount; this.error = form.querySelector('[data-card-error]'); }
-        message(text) { this.error.textContent = text || ''; this.error.hidden = !text; }
+        constructor(form, amount) {
+            this.form = form; this.amount = amount; this.error = form.querySelector('[data-card-error]');
+            this.loading=document.createElement('p');this.loading.className='ready-payment-note';this.loading.setAttribute('role','status');this.loading.textContent='Loading secure card fields…';this.loading.hidden=true;
+            form.querySelector('[data-card-element]')?.insertAdjacentElement('beforebegin',this.loading);
+        }
+        message(text) { this.error.textContent = text || ''; this.error.hidden = !text;if(text)this.loading.hidden=true; }
         async mount() {
             if (this.elements) return;
             if (this.mounting) return this.mounting;
             this.mounting = (async () => {
+                this.loading.hidden=false;
                 if (!this.form.dataset.stripeKey) throw new Error('Card payments are temporarily unavailable.');
                 await loadStripe();
                 this.stripe = window.Stripe(this.form.dataset.stripeKey);
@@ -26,7 +31,9 @@
                     appearance: { theme: 'stripe', variables: { colorPrimary: '#191919', colorText: '#191919', colorBackground: '#ffffff', borderRadius: '0px', fontFamily: 'Arial, sans-serif', spacingUnit: '4px' } } });
                 this.element = this.elements.create('payment', { layout: 'tabs', wallets: { applePay: 'never', googlePay: 'never' } });
                 this.element.on?.('loaderror', () => this.message('Secure card fields could not be loaded. Check your connection and reload.'));
+                this.element.on?.('ready',()=>{this.loading.hidden=true;});
                 this.element.mount(this.form.querySelector('[data-card-element]'));
+                if(!this.element.on)this.loading.hidden=true;
             })();
             try { await this.mounting; } catch (error) { this.element?.destroy?.(); this.element = null; this.mounting = null; this.elements = null; this.message(error.message); throw error; }
         }

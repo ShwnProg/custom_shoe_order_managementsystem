@@ -205,6 +205,8 @@ export async function mountWorkspace(
     count = el("span"),
     title = el("h1");
   partTitle.append(title, count);
+  partTitle.prepend(el('span','Editing part','workspace-edit-label'));
+  title.setAttribute('aria-live','polite');
   const prev = button("\u2190", () =>
       changePart((active + sections.length - 1) % sections.length),
     ),
@@ -940,6 +942,8 @@ export async function mountWorkspace(
         el("p", "Choose replacements for unavailable options."),
       );
     }
+    price.setAttribute('aria-label','Calculated price per pair: '+price.textContent);
+    price.title='Calculated price per pair. Size, quantity and delivery are confirmed at checkout.';
     status.textContent = busy
       ? "Updating your pair..."
       : pending ? "Review update" : dirty()
@@ -947,6 +951,8 @@ export async function mountWorkspace(
         : savedId
           ? "Saved"
           : "Not saved";
+    status.dataset.saveState=busy||pending?'updating':dirty()?'unsaved':savedId?'saved':'new';
+    status.title=dirty()?'Save Draft to keep an editable copy of these changes.':'Review Design checks your choices before checkout.';
     saveAsNew.disabled = menuSave.disabled = save.disabled = finish.disabled =
       !viewer ||
       !!pending ||

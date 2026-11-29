@@ -18,9 +18,11 @@ $viewQueues=static function(array $links,string $label):void{ ?>
 <details class="admin-queue-links"><summary><?= request_escape($label) ?><?= customer_icon('chevron') ?></summary><div><?php foreach($links as $link): ?><a href="<?= request_escape(admin_request_url($link['context'])) ?>"><?= request_escape($link['label']) ?></a><?php endforeach; ?></div></details>
 <?php };
 ?>
-<header class="admin-dashboard-intro"><div><p class="admin-eyebrow">YOUR WORKSPACE AT A GLANCE</p><h2>Keep every pair moving.</h2><p>Review what needs attention and follow your latest orders.</p></div></header>
-<?php if($dashboardOps && $dashboardOps->can((int)$currentUser['user_id'],'full')): $setupShop=(new AdminSettings($dashboardOps))->get('shop',[]);if(empty($setupShop['payment_instructions'])||empty($setupShop['contact'])||empty($setupShop['pickup'])): ?>
-<p class="request-notice" role="status">Complete the shop's payment instructions, contact details, and pickup information before accepting real transactions. <a href="<?= request_escape(admin_request_url(['view'=>'settings'])) ?>">Open Settings</a></p>
+<?php if(admin_section_allowed($conn,(int)$currentUser['user_id'],'orders')):$workload=OrderFlow::page($conn,null,[],1)['counts']; ?>
+<nav class="flow-workload" aria-label="Who needs to act"><a href="<?= request_escape(admin_request_url(['view'=>'orders','stage'=>'admin'])) ?>"><span>Needs admin action</span><strong><?= $workload['admin_count'] ?></strong></a><a href="<?= request_escape(admin_request_url(['view'=>'orders','stage'=>'action'])) ?>"><span>Waiting for customer</span><strong><?= $workload['action_count'] ?></strong></a><a href="<?= request_escape(admin_request_url(['view'=>'orders','stage'=>'progress'])) ?>"><span>Active orders</span><strong><?= $workload['progress_all'] ?></strong></a></nav>
+<?php endif; ?>
+<?php if($dashboardOps && $dashboardOps->can((int)$currentUser['user_id'],'full')): $setupShop=(new AdminSettings($dashboardOps))->get('shop',[]);if(empty($setupShop['contact'])||empty($setupShop['pickup'])): ?>
+<p class="request-notice" role="status">Complete the shop's contact details and pickup information before accepting real transactions. <a href="<?= request_escape(admin_request_url(['view'=>'settings'])) ?>">Open Settings</a></p>
 <?php endif;endif; ?>
 <?php if($summaries): ?>
 <section class="admin-summary" aria-label="Order summary">

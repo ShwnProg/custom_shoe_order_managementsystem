@@ -2,7 +2,7 @@
 $filters = admin_request_filters($section);
 ?>
 <section aria-label="<?= request_escape($sectionTitle) ?>">
-    <?php if(in_array($section,['production','fulfillment'],true)): ?><div class="admin-section-heading"><h2><?= $section==='production'?'Custom shoe production':'Custom shoe fulfillment' ?></h2><p><?= $section==='production'?'Receive customer shoes, start paid jobs, and complete quality checks.':'Manage quality-approved orders, dispatch, pickup, and completion.' ?></p></div><?php elseif($section==='payments'): ?><div class="admin-section-heading admin-section-heading--split"><div><h2>Submitted entries</h2><p>Review payment and refund records that require staff verification.</p></div><a class="request-secondary" href="<?= request_escape(admin_request_url(['view'=>'payments'])) ?>">All payment orders</a></div><?php endif; ?>
+    <?php if($section==='payments'): ob_start(); ?><a class="request-secondary admin-page-action" aria-label="All payment orders" href="<?= request_escape(admin_request_url(['view'=>'payments'])) ?>"><?= customer_icon('payments') ?><span class="admin-page-action-label">All payment orders</span></a><?php $pageHeaderActions=ob_get_clean();endif; ?>
     <form class="admin-filters" action="<?= request_escape(admin_request_url()) ?>" method="get">
         <?php if ($section !== 'requests'): ?><input type="hidden" name="view" value="<?= request_escape($section) ?>"><?php endif; ?>
         <div class="admin-field">

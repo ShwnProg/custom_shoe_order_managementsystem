@@ -23,7 +23,7 @@ final class AdminSettings
     {
         $fee=AdminOperations::money($in['delivery_fee']??null);
         if($fee>1000000)throw new DomainException('Delivery fee must not exceed PHP 10,000.');
-        $this->save($actor,'shop',['delivery_centavos'=>$fee,'payment_instructions'=>AdminOperations::text($in,'payment_instructions',1500),'contact'=>AdminOperations::text($in,'contact',500),'pickup'=>AdminOperations::text($in,'pickup',1500)],(int)($in['settings_version']??0));
+        $this->save($actor,'shop',['delivery_centavos'=>$fee,'payment_instructions'=>$this->get('shop',[])['payment_instructions']??'','contact'=>AdminOperations::text($in,'contact',500),'pickup'=>AdminOperations::text($in,'pickup',1500)],(int)($in['settings_version']??0));
     }
     public function templates(int $actor,array $in): void
     {
@@ -53,21 +53,9 @@ final class AdminSettings
         foreach(['colors','finishes','patterns'] as $g)foreach($catalog[$g] as &$option)$option=array_replace($option,$patch[$g][(string)$option['id']]??[]);unset($option);
         return $catalog;
     }
+    /** Retired endpoint retained only to reject legacy callers. */
     public function staff(int $actor,array $in): void
     {
-        $this->ops->require($actor,'full');$id=(int)($in['staff_id']??0);$role=$in['staff_role']??'';
-        if(!$id)$id=(int)$this->ops->query('SELECT user_id FROM users WHERE email=?',[AdminOperations::text($in,'staff_email',254,true)])->fetchColumn();
-        if(!isset(AdminOperations::ROLES[$role])&&$role!=='customer')throw new DomainException('Choose a valid staff role.');
-        $db=$this->ops->db;$db->beginTransaction();
-        try{
-            $admins=$this->ops->query("SELECT u.user_id,COALESCE(p.role_key,'full') AS capability FROM users u LEFT JOIN admin_staff_permissions p ON p.user_id=u.user_id WHERE u.role='admin' FOR UPDATE")->fetchAll(PDO::FETCH_ASSOC);
-            $user=$this->ops->query('SELECT user_id,role FROM users WHERE user_id=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC);if(!$user)throw new DomainException('Choose an existing account.');
-            $full=array_column(array_filter($admins,fn($a)=>$a['capability']==='full'),'user_id');
-            if(in_array($id,array_map('intval',$full),true)&&count($full)===1&&$role!=='full')throw new DomainException('Keep at least one full administrator.');
-            $this->ops->query('UPDATE users SET role=? WHERE user_id=?',[$role==='customer'?'customer':'admin',$id]);
-            if($role==='customer')$this->ops->query('DELETE FROM admin_staff_permissions WHERE user_id=?',[$id]);
-            else $this->ops->query('REPLACE INTO admin_staff_permissions(user_id,role_key) VALUES(?,?)',[$id,$role]);
-            $this->ops->audit($actor,'staff',$id,'Staff permissions changed',$user,['capability'=>$role]);$db->commit();
-        }catch(Throwable $e){$db->rollBack();throw $e;}
+        throw new DomainException('Staff permissions have been retired. VELTRA uses Customer and Admin accounts.');
     }
 }

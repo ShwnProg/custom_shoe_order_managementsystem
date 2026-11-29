@@ -108,7 +108,7 @@ final class Catalog
             ];
         }
         $sizes = array_map(static fn (array $row) => [
-            'id' => (int) $row['id'], 'eu' => (int) $row['eu_size'], 'footCm' => $row['sample_foot_cm'],
+            'id' => (int) $row['id'], 'eu' => (int) $row['eu_size'], 'footCm' => (float)$row['sample_foot_cm']>0?$row['sample_foot_cm']:'—',
         ], $this->query('SELECT * FROM sizes ORDER BY eu_size')->fetchAll(PDO::FETCH_ASSOC));
 
         foreach ($this->query('SELECT c.* FROM product_colors c JOIN products p ON p.id = c.product_id WHERE p.is_active = 1 AND EXISTS(SELECT 1 FROM product_variants v WHERE v.color_id=c.id AND v.deleted_at IS NULL) ORDER BY c.id') as $color) {
@@ -182,7 +182,8 @@ final class Catalog
             throw new DomainException('Check the stock quantities.');
         }
         $cover = $this->readCoverUpload($file);
-        $this->db->beginTransaction();
+        $ownTransaction = !$this->db->inTransaction();
+        if($ownTransaction)$this->db->beginTransaction();
 
         try {
             if ($id === 0) {
@@ -199,23 +200,7 @@ final class Catalog
                 // Variant prices are managed independently in the variant editor.
             }
 
-            foreach ($stock as $variant => $quantity) {
-                $initial = $originalStock[$variant] ?? null;
-                $rule = ['options' => ['min_range' => 0, 'max_range' => 99999]];
-                if (!is_int($variant) || filter_var($quantity, FILTER_VALIDATE_INT, $rule) === false
-                    || filter_var($initial, FILTER_VALIDATE_INT, $rule) === false) {
-                    throw new DomainException('Enter a whole stock quantity from 0 to 99,999.');
-                }
-                if ((int) $quantity === (int) $initial) continue;
-                $reason=$ops?AdminOperations::text($input,'stock_reason',1500,true):'';
-                $updated = $this->query('UPDATE product_variants SET stock_quantity = ? WHERE product_id = ? AND id = ? AND stock_quantity = ?',
-                    [$quantity, $id, $variant, $initial]);
-                if ($updated->rowCount() !== 1) {
-                    throw new DomainException('Stock changed while you were editing. Reload the product and try again.');
-                }
-                if($ops)$ops->audit($actor,'inventory',$variant,'Stock adjusted',['quantity'=>(int)$initial],['quantity'=>(int)$quantity,'reason'=>$reason,'product'=>$id]);
-            }
-
+            if($stock)throw new DomainException('Use Inventory for stock in and stock out.');
             if ($color !== '') {
                 if ($this->query('SELECT 1 FROM product_colors WHERE product_id = ? AND name = ?', [$id, $color])->fetchColumn()) {
                     throw new DomainException('This product already has a color with that name.');
@@ -235,10 +220,10 @@ final class Catalog
                 $this->query('REPLACE INTO product_covers (product_id, mime, content) VALUES (?, ?, ?)', [$id, $cover['mime'], $cover['content']]);
             }
             if($ops)$ops->audit($actor,'product',$id,'Product saved',null,['name'=>$name,'price'=>$price,'published'=>$active]);
-            $this->db->commit();
+            if($ownTransaction)$this->db->commit();
             return $id;
         } catch (Throwable $error) {
-            $this->db->rollBack();
+            if($ownTransaction)$this->db->rollBack();
             throw $error;
         }
     }

@@ -55,7 +55,7 @@ final class StudioOrders
                 $id=$existingId ?: $requests->submit($owner,$key,$design);
                 // Reuse the billing ledger so existing payment and refund controls stay authoritative.
                 $q=$db->prepare('REPLACE INTO custom_request_quotes(request_id,customization_centavos,shoe_centavos,delivery_centavos,payment_instructions,shoe_instructions,message) VALUES(?,?,0,?,?,?,?)');
-                $q->execute([$id,$total,$delivery,'Pay using the payment options in your order.','','Fixed 3D catalog price confirmed at checkout.']);
+                $q->execute([$id,$total,$delivery,StripeCardPayments::INSTRUCTIONS,'','Fixed 3D catalog price confirmed at checkout.']);
                 $q=$db->prepare("UPDATE custom_design_requests SET shoe_snapshot=?,status='accepted',version=version+1 WHERE id=? AND user_id=?");$q->execute([json_encode($shoe),$id,$owner]);
                 $q=$db->prepare('INSERT INTO custom_request_events(request_id,actor_id,label,message) VALUES(?,?,?,?)');$q->execute([$id,$owner,'3D order placed','Calculated design price and fulfillment confirmed. Continue to payment.']);
                 if (AdminOperations::enabled($db)) (new AdminOperations($db))->audit($owner,'request',$id,'3D order placed',null,['total_centavos'=>$total+$delivery,'pricing_mode'=>'fixed']);

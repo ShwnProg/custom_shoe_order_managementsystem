@@ -16,6 +16,24 @@ final class ProductVariants
             WHERE c.product_id=? ORDER BY c.name", [$product])->fetchAll(PDO::FETCH_ASSOC);
     }
     public function sizes(): array { return $this->query('SELECT * FROM sizes ORDER BY eu_size')->fetchAll(PDO::FETCH_ASSOC); }
+    /** Resolve a typed catalog size without creating a variant for other products. */
+    private function resolveSize(array $input): int {
+        if(!array_key_exists('size_value',$input)){
+            $id=filter_var($input['size_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+            if(!$id||!$this->query('SELECT 1 FROM sizes WHERE id=?',[$id])->fetchColumn())throw new DomainException('Enter a valid shoe size.');
+            return $id;
+        }
+        $value=$input['size_value'];
+        if(!is_scalar($value)||!preg_match('/^[1-9][0-9]?$/D',trim((string)$value)))throw new DomainException('Enter a whole shoe size from 1 to 99.');
+        $value=(int)$value;
+        // Serialize new size IDs; keep the size catalog and variant in the same transaction.
+        $last=(int)$this->query('SELECT id FROM sizes ORDER BY id DESC LIMIT 1 FOR UPDATE')->fetchColumn();
+        $found=$this->query('SELECT id FROM sizes WHERE eu_size=? FOR UPDATE',[$value])->fetchColumn();
+        if($found)return (int)$found;
+        // Zero means no supplier measurement was supplied, never a fabricated conversion.
+        $this->query('INSERT INTO sizes(id,eu_size,sample_foot_cm) VALUES(?,?,0)',[$last+1,$value]);
+        return $last+1;
+    }
     private function reserve(string $entity): int {
         $id = (int)$this->query('SELECT next_id FROM catalog_sequences WHERE entity=? FOR UPDATE', [$entity])->fetchColumn();
         if (!$id) throw new DomainException('Catalog numbering is unavailable.');
@@ -30,15 +48,15 @@ final class ProductVariants
         $ops = $this->authorize($actor);
         $price = AdminOperations::money($input['variant_price'] ?? null);
         $stock = filter_var($input['variant_stock'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>0,'max_range'=>99999]]);
-        $size = filter_var($input['size_id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
-        if ($stock === false || !$size || !$this->query('SELECT 1 FROM sizes WHERE id=?', [$size])->fetchColumn()) throw new DomainException('Choose a valid size and stock quantity.');
+        if ($id===0&&$stock === false) throw new DomainException('Enter a valid stock quantity.');
         $photo = self::readPhoto($file);
         $own = !$this->db->inTransaction(); if ($own) $this->db->beginTransaction();
         try {
             if (!$this->query('SELECT id FROM products WHERE id=? AND deleted_at IS NULL FOR UPDATE', [$product])->fetchColumn()) throw new DomainException('Product not found.');
             $old = $id ? $this->query('SELECT * FROM product_variants WHERE id=? AND product_id=? AND deleted_at IS NULL FOR UPDATE', [$id,$product])->fetch(PDO::FETCH_ASSOC) : null;
             if ($id && !$old) throw new DomainException('This variant is no longer available.');
-            if ($old && ((string)$old['version'] !== (string)($input['variant_version'] ?? '') || (string)$old['stock_quantity'] !== (string)($input['original_stock'] ?? ''))) throw new DomainException('This variant changed while you were editing. Reload before saving.');
+            if ($old && ((string)$old['version'] !== (string)($input['variant_version'] ?? ''))) throw new DomainException('This variant changed while you were editing. Reload before saving.');
+            $size=$this->resolveSize($input);
             $color = filter_var($input['color_id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
             if (!$color) {
                 if (($input['color_id'] ?? '') !== 'new') throw new DomainException('Choose a color.');
@@ -54,21 +72,63 @@ final class ProductVariants
                 if ($used) throw new DomainException('This variant belongs to existing orders. Add a new variant for a different color or size; its price, stock and photo can still be edited.');
             }
             $duplicate = $this->query('SELECT * FROM product_variants WHERE product_id=? AND color_id=? AND size_id=? FOR UPDATE', [$product,$color,$size])->fetch(PDO::FETCH_ASSOC);
-            if ($duplicate && (int)$duplicate['id'] !== $id && ($id || $duplicate['deleted_at'] === null)) throw new DomainException('This color and size already exists. Choose another combination or add it separately if it was removed.');
-            $stockChanged = $old && (int)$old['stock_quantity'] !== $stock;
+            if ($duplicate && (int)$duplicate['id'] !== $id && ($id || $duplicate['deleted_at'] === null)) throw new DomainException('This color and size already exists. Use Inventory to add stock, or choose a new size.');
+            if($old){
+                if(array_key_exists('variant_stock',$input)&&($stock===false||(int)$stock!==(int)$old['stock_quantity']))throw new DomainException('Use Inventory to add or remove stock.');
+                $stock=(int)$old['stock_quantity'];
+            }
+            $stockChanged = false;
             $reason = AdminOperations::text($input, 'stock_reason', 1500, (bool)$stockChanged);
             // Reuse removed combinations so historical inventory references remain valid.
-            if (!$id && $duplicate) $id = (int)$duplicate['id'];
+            if (!$id && $duplicate) {
+                if($stock!==(int)$duplicate['stock_quantity'])throw new DomainException('This removed size retains '.(int)$duplicate['stock_quantity'].' pairs. Restore it with that quantity, then use Inventory for adjustments.');
+                $id = (int)$duplicate['id'];
+            }
             if ($id) {
                 $this->query('UPDATE product_variants SET color_id=?,size_id=?,price=?,stock_quantity=?,deleted_at=NULL,version=version+1 WHERE id=? AND product_id=?', [$color,$size,number_format($price/100,2,'.',''),$stock,$id,$product]);
             } else {
                 $id = $this->reserve('variant');
                 $this->query('INSERT INTO product_variants(id,product_id,color_id,size_id,sku,price,stock_quantity) VALUES(?,?,?,?,?,?,?)', [$id,$product,$color,$size,'VELTRA-'.$product.'-V'.$id,number_format($price/100,2,'.',''),$stock]);
             }
+            if(!$old)Inventory::record($this->db,$id,(int)($duplicate['stock_quantity']??0),$stock,$actor,'initial','Initial variant stock');
             if ($photo) $this->query('REPLACE INTO product_color_photos(color_id,mime,content) VALUES(?,?,?)', [$color,$photo['mime'],$photo['content']]);
             if ($ops) $ops->audit($actor,'inventory',$id,$old?'Variant updated':'Variant added',$old,['product'=>$product,'color'=>$color,'size'=>$size,'price_centavos'=>$price,'stock'=>$stock,'reason'=>$reason,'photo_updated'=>(bool)$photo]);
             if ($own) $this->db->commit(); return $id;
         } catch (Throwable $error) { if ($own) $this->db->rollBack(); throw $error; }
+    }
+    public function saveGroup(int $product,int $actor,array $in,?array $photo,mixed $defaultPrice=null): void {
+        $this->authorize($actor);
+        $own=!$this->db->inTransaction();if($own)$this->db->beginTransaction();
+        try{$this->saveGroupRows($product,$actor,$in,$photo,$defaultPrice);if($own)$this->db->commit();}
+        catch(Throwable $error){if($own&&$this->db->inTransaction())$this->db->rollBack();throw $error;}
+    }
+    private function saveGroupRows(int $product,int $actor,array $in,?array $photo,mixed $defaultPrice): void {
+        $this->authorize($actor);
+        if(!$this->query('SELECT id FROM products WHERE id=? AND deleted_at IS NULL FOR UPDATE',[$product])->fetchColumn())throw new DomainException('Product not found.');
+        $sizes=$in['sizes']??[];
+        if(array_key_exists('rows',$in)){
+            if(!is_array($in['rows'])||!$in['rows']||count($in['rows'])>50)throw new DomainException('Add at least one size and its starting quantity.');
+            $sizes=[];
+            foreach($in['rows'] as $row){
+                if(!is_array($row))throw new DomainException('Check the size and quantity rows.');
+                $size=$this->resolveSize($row);
+                if(!$size||isset($sizes[$size]))throw new DomainException('Choose each size once and enter its starting quantity.');
+                $quantity=filter_var($row['quantity']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0,'max_range'=>99999]]);
+                if($quantity===false)throw new DomainException('Enter a whole starting quantity from 0 to 99,999 pairs.');
+                $sizes[$size]=$quantity;
+            }
+        }
+        if(!is_array($sizes)||count($sizes)>50)throw new DomainException('Choose available sizes and their initial quantities.');
+        $sizes=array_filter($sizes,static fn($v)=>$v!=='');
+        if(!$sizes)throw new DomainException('Enter an initial quantity for at least one size. Use 0 for a size with no stock.');
+        $fallback=$defaultPrice??$this->query('SELECT base_price FROM products WHERE id=?',[$product])->fetchColumn();
+        $price=isset($in['price'])&&$in['price']!==''?$in['price']:(string)$fallback;
+        $color=$in['color_id']??'new';
+        foreach($sizes as $size=>$quantity){
+            $id=$this->save($product,0,$actor,['size_id'=>$size,'variant_stock'=>$quantity,'variant_price'=>$price,'color_id'=>$color,'new_color_name'=>$in['name']??'','new_color_swatch'=>$in['swatch']??'#8c6c51'],$photo);
+            $color=$this->query('SELECT color_id FROM product_variants WHERE id=?',[$id])->fetchColumn();
+            $photo=null;
+        }
     }
     public function delete(int $product, int $id, int $actor, array $input): void {
         $ops = $this->authorize($actor);

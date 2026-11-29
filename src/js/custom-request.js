@@ -212,6 +212,7 @@ if (wizard) {
         const figure = upload.querySelector("figure");
         const image = figure.querySelector("img");
         let objectUrl = null;
+        const fileMeta=document.createElement('p');fileMeta.className='reference-upload-file-meta';fileMeta.setAttribute('aria-live','polite');fileMeta.hidden=true;input.insertAdjacentElement('afterend',fileMeta);
         upload.querySelector("[data-replace]").addEventListener("click", () => input.click());
         upload.querySelector("[data-remove]").addEventListener("click", () => {
             if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -220,6 +221,7 @@ if (wizard) {
             keep.value = "0";
             image.removeAttribute("src");
             figure.hidden = true;
+            fileMeta.hidden=true;fileMeta.textContent='';
             input.focus();
         });
         input.addEventListener("change", () => {
@@ -230,6 +232,7 @@ if (wizard) {
                 if (!imageChosen(upload)) {
                     image.removeAttribute("src");
                     figure.hidden = true;
+                    fileMeta.hidden=true;fileMeta.textContent='';
                 }
                 setError(upload.dataset.label + " must be a JPG, PNG or WebP image of 2 MB or less.");
                 return;
@@ -239,6 +242,7 @@ if (wizard) {
             keep.value = "0";
             image.src = objectUrl;
             figure.hidden = false;
+            fileMeta.textContent=file.name+' · '+(file.size<1024*1024?Math.ceil(file.size/1024)+' KB':(file.size/(1024*1024)).toFixed(1)+' MB');fileMeta.hidden=false;
             setError();
         });
     });

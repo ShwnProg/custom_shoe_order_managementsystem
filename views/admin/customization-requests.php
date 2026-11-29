@@ -42,13 +42,14 @@ try {
         http_response_code(403);
         exit('You do not have access to customization administration.');
     }
+    if (($_GET['view']??'')==='staff') {http_response_code(410);exit('Staff management has been retired. VELTRA uses Customer and Admin.');}
     if (isset($_GET['view']) && (!is_string($_GET['view']) || !isset($sections[$_GET['view']]))) {
         http_response_code(400); exit('Choose an available admin view.');
     }
     if(!admin_section_allowed($conn,(int)$currentUser['user_id'],$section)){
         http_response_code(403);$title='Access restricted';$section='dashboard';
         ob_start(); ?>
-        <section class="request-panel"><h2>This section needs another access level</h2><p>Your staff role cannot access this section. Return to your dashboard or ask a full administrator to review your assigned permissions.</p><a class="request-primary" href="<?= request_escape(admin_request_url(['view'=>'dashboard'])) ?>">Back to dashboard</a></section>
+        <section class="request-panel"><h2>Administrator access required</h2><p>Sign in with an Admin account to manage the store.</p><a class="request-primary" href="<?= request_escape(admin_request_url(['view'=>'dashboard'])) ?>">Back to dashboard</a></section>
         <?php $content=ob_get_clean();require __DIR__.'/../layouts/admin.php';exit;
     }
     if (isset($_GET['status']) && $_GET['status'] !== '' && (!is_string($_GET['status']) || !isset(admin_request_filters($section)[$_GET['status']]))) {
@@ -59,8 +60,10 @@ try {
         $orderPage=OrderFlow::page($conn,null,$_GET,20);$orderCards=$orderPage['rows'];
     } elseif ($section==='payments' && !$id && ($context['status']??'')!=='entries') {
         $paymentPage=OrderFlow::paymentPage($conn,$_GET);$orderCards=$paymentPage['rows'];
-    } elseif(in_array($section,['templates','reports','notifications','audit','settings','staff','security'],true)) {
+    } elseif(in_array($section,['templates','reports','notifications','audit','settings','security'],true)) {
         // Shared operations pages authorize before querying their records.
+    } elseif ($section === 'inventory') {
+        require __DIR__.'/components/inventory-controller.php';
     } elseif ($section === 'products') {
         require __DIR__ . '/components/catalog-controller.php';
     } elseif ($id > 0 && $section === 'ready') {
@@ -119,8 +122,9 @@ try {
 ob_start();
 ?>
 <?php if ($flash): ?>
-    <p class="request-notice" role="<?= $flash['error'] ? 'alert' : 'status' ?>"><?= request_escape($flash['message']) ?></p>
+    <p class="request-notice" role="<?= $flash['error'] ? 'alert' : 'status' ?>" hidden data-admin-message="<?= $flash['error'] ? 'error' : 'success' ?>"><?= request_escape($flash['message']) ?></p>
 <?php endif; ?>
+<?php if($flash): ?><noscript><p class="request-notice"><?= request_escape($flash['message']) ?></p></noscript><?php endif; ?>
 <?php if ($error): ?>
     <section class="admin-empty"><h2><?= request_escape($error) ?></h2><p><a class="request-link" href="<?= request_escape(admin_request_url($context)) ?>">Back to <?= request_escape($sectionTitle) ?></a></p></section>
 <?php elseif ($readyOrder): ?>
@@ -135,11 +139,12 @@ ob_start();
     <?php $adminList=true; require __DIR__ . '/../customer/components/unified-orders-list.php'; ?>
 <?php elseif ($section === 'payments' && ($context['status']??'')!=='entries'): ?>
     <?php require __DIR__ . '/components/payments-page.php'; ?>
+<?php elseif ($section === 'inventory'): require __DIR__.'/components/inventory-page.php'; ?>
 <?php elseif ($section === 'products'): ?>
     <?php require __DIR__ . '/components/catalog-page.php'; ?>
 <?php elseif ($section==='security'): ?>
     <?php require __DIR__.'/components/security-page.php'; ?>
-<?php elseif (in_array($section,['templates','reports','notifications','audit','settings','staff'],true)): ?>
+<?php elseif (in_array($section,['templates','reports','notifications','audit','settings'],true)): ?>
     <?php require __DIR__ . '/components/operations-page.php'; ?>
 <?php elseif ($section === 'dashboard'): ?>
     <?php require __DIR__ . '/components/dashboard.php'; ?>

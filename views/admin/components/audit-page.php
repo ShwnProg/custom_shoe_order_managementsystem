@@ -7,15 +7,15 @@ $auditValue = static function (?string $value): string {
 };
 ?>
 <section class="request-panel">
-    <header class="admin-section-heading"><h2>Recorded activity</h2><p>Latest 200 events. Search applies to these loaded records.</p></header>
+    <header class="admin-section-heading"><p>Latest 200 events. Search applies to these loaded records.</p></header>
     <div class="admin-toolbar">
-        <div class="admin-field"><label for="audit-search">Search activity</label><input id="audit-search" type="search" placeholder="Staff, record or action" data-admin-local-search="audit-records" data-empty="audit-empty" aria-describedby="audit-count"></div>
+        <div class="admin-field"><label for="audit-search">Search activity</label><input id="audit-search" type="search" placeholder="Account, record or action" data-admin-local-search="audit-records" data-empty="audit-empty" aria-describedby="audit-count"></div>
         <button class="request-secondary" type="button" data-search-reset="audit-search">Reset search</button>
     </div>
     <p class="admin-results-bar" id="audit-count" role="status"><?= count($auditRows) ?> records</p>
     <div class="ops-table-wrap"><table class="ops-table" id="audit-records">
         <caption class="sr-only">Recorded administrative actions, newest first</caption>
-        <thead><tr><th scope="col">Date</th><th scope="col">Staff</th><th scope="col">Record</th><th scope="col">Action and changes</th></tr></thead>
+        <thead><tr><th scope="col">Date</th><th scope="col">Account</th><th scope="col">Record</th><th scope="col">Action and changes</th></tr></thead>
         <tbody><?php foreach ($auditRows as $event): ?>
             <tr data-search-row>
                 <td><time datetime="<?= request_escape($event['created_at']) ?>"><?= request_escape(date('M j, Y, g:i a', strtotime($event['created_at']))) ?></time></td>

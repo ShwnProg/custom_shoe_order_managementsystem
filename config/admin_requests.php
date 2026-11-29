@@ -15,13 +15,13 @@ function admin_request_sections(): array
         'production' => ['Production & Fulfillment', 'production'],
         'fulfillment' => ['Fulfillment', 'fulfillment'],
         'products' => ['Products', 'products'],
+        'inventory' => ['Inventory', 'ready'],
         'templates' => ['Templates & Options', 'templates'],
         'reports' => ['Reports', 'reports'],
         'notifications' => ['Notifications', 'bell'],
         'audit' => ['Activity Log', 'audit'],
         'settings' => ['Settings', 'settings'],
         'security' => ['Account security', 'shield'],
-        'staff' => ['Staff Permissions', 'staff'],
     ];
 }
 
@@ -58,7 +58,7 @@ function admin_request_context(array $input): array
     $view = is_string($view) && isset(admin_request_sections()[$view]) ? $view : 'requests';
     $context = $view === 'requests' ? [] : ['view' => $view];
     if (($input['from']??'')==='orders') $context['from']='orders';
-    if (in_array($view,['dashboard','orders','products','templates','reports','notifications','audit','settings','staff','security'],true)) {
+    if (in_array($view,['dashboard','orders','products','inventory','templates','reports','notifications','audit','settings','security'],true)) {
         return $context;
     }
 
@@ -85,16 +85,7 @@ function admin_request_url(array $context = [], int $id = 0): string
 
 function admin_section_allowed(PDO $db,int $actor,string $view): bool
 {
-    if(!AdminOperations::enabled($db))return true;
-    $ops=new AdminOperations($db);
-    return match($view){
-        'dashboard','notifications','security'=>true,
-        'settings','staff','templates','audit'=>$ops->can($actor,'full'),
-        'reports','payments'=>$ops->can($actor,'payments'),
-        'products'=>$ops->can($actor,'inventory'),
-        'production','fulfillment'=>$ops->can($actor,'production'),
-        default=>$ops->can($actor,'review')||$ops->can($actor,'payments')||$ops->can($actor,'production')
-    };
+    return isset(admin_request_sections()[$view]) && AdminAccess::allowed($db,$actor);
 }
 
 function request_login_destination(PDO $conn, int $user, mixed $draftKey): string

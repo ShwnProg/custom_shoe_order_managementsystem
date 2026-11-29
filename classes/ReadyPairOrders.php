@@ -20,13 +20,6 @@ final class ReadyPairOrders
         return StripeCardPayments::available($db)?self::CHECKOUT_METHODS:['cod'=>self::CHECKOUT_METHODS['cod']];
     }
 
-    public static function gcashAvailable(PDO $db): bool
-    {
-        if (!AdminOperations::enabled($db)) return true;
-        $shop=(new AdminSettings(new AdminOperations($db)))->get('shop',[]);
-        return trim((string)($shop['payment_instructions']??''))!=='';
-    }
-
     public static function canCancel(string $status): bool
     {
         return in_array($status, ['awaiting_payment', 'cod_pending'], true);
@@ -168,7 +161,6 @@ final class ReadyPairOrders
             if (!is_string($payment) || !isset(self::checkoutMethods($this->db)[$payment])) {
                 throw new DomainException('Choose a valid payment method.');
             }
-            if ($payment==='gcash' && !self::gcashAvailable($this->db)) throw new DomainException('GCash ordering is temporarily unavailable. Please contact VELTRA.');
             if ($payment === 'cod' && $method !== 'delivery') {
                 throw new DomainException('Choose delivery to use Cash on Delivery.');
             }
@@ -207,6 +199,7 @@ final class ReadyPairOrders
                     [$id, $variantId, $this->snapshot($line), $line['quantity'], $line['unit_centavos']]);
                 if ($payment === 'cod') {
                     $this->query('UPDATE product_variants SET stock_quantity = stock_quantity - ? WHERE id = ?', [$line['quantity'], $variantId]);
+                    Inventory::record($this->db,$variantId,(int)$line['stock_quantity'],(int)$line['stock_quantity']-$line['quantity'],$user,'order','Ready order stock reserved',['ready_order'=>$id]);
                     if(AdminOperations::enabled($this->db))(new AdminOperations($this->db))->audit($user,'inventory',$variantId,'Ready order stock reserved',['quantity'=>(int)$line['stock_quantity']],['quantity'=>(int)$line['stock_quantity']-$line['quantity'],'ready_order'=>$id]);
                 }
             }
