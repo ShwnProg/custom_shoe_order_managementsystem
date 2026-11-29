@@ -125,6 +125,7 @@ ob_start();
     <p class="request-notice" role="<?= $flash['error'] ? 'alert' : 'status' ?>" hidden data-admin-message="<?= $flash['error'] ? 'error' : 'success' ?>"><?= request_escape($flash['message']) ?></p>
 <?php endif; ?>
 <?php if($flash): ?><noscript><p class="request-notice"><?= request_escape($flash['message']) ?></p></noscript><?php endif; ?>
+<?php if(!$id)require __DIR__.'/components/section-navigation.php'; ?>
 <?php if ($error): ?>
     <section class="admin-empty"><h2><?= request_escape($error) ?></h2><p><a class="request-link" href="<?= request_escape(admin_request_url($context)) ?>">Back to <?= request_escape($sectionTitle) ?></a></p></section>
 <?php elseif ($readyOrder): ?>

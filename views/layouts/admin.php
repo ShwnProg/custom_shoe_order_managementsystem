@@ -16,7 +16,7 @@ $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->que
     <title><?= request_escape($title) ?> | VELTRA Admin</title>
     <link rel="icon" href="<?= request_escape(app_url('assets/brand/veltra-symbol.png')) ?>">
     <?php foreach (['customer.css', 'custom-request.css', 'admin.css', 'flow.css'] as $style): ?>
-        <link rel="stylesheet" href="<?= request_escape(app_url('src/css/' . $style . '?v=single-title-12')) ?>">
+        <link rel="stylesheet" href="<?= request_escape(app_url('src/css/' . $style . '?v=section-nav-13')) ?>">
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-polish.css?v=1')) ?>">
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/notifications.css?v=1')) ?>">

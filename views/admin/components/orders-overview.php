@@ -2,7 +2,6 @@
 $statusLabels=['under_review'=>'Needs review','changes_requested'=>'Revision requested','quoted'=>'Quote sent','accepted'=>'Accepted','in_production'=>'In production','quality_check'=>'Quality check','shipped'=>'Shipped','ready_for_pickup'=>'Ready for pickup','completed'=>'Completed','cancelled'=>'Cancelled','rejected'=>'Rejected','declined'=>'Quote declined'];
 ?>
 <section aria-label="All orders">
- <details class="admin-queue-links"><summary>Order queues <?= customer_icon('chevron') ?></summary><div><?php foreach(['requests','studio','ready','payments','production','fulfillment'] as $queue): ?><a href="<?= request_escape(admin_request_url(['view'=>$queue])) ?>"><?= request_escape(admin_request_sections()[$queue][0]) ?></a><?php endforeach; ?></div></details>
  <form class="admin-filters" method="get"><input type="hidden" name="view" value="orders">
   <div class="admin-field"><label for="order-search">Search orders</label><div class="admin-search"><?= customer_icon('search') ?><input id="order-search" type="search" name="q" value="<?= request_escape($search) ?>" placeholder="Order number, customer or shoe" maxlength="100"></div></div>
   <div class="admin-field"><label for="order-stage">Stage</label><select id="order-stage" name="stage"><?php foreach($stageChoices as $value=>$label): ?><option value="<?= $value ?>" <?= $stageFilter===$value?'selected':'' ?>><?= request_escape($label) ?></option><?php endforeach; ?></select></div>

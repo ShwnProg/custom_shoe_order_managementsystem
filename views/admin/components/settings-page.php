@@ -1,5 +1,4 @@
 <?php $shop=$settings->get('shop',[]); ?>
-<nav class="request-panel" aria-label="Related settings"><a class="request-link" href="<?= request_escape(admin_request_url(['view'=>'templates'])) ?>">Templates &amp; Options</a> · <a class="request-link" href="<?= request_escape(admin_request_url(['view'=>'security'])) ?>">Account security</a> · <a class="request-link" href="<?= request_escape(admin_request_url(['view'=>'audit'])) ?>">Activity log</a></nav>
 <section class="request-panel admin-form-panel">
     <p class="admin-context-note">Changes apply to new checkouts. Existing order totals stay unchanged.</p>
     <form action="<?= request_escape($actionUrl) ?>" method="post">

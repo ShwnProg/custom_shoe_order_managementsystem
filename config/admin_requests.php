@@ -12,7 +12,7 @@ function admin_request_sections(): array
         'studio' => ['3D Design Orders', 'studio'],
         'ready' => ['Ready-to-Wear Orders', 'ready'],
         'payments' => ['Payments', 'payments'],
-        'production' => ['Production & Fulfillment', 'production'],
+        'production' => ['Production', 'production'],
         'fulfillment' => ['Fulfillment', 'fulfillment'],
         'products' => ['Products', 'products'],
         'inventory' => ['Inventory', 'ready'],
