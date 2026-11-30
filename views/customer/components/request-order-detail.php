@@ -99,7 +99,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
     <h2 id="order-quote"><?= $studio?'Price breakdown':(!$adminArea&&$status==='quoted'?'Your quote is ready':(!$adminArea&&$status==='accepted'?'Accepted quote':'Quote')) ?></h2>
     <?php if(!$adminArea&&$status==='quoted'): ?><p class="flow-quote-note">Review the breakdown below. Accept the quote to continue to payment, or decline if it doesn’t suit your request.</p><?php endif; ?>
     <dl class="request-pricing">
-        <div><dt><?= $studio ? 'Shoe and customization ('.(int)$shoe['quantity'].' pairs)' : 'Customization' ?></dt><dd><?= request_money((int) $quote['customization_centavos']) ?></dd></div>
+        <div><dt><?= $studio ? 'Shoe and customization ('.(int)$shoe['quantity'].((int)$shoe['quantity']===1?' pair)':' pairs)') : 'Customization' ?></dt><dd><?= request_money((int) $quote['customization_centavos']) ?></dd></div>
         <?php if ($catalog): ?><div><dt>VELTRA shoe</dt><dd><?= request_money((int) $quote['shoe_centavos']) ?></dd></div><?php endif; ?>
         <div><dt>Delivery</dt><dd><?= request_money((int) $quote['delivery_centavos']) ?></dd></div>
         <div><dt>Total</dt><dd><?= request_money((int) $quote['customization_centavos'] + (int) $quote['shoe_centavos'] + (int) $quote['delivery_centavos']) ?></dd></div>
@@ -116,7 +116,8 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
 </section>
 <?php endif; ?>
 <?php if ($adminArea): require __DIR__ . '/request-admin-actions.php'; endif; ?>
-    <?php require __DIR__ . '/order-operations.php'; ?>
+    <?php $opDeferWorkspace=$adminArea; require __DIR__ . '/order-operations.php'; ?>
+<?php if($adminArea): ?></div></div><div class="admin-order-secondary"><?php if(isset($opRules)): require __DIR__ . '/order-payment-records.php'; require __DIR__ . '/order-workspace.php'; endif; endif; ?>
 
 <details class="request-panel request-history" id="order-history"><summary>Request history</summary>
     <h2>Request history</h2>
@@ -130,5 +131,5 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
 </details>
 
 </div>
-</div>
+<?php if(!$adminArea): ?></div><?php endif; ?>
 

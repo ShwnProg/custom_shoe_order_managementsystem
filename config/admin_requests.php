@@ -8,9 +8,9 @@ function admin_request_sections(): array
     return [
         'dashboard' => ['Dashboard', 'dashboard'],
         'orders' => ['Orders', 'orders'],
-        'requests' => ['Customization Requests', 'request'],
-        'studio' => ['3D Design Orders', 'studio'],
-        'ready' => ['Ready-to-Wear Orders', 'ready'],
+        'requests' => ['Reference requests', 'request'],
+        'studio' => ['3D design orders', 'studio'],
+        'ready' => ['Ready-to-wear orders', 'ready'],
         'payments' => ['Payments', 'payments'],
         'production' => ['Production', 'production'],
         'fulfillment' => ['Fulfillment', 'fulfillment'],
@@ -23,6 +23,30 @@ function admin_request_sections(): array
         'settings' => ['Settings', 'settings'],
         'security' => ['Account security', 'shield'],
     ];
+}
+
+/** Sidebar follows the daily workflow, with store setup and administration below it. */
+function admin_sidebar_groups(): array
+{
+    return [
+        'Overview'=>['dashboard'=>null],
+        'Order management'=>[
+            'orders'=>['orders','requests','studio','ready'],
+            'payments'=>null,'production'=>null,'fulfillment'=>null,
+        ],
+        'Catalog'=>['products'=>null,'inventory'=>null],
+        'Administration'=>[
+            'reports'=>null,
+            'settings'=>['settings','templates','security','audit'],
+        ],
+    ];
+}
+
+function admin_sidebar_items(): array
+{
+    $items=[];
+    foreach(admin_sidebar_groups() as $group)$items+=$group;
+    return $items;
 }
 
 function admin_request_filters(string $view): array

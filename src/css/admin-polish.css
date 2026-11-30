@@ -139,3 +139,28 @@ body.admin-page { --admin-bg: #f7f7f3; --admin-muted: #73736a; --line: #e4e4dc; 
     .admin-page .admin-filter-tabs { gap: 20px; }
     .admin-sidebar-footer { padding: 16px 24px; }
 }
+/* A restrained active state shared by sidebar links at both levels. */
+.admin-page .admin-navigation a[aria-current=page] {
+ position:relative;
+ background:#ecefe6;
+ color:#292d25;
+ border:0;
+ border-radius:6px;
+ box-shadow:none;
+ font-weight:600;
+}
+.admin-page .admin-navigation a[aria-current=page]::before { content:none; display:none; }
+.admin-page .admin-navigation a[aria-current=page]:hover { background:#e9ece3; color:#292d25; }
+.admin-page .admin-sidebar-submenu a[aria-current=page] { padding-left:11px; }
+.admin-page .admin-sidebar-group-toggle.is-current-group { background:transparent; color:#434c3b; font-weight:500; }
+@media(forced-colors:active) {
+ .admin-page .admin-navigation a[aria-current=page] { outline:1px solid Highlight; outline-offset:-1px; }
+ .admin-page .admin-navigation a[aria-current=page]::before { content:none; display:none; }
+}
+/* Stable workflow groups make the menu order easy to scan. */
+.admin-sidebar-section + .admin-sidebar-section { margin-top:20px; }
+.admin-sidebar-section-label { padding:0 12px; margin:0 0 7px; font-size:9px; line-height:1.5; letter-spacing:.065em; text-transform:uppercase; font-weight:500; color:#93978a; }
+.admin-page .admin-sidebar-section > a { min-height:43px; margin:3px 0; }
+.admin-page .admin-sidebar-section > a,.admin-page .admin-sidebar-group-toggle { font-size:13px; padding:10px 12px; }
+.admin-sidebar-section:first-child .admin-sidebar-section-label { margin-top:0; }
+@media(max-width:850px) { .admin-page .admin-sidebar-section > a { min-height:44px; } }

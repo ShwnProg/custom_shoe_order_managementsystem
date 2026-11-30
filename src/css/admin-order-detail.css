@@ -1,0 +1,141 @@
+/* Order detail presentation only: shared customer views keep their own styling. */
+.admin-page[data-order-detail] .admin-topbar { background:#fff; backdrop-filter:none; }
+.admin-page[data-order-detail] .admin-back { margin-bottom:20px; font-size:.8125rem; }
+.admin-page[data-order-detail] .admin-manage-heading { padding:22px 24px; border:1px solid #e0e4d8; border-radius:12px 12px 0 0; background:#fff; }
+.admin-page[data-order-detail] .admin-manage-heading__title { align-items:center; gap:15px; }
+.admin-page[data-order-detail] .admin-eyebrow { font-size:.6875rem; font-weight:600; letter-spacing:.06em; color:#727e65; }
+.admin-page[data-order-detail] .admin-manage-mode { border:1px solid #e5e9de; border-radius:6px; background:#f7f8f3; font-size:.625rem; padding:6px 9px; color:#6e795e; }
+.admin-page[data-order-detail] .admin-manage-heading .flow-progress { margin:18px 0 0; padding:0; gap:14px; }
+.admin-page[data-order-detail] .flow-progress li { gap:9px; padding-bottom:12px; font-size:.6875rem; line-height:1.5; }
+.admin-page[data-order-detail] .flow-progress-marker { width:28px; height:28px; font-size:.6875rem; }
+.admin-page[data-order-detail] .flow-manage-next { padding:19px 24px; margin:0 0 24px; border:1px solid #e0e4d8; border-top:0; border-radius:0 0 12px 12px; background:#f4f7ee; gap:20px; align-items:center; }
+.admin-page[data-order-detail] .flow-owner { font-size:.625rem; letter-spacing:.06em; color:#6f805f; font-weight:600; }
+.admin-page[data-order-detail] .flow-manage-next p { font-size:.8125rem; line-height:1.7; margin:6px 0 0; color:#3e4c34; }
+.admin-page[data-order-detail] .flow-requirements { gap:12px; margin:10px 0 0; }
+.admin-page[data-order-detail] .flow-requirements li { font-size:.6875rem; color:#6a795b; }
+.admin-page[data-order-detail] .flow-next-link { border-radius:7px; min-height:42px; font-size:.75rem; border-color:#d4ddc8; padding:10px 14px; }
+.admin-page[data-order-detail] .request-details-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start; }
+.admin-page[data-order-detail] .request-details-side { display:grid; gap:20px; min-width:0; }
+.admin-page[data-order-detail] .request-details-overview { grid-row:auto; }
+.admin-page[data-order-detail] .request-details-layout > .request-panel,.admin-page[data-order-detail] .request-details-side > .request-panel { margin:0; padding:24px; min-width:0; border:1px solid #e1e5da; border-radius:10px; background:#fff; box-shadow:0 2px 5px #252f1602; }
+.admin-page[data-order-detail] .request-panel h2 { font-size:.9375rem; line-height:1.5; margin:0 0 17px; font-weight:600; color:#30382a; }
+.admin-page[data-order-detail] .request-panel h3 { font-size:.8125rem; line-height:1.5; margin:18px 0 10px; color:#37442d; }
+.admin-page[data-order-detail] .request-panel p,.admin-page[data-order-detail] .request-panel li { font-size:.8125rem; line-height:1.75; }
+.admin-page[data-order-detail] .request-panel > p { margin:0 0 16px; }
+.admin-page[data-order-detail] .request-panel > :last-child { margin-bottom:0; }
+.admin-page[data-order-detail] .request-summary { gap:14px; align-items:start; margin:0 0 18px; }
+.admin-page[data-order-detail] .request-summary h2 { margin:0; }
+.admin-page[data-order-detail] .request-status { font-size:.625rem; line-height:1.5; border-radius:5px; padding:5px 8px; white-space:normal; }
+.admin-page[data-order-detail] .order-info-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:0 0 20px; padding:16px; border:1px solid #ecefe5; border-radius:8px; background:#f8f9f5; }
+.admin-page[data-order-detail] .order-info-grid dt { font-size:.625rem; margin-bottom:6px; color:#8a927d; }
+.admin-page[data-order-detail] .order-info-grid dd { font-size:.75rem; line-height:1.8; margin:0; color:#4a5540; }
+.admin-page[data-order-detail] .request-pricing { margin:0 0 18px; }
+.admin-page[data-order-detail] .request-pricing > div { gap:16px; padding:9px 0; font-size:.8125rem; line-height:1.6; }
+.admin-page[data-order-detail] .request-pricing dt { color:#737d68; }
+.admin-page[data-order-detail] .request-pricing dd { font-variant-numeric:tabular-nums; color:#333e2c; white-space:nowrap; }
+.admin-page[data-order-detail] .request-pricing > div:last-child { border-top:1px solid #e6eadf; margin-top:5px; padding-top:13px; font-weight:600; }
+.admin-page[data-order-detail] .request-pricing > div:last-child dt { color:#333e2c; }
+.admin-page[data-order-detail] .flow-quote-note,.admin-page[data-order-detail] .flow-internal-note { font-size:.6875rem; line-height:1.7; padding:12px 14px; border:1px solid #e9ece2; border-radius:7px; background:#f8f9f4; color:#7c856f; }
+.admin-page[data-order-detail] .request-panel details > summary { font-size:.75rem; line-height:1.6; padding:12px 0; min-height:44px; color:#536446; cursor:pointer; }
+.admin-page[data-order-detail] .request-review-images { display:flex; flex-wrap:wrap; gap:12px; }
+.admin-page[data-order-detail] .request-review-images a { display:grid; gap:9px; padding:9px; width:145px; border:1px solid #e5e9df; border-radius:8px; font-size:.6875rem; color:#68765b; text-decoration:none; }
+.admin-page[data-order-detail] .request-review-images img { width:100%; height:112px; object-fit:contain; background:#f7f7f2; border-radius:5px; }
+.admin-page[data-order-detail] .request-field { margin:0 0 17px; }
+.admin-page[data-order-detail] .request-field label { display:block; margin-bottom:7px; font-size:.6875rem; line-height:1.5; font-weight:500; color:#59654d; }
+.admin-page[data-order-detail] .request-field :is(input:not([type=checkbox]):not([type=file]),select,textarea) { min-height:44px; padding:11px 12px; border:1px solid #d9e0d0; border-radius:7px; width:100%; box-sizing:border-box; font:inherit; font-size:.8125rem; background:#fff; }
+.admin-page[data-order-detail] .request-field textarea { min-height:104px; resize:vertical; line-height:1.7; }
+.admin-page[data-order-detail] .request-panel :is(.request-primary,.request-secondary,.request-link) { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; border-radius:7px; padding:10px 14px; font-size:.75rem; line-height:1.5; }
+.admin-page[data-order-detail] #order-workshop { grid-column:1/-1; }
+.admin-page[data-order-detail] .order-workshop-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:24px; }
+.admin-page[data-order-detail] .order-workshop-eyebrow { display:block; margin-bottom:7px; font-size:.625rem; text-transform:uppercase; letter-spacing:.08em; font-weight:600; color:#79836f; }
+.admin-page[data-order-detail] .order-workshop-heading h2 { margin:0 0 5px; font-size:1rem; }
+.admin-page[data-order-detail] .order-workshop-heading p { margin:0; color:#74806a; font-size:.75rem; }
+.admin-page[data-order-detail] .order-workshop-private { display:inline-flex; align-items:center; gap:6px; padding:6px 9px; border-radius:5px; background:#f3f5ef; color:#69775d; font-size:.625rem; white-space:nowrap; }
+.admin-page[data-order-detail] .order-workshop-fields { display:grid; grid-template-columns:minmax(190px,1fr) minmax(0,2fr); gap:32px; }
+.admin-page[data-order-detail] .order-workshop-fields .request-field label { font-size:.75rem; font-weight:600; color:#424e38; }
+.admin-page[data-order-detail] .order-workshop-fields .request-field small { display:block; margin-top:8px; font-size:.6875rem; line-height:1.6; color:#78846d; }
+.admin-page[data-order-detail] .order-workshop-fields .request-field:last-child { margin-bottom:0; }
+.admin-page[data-order-detail] .order-workshop-note { display:flex; align-items:flex-start; gap:8px; margin:18px 0 0; color:#7a856f; font-size:.6875rem; line-height:1.7; }
+.admin-page[data-order-detail] .order-workshop-note i { margin-top:4px; }
+.admin-page[data-order-detail] .order-workshop-notes textarea { min-height:124px; }
+.admin-page[data-order-detail] .order-workshop-actions { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:10px; margin-top:24px; padding-top:20px; border-top:1px solid #e9ece3; }
+.admin-page[data-order-detail] .order-workshop-actions .request-secondary { margin-right:auto; text-decoration:none; }
+.admin-page[data-order-detail] .request-details-side > .admin-danger { grid-column:1/-1; padding:8px 24px; background:#fdfcfb; border-color:#e9e2dc; }
+.admin-page[data-order-detail] .admin-danger details > summary { font-weight:600; color:#875647; }
+.admin-page[data-order-detail] .admin-danger details[open] > summary { border-bottom:1px solid #eee5de; margin-bottom:16px; }
+.admin-page[data-order-detail] .admin-danger details[open] { padding-bottom:16px; }
+.admin-page[data-order-detail] .admin-danger form { max-width:720px; }
+.admin-page[data-order-detail] :is(.request-field input,.request-field textarea,.request-secondary,.request-primary,summary):focus-visible { outline:2px solid #657652; outline-offset:3px; }
+.admin-page[data-order-detail] .request-history { grid-column:1/-1; }
+.admin-page[data-order-detail] .request-history > h2 { display:none; }
+.admin-page[data-order-detail] .request-history[open] > summary { border-bottom:1px solid #e7ebdf; margin-bottom:16px; }
+.admin-page[data-order-detail] .request-history > .request-list { padding-left:20px; }
+.admin-page[data-order-detail] .admin-back { margin-bottom:12px; font-size:13px; }
+.admin-page[data-order-detail] .admin-manage-heading { margin:0; }
+.admin-page[data-order-detail] .admin-manage-heading .flow-progress { margin-top:22px; }
+.admin-page[data-order-detail] .flow-progress li { font-size:12px; }
+.admin-page[data-order-detail] .flow-manage-next { margin-bottom:24px; }
+.admin-page[data-order-detail] .flow-manage-next p { font-size:14px; }
+.admin-page[data-order-detail] .flow-requirements li { font-size:12px; }
+.admin-page[data-order-detail] .request-details-layout { grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:24px; }
+.admin-page[data-order-detail] .admin-order-secondary { display:grid; gap:20px; margin-top:24px; min-width:0; }
+.admin-page[data-order-detail] .admin-order-secondary > .request-panel { margin:0; padding:24px; border:1px solid #e1e5da; border-radius:10px; background:#fff; min-width:0; }
+.admin-page[data-order-detail] .request-panel h2 { font-size:16px; margin-bottom:20px; }
+.admin-page[data-order-detail] .request-panel h3 { font-size:14px; }
+.admin-page[data-order-detail] .request-panel p,.admin-page[data-order-detail] .request-panel li { font-size:14px; line-height:1.7; overflow-wrap:anywhere; }
+.admin-page[data-order-detail] .request-panel small { font-size:12px; line-height:1.7; }
+.admin-page[data-order-detail] .request-details-overview > p { margin-bottom:22px; }
+.admin-page[data-order-detail] .request-summary { gap:12px; margin-bottom:20px; }
+.admin-page[data-order-detail] .request-status { font-size:11px; }
+.admin-page[data-order-detail] .order-info-grid { gap:20px; padding:18px; margin-bottom:24px; }
+.admin-page[data-order-detail] .order-info-grid dt { font-size:11px; }
+.admin-page[data-order-detail] .order-info-grid dd { font-size:13px; }
+.admin-page[data-order-detail] .request-pricing > div { font-size:14px; padding:10px 0; }
+.admin-page[data-order-detail] .request-pricing > div:last-child dd { font-size:18px; }
+.admin-page[data-order-detail] .request-panel details > summary { font-size:13px; }
+.admin-page[data-order-detail] .request-details-overview > details { border-block:1px solid #ecefe6; margin:18px 0; }
+.admin-page[data-order-detail] .request-review-images a { width:180px; font-size:12px; padding:10px; }
+.admin-page[data-order-detail] .request-review-images img { height:140px; }
+.admin-page[data-order-detail] .flow-quote-note { font-size:12px; }
+.admin-page[data-order-detail] .request-panel :is(.request-primary,.request-secondary,.request-link) { min-height:44px; font-size:13px; }
+.admin-page[data-order-detail] .request-panel .request-field label { font-size:13px; }
+.admin-page[data-order-detail] .admin-order-secondary > .admin-danger { padding:8px 24px; background:#fdfcfb; border-color:#e9e2dc; }
+.admin-page[data-order-detail] :is(.request-panel[id],#order-quote,#payment-records-title) { scroll-margin-top:104px; }
+.admin-page[data-order-detail] .order-payment-card > h2 { margin-bottom:6px; }
+.admin-page[data-order-detail] .order-payment-card > p { max-width:760px; color:#74776e; font-size:13px; }
+.admin-page[data-order-detail] .order-payment-card > .request-pricing { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:24px; margin:28px 0 24px; border:0; border-radius:0; background:transparent; }
+.admin-page[data-order-detail] .order-payment-card > .request-pricing > div { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:8px; margin:0; padding:0; border:0; font-weight:400; }
+.admin-page[data-order-detail] .order-payment-card > .request-pricing dt { font-size:12px; line-height:1.6; color:#71766b; }
+.admin-page[data-order-detail] .order-payment-card > .request-pricing dd { margin:0; font-size:18px; line-height:1.5; font-weight:600; color:#30352b; }
+.admin-page[data-order-detail] .order-payment-card > .request-pricing > div:last-child { padding-left:24px; border-left:1px solid #e5e7df; background:transparent; }
+.admin-page[data-order-detail] .order-payment-card > .request-pricing > div:last-child dt { color:#30352b; font-weight:600; }
+.admin-page[data-order-detail] .order-payment-card > details { border-top:1px solid #e9ece3; margin-top:0; }
+.admin-page[data-order-detail] .order-payment-card > details > summary { padding:16px 0 0; color:#414b38; font-weight:500; }
+.admin-page[data-order-detail] .order-payment-card > details[open] > summary { padding-bottom:16px; }
+.admin-page[data-order-detail] .order-payment-card .ops-entry { padding:18px 0; border:0; border-top:1px solid #eceee7; border-radius:0; margin:0; background:transparent; }
+.admin-page[data-order-detail] .order-payment-card .ops-entry h3 { margin:0 0 8px; }
+@media(max-width:1050px) {
+ .admin-page[data-order-detail] .order-payment-card > .request-pricing { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .admin-page[data-order-detail] .order-payment-card > .request-pricing > div:last-child { grid-column:1/-1; flex-direction:row; align-items:center; justify-content:space-between; padding:16px 0 0; border-left:0; border-top:1px solid #e5e7df; }
+ .admin-page[data-order-detail] .request-details-layout { grid-template-columns:minmax(0,1fr); gap:16px; }
+ .admin-page[data-order-detail] .request-details-overview { grid-row:auto; }
+}
+@media(max-width:600px) {
+ .admin-page[data-order-detail] .admin-order-secondary { gap:16px; margin-top:16px; }
+ .admin-page[data-order-detail] .admin-order-secondary > .request-panel { padding:20px 16px; }
+ .admin-page[data-order-detail] .admin-order-secondary > .admin-danger { padding:4px 16px; }
+ .admin-page[data-order-detail] .order-workshop-heading { flex-wrap:wrap; margin-bottom:20px; }
+ .admin-page[data-order-detail] .order-workshop-fields { grid-template-columns:minmax(0,1fr); gap:20px; }
+ .admin-page[data-order-detail] .order-workshop-actions { flex-direction:column-reverse; align-items:stretch; margin-top:20px; padding-top:16px; }
+ .admin-page[data-order-detail] .order-workshop-actions :is(.request-primary,.request-secondary) { width:100%; margin:0; }
+ .admin-page[data-order-detail] .request-details-side > .admin-danger { padding:4px 16px; }
+ .admin-page[data-order-detail] .admin-manage-heading { padding:18px 16px; }
+ .admin-page[data-order-detail] .admin-manage-heading .flow-progress { gap:12px; }
+ .admin-page[data-order-detail] .flow-progress li { font-size:.625rem; flex-direction:row; align-items:center; }
+ .admin-page[data-order-detail] .flow-progress-marker { width:24px; height:24px; flex-shrink:0; }
+ .admin-page[data-order-detail] .flow-manage-next { padding:17px 16px; gap:15px; align-items:stretch; }
+ .admin-page[data-order-detail] .flow-manage-next .flow-next-link { width:100%; }
+ .admin-page[data-order-detail] .request-details-layout > .request-panel,.admin-page[data-order-detail] .request-details-side > .request-panel { padding:18px 16px; }
+ .admin-page[data-order-detail] .order-info-grid { grid-template-columns:1fr; padding:13px; gap:12px; }
+ .admin-page[data-order-detail] .request-pricing > div { font-size:.75rem; gap:12px; }
+}

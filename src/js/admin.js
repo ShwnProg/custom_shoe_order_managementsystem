@@ -38,24 +38,16 @@ document.addEventListener('keydown', event => {
         menu.querySelector('summary').focus();
     });
 });
-const orderMenu = document.querySelector('.admin-order-menu');
-const orderToggle = document.querySelector('.admin-order-toggle');
-const orderSubmenu = document.getElementById('admin-order-submenu');
-const orderMenuKey = 'veltra_admin_orders_open:' + document.body.dataset.adminId;
-function setOrderMenu(open) {
-    orderToggle.setAttribute('aria-expanded', String(open));
-    orderSubmenu.hidden = !open;
-}
-if (orderMenu && orderToggle && orderSubmenu) {
-    let open = orderMenu.dataset.orderActive === 'true';
-    try { if (!open) open = sessionStorage.getItem(orderMenuKey) === 'true'; } catch {}
-    setOrderMenu(open);
-    orderToggle.addEventListener('click', () => {
-        const expanded = orderToggle.getAttribute('aria-expanded') !== 'true';
-        setOrderMenu(expanded);
-        try { sessionStorage.setItem(orderMenuKey, String(expanded)); } catch {}
-    });
-}
+document.querySelectorAll('[data-nav-group]').forEach(group=>{
+    const toggle=group.querySelector('button'),submenu=group.querySelector('.admin-sidebar-submenu');
+    const key='veltra_admin_nav:'+document.body.dataset.adminId+':'+group.dataset.navGroup;
+    const setOpen=open=>{toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;};
+    let open=group.dataset.navActive==='true';
+    try{if(!open)open=sessionStorage.getItem(key)==='true';}catch{}
+    setOpen(open);
+    toggle.addEventListener('click',()=>{const expanded=toggle.getAttribute('aria-expanded')!=='true';setOpen(expanded);try{sessionStorage.setItem(key,String(expanded));}catch{}});
+});
+sidebar.querySelectorAll('a[href]').forEach(link=>link.addEventListener('click',()=>{if(mobile.matches)setSidebar(false);}));
 sidebar.inert = mobile.matches;
 
 function setSidebar(open, restoreFocus = true) {

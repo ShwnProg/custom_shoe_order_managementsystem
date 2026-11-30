@@ -1,9 +1,25 @@
 <?php
-// Product setup and stock movements have distinct destinations.
-foreach(['dashboard','orders','products','inventory','reports','settings'] as $key):
+$activeDestination=$section;
+if(!empty($id)&&in_array($section,['requests','studio','ready'],true)&&($context['from']??'')==='orders')$activeDestination='orders';
+foreach(admin_sidebar_groups() as $groupLabel=>$groupItems):
+?>
+<div class="admin-sidebar-section"><p class="admin-sidebar-section-label"><?= request_escape($groupLabel) ?></p>
+<?php foreach($groupItems as $key=>$children):
     if(!admin_section_allowed($conn,(int)$currentUser['user_id'],$key))continue;
     [$label,$icon]=$sections[$key];
-    $selected=$section===$key||($key==='orders'&&in_array($section,['requests','studio','ready','payments','production','fulfillment'],true))||($key==='settings'&&in_array($section,['templates','audit','security'],true));
+    if($children):
+        $expanded=in_array($activeDestination,$children,true);
 ?>
-<a href="<?= request_escape(admin_request_url(['view'=>$key])) ?>" <?= $selected?'aria-current="page"':'' ?>><?= customer_icon($icon) ?><span><?= request_escape($label) ?></span></a>
+<div class="admin-sidebar-group" data-nav-group="<?= request_escape($key) ?>" data-nav-active="<?= $expanded?'true':'false' ?>">
+<button type="button" class="admin-sidebar-group-toggle<?= $expanded?' is-current-group':'' ?>" aria-expanded="<?= $expanded?'true':'false' ?>" aria-controls="admin-submenu-<?= request_escape($key) ?>"><?= customer_icon($icon) ?><span><?= request_escape($label) ?></span><?= customer_icon('chevron','admin-sidebar-group-chevron') ?></button>
+<div class="admin-sidebar-submenu" id="admin-submenu-<?= request_escape($key) ?>" <?= !$expanded?'hidden':'' ?>>
+<?php foreach($children as $destination): if(!admin_section_allowed($conn,(int)$currentUser['user_id'],$destination))continue;
+    $childLabel=$destination==='orders'?'All orders':($destination==='settings'?'General':$sections[$destination][0]);
+?>
+<a href="<?= request_escape(admin_request_url(['view'=>$destination])) ?>" <?= $activeDestination===$destination?'aria-current="page"':'' ?>><?= request_escape($childLabel) ?></a>
+<?php endforeach; ?></div></div>
+<?php else: ?>
+<a href="<?= request_escape(admin_request_url(['view'=>$key])) ?>" <?= $activeDestination===$key?'aria-current="page"':'' ?>><?= customer_icon($icon) ?><span><?= request_escape($label) ?></span></a>
+<?php endif; endforeach; ?></div>
 <?php endforeach; ?>
+<noscript><style>.admin-sidebar-submenu[hidden]{display:block!important}.admin-sidebar-group-toggle{pointer-events:none}</style></noscript>

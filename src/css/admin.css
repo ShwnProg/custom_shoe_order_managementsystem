@@ -460,13 +460,18 @@ body.admin-page {
  .admin-page-action-label { display:none; }
  .admin-topbar-actions { gap:6px; }
 }
-/* Shared navigation keeps settings and order destinations discoverable. */
-.admin-section-navigation { display:flex; gap:4px; flex-wrap:wrap; align-items:center; padding:6px; margin:0 0 24px; border:1px solid var(--line); border-radius:9px; background:#fff; }
-.admin-section-navigation a { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:10px 13px; border-radius:6px; color:#737a69; font-size:.75rem; line-height:1.4; text-decoration:none; white-space:nowrap; }
-.admin-section-navigation a:hover { color:#34422b; background:#f6f7f1; }
-.admin-section-navigation a[aria-current=page] { background:#edf1e6; color:#35452b; font-weight:600; box-shadow:inset 0 0 0 1px #dce4ce; }
-.admin-section-navigation a:focus-visible { outline:2px solid #829573; outline-offset:1px; }
-@media(max-width:650px) {
- .admin-section-navigation { flex-wrap:nowrap; overflow-x:auto; max-width:100%; scrollbar-width:thin; margin-bottom:18px; padding:5px; }
- .admin-section-navigation a { flex-shrink:0; min-height:44px; padding:10px 12px; font-size:.6875rem; }
-}
+/* One sidebar owns admin destinations; groups disclose a single child level. */
+.admin-page .admin-navigation > a,.admin-page .admin-sidebar-group-toggle { min-height:43px; margin:3px 0; }
+.admin-sidebar-group-toggle { display:flex; align-items:center; gap:11px; width:100%; padding:11px 12px; border:0; border-radius:8px; background:transparent; color:#626258; font:inherit; font-size:.8125rem; text-align:left; cursor:pointer; }
+.admin-sidebar-group-toggle > span { flex:1; }
+.admin-sidebar-group-toggle:hover { background:#f1f2eb; color:#343d2b; }
+.admin-sidebar-group-toggle.is-current-group { color:#36452c; font-weight:600; }
+.admin-sidebar-group-toggle .admin-sidebar-group-chevron { width:11px; height:11px; font-size:10px; transition:transform .15s; }
+.admin-sidebar-group-toggle[aria-expanded=true] .admin-sidebar-group-chevron { transform:rotate(90deg); }
+.admin-sidebar-submenu { margin:3px 0 10px 21px; padding:0 0 0 12px; border-left:1px solid #e2e6d8; }
+.admin-sidebar-submenu[hidden] { display:none!important; }
+.admin-page .admin-sidebar-submenu a { min-height:40px; margin:3px 0; padding:9px 11px; font-size:.75rem; line-height:1.5; border-radius:6px; border-left:0; box-shadow:none; }
+.admin-page .admin-sidebar-submenu a[aria-current=page] { color:#34482b; background:#eaf0e1; box-shadow:inset 2px 0 #70845b; font-weight:600; }
+.admin-sidebar-group-toggle:focus-visible { outline:2px solid #829573; outline-offset:2px; }
+@media(max-width:850px) { .admin-page .admin-sidebar-submenu a { min-height:44px; } }
+@media(prefers-reduced-motion:reduce) { .admin-sidebar-group-chevron { transition:none!important; } }

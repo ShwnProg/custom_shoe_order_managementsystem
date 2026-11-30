@@ -16,12 +16,12 @@ $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->que
     <title><?= request_escape($title) ?> | VELTRA Admin</title>
     <link rel="icon" href="<?= request_escape(app_url('assets/brand/veltra-symbol.png')) ?>">
     <?php foreach (['customer.css', 'custom-request.css', 'admin.css', 'flow.css'] as $style): ?>
-        <link rel="stylesheet" href="<?= request_escape(app_url('src/css/' . $style . '?v=section-nav-13')) ?>">
+        <link rel="stylesheet" href="<?= request_escape(app_url('src/css/' . $style . '?v=sidebar-navigation-15')) ?>">
     <?php endforeach; ?>
-    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-polish.css?v=1')) ?>">
+    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-polish.css?v=4')) ?>">
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/notifications.css?v=1')) ?>">
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-security.css')) ?>">
-    <script src="<?= request_escape(app_url('src/js/admin.js?v=quote-delivery-10')) ?>" defer></script>
+    <script src="<?= request_escape(app_url('src/js/admin.js?v=sidebar-navigation-11')) ?>" defer></script>
     <script src="<?= request_escape(app_url('src/js/notifications-live.js?v=1')) ?>" defer></script>
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/journey.css?v=1')) ?>">
     <script src="<?= request_escape(app_url('src/js/journey.js?v=1')) ?>" defer></script>
@@ -31,9 +31,10 @@ $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->que
     <script src="<?= request_escape(app_url('src/vendor/sweetalert2/sweetalert2.min.js')) ?>" defer></script>
     <script src="<?= request_escape(app_url('src/js/admin-messages.js?v=3')) ?>" defer></script>
     <?php if($section==='products'&&!empty($editing)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-product-editor.css?v=9')) ?>"><?php endif; ?>
+    <?php if(!empty($order)||!empty($readyOrder)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-order-detail.css?v=5')) ?>"><?php endif; ?>
     <?php require __DIR__ . '/components/icons.php'; ?>
 </head>
-<body class="customer-page admin-page" data-admin-id="<?= (int) $currentUser['user_id'] ?>" data-admin-section="<?= request_escape($section) ?>">
+<body class="customer-page admin-page" data-admin-id="<?= (int) $currentUser['user_id'] ?>" data-admin-section="<?= request_escape($section) ?>" <?= !empty($order)||!empty($readyOrder)?'data-order-detail':'' ?>>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="admin-shell">
         <aside class="admin-sidebar" id="admin-sidebar">
