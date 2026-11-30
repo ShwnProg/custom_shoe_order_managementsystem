@@ -43,9 +43,9 @@ ob_start();
                     <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
                     <input type="hidden" name="cart_payload">
                     <button class="button button--dark" type="submit" data-cart-checkout data-checkout-group="ready">Checkout ready-to-wear <?= customer_icon('arrow') ?></button>
-                    <button class="button button--dark" type="submit" data-cart-design-checkout data-checkout-group="designs" hidden>Checkout 3D designs <?= customer_icon('arrow') ?></button>
+                    <button class="button button--dark" type="submit" data-cart-design-checkout data-checkout-group="designs" hidden>Checkout next 3D design <?= customer_icon('arrow') ?></button>
                 </form>
-                <p data-cart-review-note>3D designs use calculated prices—no separate quote. Check out each product type separately.</p>
+                <p data-cart-review-note>Check out one 3D design at a time, starting with the first design in your cart. Other items stay here. Ready-to-wear shoes use a separate checkout.</p>
                 <a class="text-link" href="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>">Continue shopping <?= customer_icon('arrow') ?></a>
             </aside>
         </div>

@@ -128,3 +128,98 @@
  .order-heading-row { gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .order-receipt > summary .system-icon { transition: none; } }
+
+/* Customer order details: one reading flow, with payment and fulfillment alongside. */
+.order-detail-page { background:#f7f7f3; color:#242722; }
+.order-detail-page .order-detail-header { padding:26px 0 28px; background:#fff; }
+.order-detail-page .order-detail-header h1 { font-size:30px; line-height:1.25; letter-spacing:-.035em; }
+.order-detail-page .order-back-link { margin-bottom:20px; min-height:32px; font-size:13px; }
+.order-detail-page .request-shell { padding-top:24px; }
+.order-detail-page .flow-status-card { padding:22px 24px; gap:16px; margin-bottom:0; }
+.order-detail-page .flow-status-card:not(:has(+ .flow-progress)) { margin-bottom:24px; border-radius:9px; }
+.order-detail-page .flow-status-card h2 { font-size:18px; margin-bottom:5px; }
+.order-detail-page .flow-status-copy > p:last-child { font-size:14px; line-height:1.65; }
+.order-detail-page .order-status-icon { border-radius:8px; background:#f3f4ed; }
+.order-detail-page .flow-progress { margin-bottom:24px; padding:20px 24px; gap:16px; }
+.order-detail-page .flow-progress li { font-size:12px; gap:10px; }
+.order-detail-page .flow-progress-marker { width:27px; height:27px; font-size:11px; }
+.order-detail-page .flow-next-link { min-height:44px; font-size:13px; border-radius:6px; }
+.order-detail-page :is(.request-details-layout,.customer-order-grid) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:22px; align-items:stretch; }
+.order-detail-page .request-details-side { display:contents; }
+.order-detail-page :is(.request-details-layout,.customer-order-grid) .request-panel { margin:0; padding:26px; min-width:0; border:1px solid #e0e3d9; border-radius:9px; background:#fff; }
+.order-detail-page :is(.request-details-overview,.request-quote-panel,.order-items-panel,.request-history,.order-cancellation-panel),
+.order-detail-page .request-details-side > details.request-panel { grid-column:1/-1; }
+.order-detail-page .customer-order-grid > .ops-panel,
+.order-detail-page .customer-order-grid > .order-fulfillment-panel { grid-column:auto; grid-row:auto; }
+.order-detail-page .request-panel :is(h2,.request-summary h2) { margin:0; font-size:18px; line-height:1.4; letter-spacing:-.02em; font-weight:600; }
+.order-detail-page .request-panel h3 { font-size:15px; line-height:1.5; font-weight:600; }
+.order-detail-page .request-panel p { font-size:14px; line-height:1.75; }
+.order-detail-page .request-panel small { font-size:12px; line-height:1.6; }
+.order-detail-page .request-summary { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:22px; }
+.order-detail-page .request-status { font-size:11px; line-height:1.5; padding:5px 9px; border-radius:5px; }
+.order-detail-page .customer-design-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,.9fr); gap:32px; align-items:center; }
+.order-detail-page .customer-design-visuals { order:-1; min-width:0; }
+.order-detail-page .customer-design-copy { min-width:0; overflow-wrap:anywhere; }
+.order-detail-page .customer-design-copy > p { margin:0 0 18px; color:#60685a; }
+.order-detail-page .customer-design-copy > p > strong { display:inline-block; margin-bottom:6px; font-size:20px; line-height:1.45; letter-spacing:-.025em; color:#282f22; }
+.order-detail-page .customer-design-copy > details { border-block:1px solid #e6e9df; margin:18px 0; }
+.order-detail-page .customer-design-copy summary { min-height:44px; padding:12px 0; font-size:13px; font-weight:500; cursor:pointer; }
+.order-detail-page .customer-design-copy .request-list { margin:0; padding:0 0 12px 18px; font-size:13px; line-height:1.8; color:#656e5c; }
+.order-detail-page .customer-design-copy .request-list li { padding:4px 0; }
+.order-detail-page .customer-design-visuals .my-orders-files-heading { margin:0 0 10px; padding:0; border:0; font-size:12px; font-weight:500; color:#6b7461; }
+.order-detail-page .request-details-overview .request-review-images { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:12px; margin:0; }
+.order-detail-page .request-details-overview .request-review-images a { display:flex; flex-direction:column; gap:9px; width:auto; font-size:12px; color:#626e56; text-decoration:none; }
+.order-detail-page .request-details-overview .request-review-images img { display:block; width:100%; height:240px; margin:0; aspect-ratio:auto; object-fit:contain; background:#f6f5f0; border:0; border-radius:7px; }
+.order-detail-page .customer-design-visuals .request-preview { margin:0; background:#f6f5f0; border-radius:7px; }
+.order-detail-page .customer-design-visuals .request-preview img { width:100%; height:240px; object-fit:contain; }
+.order-detail-page .customer-design-body:not(:has(img)) { grid-template-columns:1fr; }
+.order-detail-page .customer-design-visuals:not(:has(img)) { display:none; }
+.order-detail-page .order-panel-heading { margin-bottom:22px; gap:12px; }
+.order-detail-page .order-costs > div { font-size:14px; margin-bottom:14px; line-height:1.6; }
+.order-detail-page .order-costs > .order-cost-total { font-size:17px; margin-top:18px; padding-top:16px; }
+.order-detail-page .order-costs > .order-cost-balance { margin-bottom:0; }
+.order-detail-page .order-payment-method { margin-top:20px; padding:18px 0; }
+.order-detail-page .order-payment-method strong { font-size:13px; }
+.order-detail-page .order-payment-method p { font-size:12px; line-height:1.65; }
+.order-detail-page .order-payment-badge { border-radius:5px; font-size:11px; padding:5px 9px; }
+.order-detail-page .order-fulfillment-columns { gap:20px; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); }
+.order-detail-page .order-fulfillment-panel .order-label { font-size:11px; margin-bottom:9px; }
+.order-detail-page .order-fulfillment-panel .order-contact-name { font-size:14px; }
+.order-detail-page .order-fulfillment-panel :is(.order-muted,.order-address) { font-size:13px; line-height:1.75; }
+.order-detail-page .order-fulfillment-panel .order-pickup-note { font-size:12px; line-height:1.7; }
+.order-detail-page .order-shop-contact { line-height:1.65; gap:12px; }
+.order-detail-page .request-history { padding:8px 26px!important; }
+.order-detail-page .request-history > summary { min-height:48px; padding:14px 0; font-size:14px; font-weight:500; cursor:pointer; }
+.order-detail-page .request-history > h2 { display:none; }
+.order-detail-page .request-history[open] > summary { border-bottom:1px solid #e6e9df; margin-bottom:12px; }
+.order-detail-page .request-history .request-list { margin:0 0 14px; padding-left:4px; }
+.order-detail-page .request-history li { font-size:13px; line-height:1.7; }
+.order-detail-page .request-panel :is(.request-primary,.request-secondary) { min-height:44px; border-radius:6px; font-size:13px; padding:11px 16px; }
+.order-detail-page .request-panel :is(input,textarea,select) { font-size:14px; }
+.order-detail-page :is(.order-feedback,.ready-payment-note) { font-size:13px; line-height:1.7; }
+@media(max-width:800px) {
+ .order-detail-page :is(.request-details-layout,.customer-order-grid) { grid-template-columns:minmax(0,1fr); gap:18px; }
+ .order-detail-page .customer-order-grid > .request-panel { grid-column:1!important; grid-row:auto!important; order:initial; }
+ .order-detail-page .customer-design-body { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; }
+ .order-detail-page .flow-progress { gap:12px; padding:18px; }
+}
+@media(max-width:560px) {
+ .order-detail-page .order-detail-header { padding:18px 0 24px; }
+ .order-detail-page .order-detail-header h1 { font-size:26px; }
+ .order-detail-page .request-shell { padding-top:18px; }
+ .order-detail-page .flow-status-card { padding:18px 16px; }
+ .order-detail-page .flow-status-card .flow-next-link { grid-column:1/-1; width:100%; }
+ .order-detail-page .flow-progress { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 16px; padding:16px; }
+ .order-detail-page .flow-progress li { flex-direction:row; align-items:center; font-size:11px; }
+ .order-detail-page :is(.request-details-layout,.customer-order-grid) .request-panel { padding:20px 16px; }
+ .order-detail-page .customer-design-body { grid-template-columns:1fr; gap:20px; }
+ .order-detail-page .customer-design-copy > p > strong { font-size:19px; }
+ .order-detail-page .request-details-overview .request-review-images img { height:220px; }
+ .order-detail-page .order-fulfillment-columns { grid-template-columns:1fr; }
+ .order-detail-page .request-history { padding:6px 16px!important; }
+ .order-detail-page .request-panel .order-panel-heading h2 { font-size:17px; }
+}
+
+.order-detail-page .order-fulfillment-panel { display:flex; flex-direction:column; }
+.order-detail-page .order-fulfillment-panel .order-shop-contact { margin-top:auto; padding-top:18px; }
+.order-detail-page .customer-design-copy .order-design-unit-note { font-size:13px; color:#717b66; }

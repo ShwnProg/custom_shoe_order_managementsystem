@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
-const {startPhpServer}=require('../tools/php-server.cjs'),{chromium}=require(path.join(process.env.TEMP,'soleform-dom-check/node_modules/playwright'));
+const {startPhpServer}=require('../tools/php-server.cjs'),{chromium}=require("playwright");
 test('upper upgrade is explicit, survives reload, preserves old saves and allows independent toe edits without duplicate charges',{timeout:180000},async()=>{
  const server=await startPhpServer();let browser;
  try{

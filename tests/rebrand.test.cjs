@@ -4,7 +4,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { startPhpServer, phpExecutable } = require("../tools/php-server.cjs");
-const { chromium } = require(path.join(process.env.TEMP, "soleform-dom-check/node_modules/playwright"));
+const { chromium } = require("playwright");
 
 test("VELTRA branding, supplied transparent logos and original persistence across PHP surfaces", { timeout: 180000 }, async () => {
   const server = await startPhpServer();

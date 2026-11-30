@@ -4,7 +4,7 @@ const path = require('node:path');
 const fs = require('node:fs/promises');
 const { execFileSync } = require('node:child_process');
 const { startPhpServer, phpExecutable } = require('../tools/php-server.cjs');
-const { chromium } = require(path.join(process.env.TEMP, 'soleform-dom-check/node_modules/playwright'));
+const { chromium } = require("playwright");
 
 test('Card fields at checkout, card/COD only, validation, COD placement and responsive layout', { timeout: 180000 }, async () => {
   let fixture, server, browser;

@@ -43,7 +43,7 @@ node --test --test-concurrency=1 tests/*.test.cjs
 node tests/studio-smoke.cjs
 ```
 
-Browser tests use headless Microsoft Edge and temporary Playwright/linkedom packages described in the [studio guide](docs/STUDIO_SETUP.md). PHP must be installed; `PHP_BINARY` can select its executable. Tests use temporary loopback PHP servers; the SQL test creates its own isolated MySQL instance.
+Run `npm ci` to install the locked test dependencies. `npm run test:core` runs the server workflow checks without browser automation. Browser tests use headless Microsoft Edge with the project-local Playwright package described in the [studio guide](docs/STUDIO_SETUP.md). PHP must be installed; `PHP_BINARY` can select its executable. Tests use temporary loopback PHP servers; the SQL test creates its own isolated MySQL instance.
 
 For subdirectory hosting, keep the project beneath the web document root and open its existing PHP URLs with that directory prefix. `config/paths.php` detects the prefix, or `APP_BASE_URL` can explicitly provide it. Root and subdirectory regression checks cover both automatic and configured paths.
 
@@ -63,11 +63,11 @@ SET role = 'admin'
 WHERE email = 'designated-admin@example.com';
 ```
 
-Sign in to that account to open the [admin dashboard](views/admin/customization-requests.php?view=dashboard). The sidebar includes Customization Requests, Payment Verification, Production, and Fulfillment. Each list opens the same request detail with the actions available for its current status. Enter payment instructions and, for customer-owned pairs, shipping or drop-off instructions when sending a quote. Confirm receipt and inspection before starting work on a customer-owned pair.
+Sign in to that account to open the [admin dashboard](views/admin/customization-requests.php?view=dashboard). The sidebar includes Customization Requests, Payment Verification, Production, and Fulfillment. Each list opens the same request detail with the actions available for its current status. Stripe payment guidance is supplied automatically. For customer-owned pairs, enter shipping or drop-off instructions when sending a quote. Confirm receipt and inspection before starting work on a customer-owned pair.
 
 ## Shop catalog
 
-Apply `database/migrations/014_manage_catalog.sql` after the earlier migrations to enable product management. It publishes Form One Low, Studio High, and Ease Slip from the existing seed and hides the sample placeholder styles. The **Products** item in the admin sidebar manages descriptions, prices, badges, cover photos, visibility, and inventory by color and size. New colors start at zero stock. The custom design request selector uses published products with available sizes.
+Apply `database/migrations/014_manage_catalog.sql` after the earlier migrations to enable product management. It publishes Form One Low, Studio High, and Ease Slip from the existing seed and hides the sample placeholder styles. The **Products** item in the admin sidebar manages descriptions, prices, badges, cover photos, visibility, and inventory by color and size. Add colors, sizes, photos and their initial quantities during product setup; use Inventory for subsequent Stock In/Stock Out. The custom design request selector uses published products with available sizes.
 
 ## Ready-to-wear checkout
 
@@ -84,3 +84,5 @@ VELTRA Court and VELTRA Street share a template-aware editor and the catalog in 
 3D designs use server-calculated fixed checkout totals, payment, production, QC and fulfillment; they do not use quotes. Reference uploads retain admin review, quote and customer acceptance. Customer-owned shoes additionally require receipt and inspection before production. Ready-to-wear prepaid and COD orders retain their separate payment and stock rules. Older unpaid studio submissions remain recoverable through checkout; accepted and paid historical records keep their snapshots. See the [current deployment and verification guide](docs/PRODUCTION_READINESS.md) for release checks.
 
 Current roles and workflows: [Customer and Admin](docs/TWO_ROLE_MODEL.md). Apply tracked migration 027 when upgrading; restricted legacy staff become Customers, with historical records preserved.
+
+Current order, reservation, collection and external-refund rules: [Order workflow](docs/ORDER_WORKFLOW.md). Apply tracked migration 029 when upgrading.

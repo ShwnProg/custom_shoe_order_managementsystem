@@ -93,7 +93,7 @@ The browser mock repository is not connected to MySQL. Future authenticated PHP 
 
 ## Verification
 
-Run `node --test --test-concurrency=1 tests/*.test.cjs` from the root. Test-only Playwright, linkedom and prettier are installed outside the repo at `%TEMP%/soleform-dom-check/node_modules`; the website does not need them. Browser tests launch isolated headless Edge and start PHP servers on temporary loopback ports. Screenshots are written to `%TEMP%/soleform-dom-check/screenshots`.
+Run `node --test --test-concurrency=1 tests/*.test.cjs` from the root. Run `npm ci` at the project root to install the pinned Playwright, linkedom and prettier test dependencies. The website does not need them, and node_modules is blocked from HTTP access. `npm run test:core` runs server workflow checks without a browser. Browser tests launch isolated headless Edge and start PHP servers on temporary loopback ports. Screenshots are written to `%TEMP%/soleform-dom-check/screenshots`.
 
 The tests additionally check genuine logo transparency, one-category disclosure, keyboard palette/tab navigation, and geometry framing. The tests cover real 11-mesh geometry and attributes, independent textured materials, camera stability on color changes, all 12 compatible finish/pattern combinations with distinct rendered appearances, repeated-price selection, save/reload, review sizing, quantity, immutable cart copies, explicit V1 migration, invalid/blocked storage, direct mesh picking, missing-model retry, context-loss recovery, forced WebGL failure, responsive overflow and part navigation at 1440, 1280, 820, 390, 320 and short landscape widths. The ready-pair product regression suite remains included.
 

@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs/promises');
 const {randomBytes}=require('node:crypto'),{execFileSync}=require('node:child_process'),{pathToFileURL}=require('node:url');
 const {startPhpServer,phpExecutable}=require('../tools/php-server.cjs');
-const {chromium}=require(path.join(process.env.TEMP,'soleform-dom-check/node_modules/playwright'));
+const {chromium}=require("playwright");
 test('admin source menus, scoped pagination, immutable submissions, mixed ready lines and accessible mobile navigation',{timeout:180000},async()=>{
  const database='veltra_admin_test_'+randomBytes(5).toString('hex'),password='Admin-navigation-test-47';
  const {defaultDesign}=await import(pathToFileURL(path.resolve('src/js/studio/state.js')));

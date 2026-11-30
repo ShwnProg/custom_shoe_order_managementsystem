@@ -1,0 +1,13 @@
+{
+  "name": "veltra-project-checks",
+  "private": true,
+  "scripts": {
+    "test:core": "node --test --test-concurrency=1 tests/reservation-flow.test.cjs tests/admin-operations.test.cjs tests/studio-fixed-checkout.test.cjs tests/inventory-workflow.test.cjs tests/quote-delivery.test.cjs tests/journey-ui.test.cjs tests/staff-access.test.cjs tests/release-security.test.cjs tests/variant-management.test.cjs tests/order-navigation.test.cjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.cjs"
+  },
+  "devDependencies": {
+    "linkedom": "0.18.15",
+    "playwright": "1.65.1",
+    "prettier": "3.10.1"
+  }
+}

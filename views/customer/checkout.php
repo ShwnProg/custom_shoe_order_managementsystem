@@ -56,6 +56,7 @@ if ($cartMode && array_key_exists('cart_payload', $input)) {
         }
         $newDraft = CartCheckout::draft($input['cart_payload']);
         if ($newDraft['designs'] && $newDraft['quantities']) throw new DomainException('Check out 3D designs and ready-to-wear shoes separately using the two checkout buttons in your cart.');
+        if (count($newDraft['designs'])>1) throw new DomainException('Check out one 3D design at a time. Your other designs stay in the cart.');
         $checkout->selections($newDraft['quantities']);
         $_SESSION['cart_checkout_draft'] = $newDraft + ['user' => $userId];
         header('Location: ' . $cartCheckoutUrl, true, 303);
@@ -242,6 +243,7 @@ ob_start();
             </section><?php endif; ?>
             <section class="request-panel ready-order-summary" aria-labelledby="ready-summary">
                 <h2 id="ready-summary">Order summary</h2>
+                <?php if(!$studioOnly): ?><p class="ready-payment-note">Stock is reserved when you place the order. For card orders, complete payment within one hour. An unfinished payment is checked before stock is released.</p><?php endif; ?>
                 <?php foreach ($lines as $line): ?>
                     <div class="ready-product">
                         <?php if (!empty($cover)): ?><img width="88" height="66" src="<?= request_escape(app_url(Catalog::coverPath($cover))) ?>" alt=""><?php endif; ?>

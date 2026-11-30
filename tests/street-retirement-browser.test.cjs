@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
 const {startPhpServer}=require('../tools/php-server.cjs');
-const {chromium}=require(path.join(process.env.TEMP,'soleform-dom-check/node_modules/playwright'));
+const {chromium}=require("playwright");
 test('older saved Street designs and drafts open with ten controls, clear current estimates and intact archival selections',{timeout:180000},async()=>{
  const server=await startPhpServer();let browser;
  try{

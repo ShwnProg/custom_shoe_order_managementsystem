@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),{randomBytes}=require('node:crypto'),{execFileSync}=require('node:child_process'),{pathToFileURL}=require('node:url');
-const {startPhpServer,phpExecutable}=require('../tools/php-server.cjs'),{chromium}=require(path.join(process.env.TEMP,'soleform-dom-check/node_modules/playwright'));
+const {startPhpServer,phpExecutable}=require('../tools/php-server.cjs'),{chromium}=require("playwright");
 test('admin UI hierarchy, grouped navigation, header notifications, permissions and responsive renders',{timeout:240000},async()=>{
  const database='veltra_ops_ui_'+randomBytes(5).toString('hex'),password='Operations-test-password-47';
  const {defaultDesign}=await import(pathToFileURL(path.resolve('src/js/studio/state.js')));const config=defaultDesign(102);config.size=40;

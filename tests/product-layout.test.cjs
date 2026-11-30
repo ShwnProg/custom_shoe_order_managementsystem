@@ -5,11 +5,7 @@ const path = require("node:path");
 const os = require("node:os");
 const { startPhpServer } = require("../tools/php-server.cjs");
 const { chromium } = require(
-    path.join(
-        process.env.SOLEFORM_TEST_MODULES ||
-            path.join(os.tmpdir(), "soleform-dom-check", "node_modules"),
-        "playwright",
-    ),
+    "playwright",
 );
 const output = path.join(os.tmpdir(), "soleform-dom-check", "screenshots");
 test(

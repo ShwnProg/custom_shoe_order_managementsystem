@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { startPhpServer } = require("../tools/php-server.cjs");
 const { chromium } = require(
-  path.join(process.env.TEMP, "soleform-dom-check/node_modules/playwright"),
+  "playwright",
 );
 
 test(

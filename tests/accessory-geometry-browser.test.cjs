@@ -3,7 +3,7 @@ const test = require("node:test"),
   path = require("node:path");
 const { startPhpServer } = require("../tools/php-server.cjs");
 const { chromium } = require(
-  path.join(process.env.TEMP, "soleform-dom-check/node_modules/playwright"),
+  "playwright",
 );
 test(
   "actual alpha decals, opaque tongues and outer-eyelet hardware clear the upper on both feet",

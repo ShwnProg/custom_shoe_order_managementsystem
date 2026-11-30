@@ -12,7 +12,7 @@ Customer: design or shop, save designs, checkout, accept/decline reference quote
 
 - 3D: design → checkout at server-calculated price → verified payment → production → QC → delivery/pickup → completed. No quotation.
 - Reference: submit → Admin review/quote → Customer acceptance → verified payment → production → QC → delivery/pickup → completed. Customer-owned shoes require receipt and inspection; catalog shoes retain variant and inventory validation.
-- Ready-to-wear prepaid: checkout → verified payment/stock reservation → confirmation → packing → delivery/pickup → completed.
+- Ready-to-wear prepaid: checkout and stock reservation → verified payment → confirmation → packing → delivery/pickup → completed.
 - Ready-to-wear COD: delivery checkout/stock reservation → confirmation → packing → shipping → verified collection → completed.
 
 Assignments are never required. Cancellation and refund processing remain separate. Repeated submissions must not duplicate orders, collections or stock movements.
@@ -39,3 +39,5 @@ Migration 027 was applied locally on 2026-11-29 after a verified private snapsho
 ## Verification limits
 
 Automated tests use isolated databases and simulated payment providers. External Stripe, Google and email delivery require separate configuration and external testing. This change does not enable live payments.
+
+The current single-Admin collection and refund actions are documented in [Order workflow](ORDER_WORKFLOW.md). Old pending ledger entries remain reviewable; new completed external refunds do not require a separate self-approval step.

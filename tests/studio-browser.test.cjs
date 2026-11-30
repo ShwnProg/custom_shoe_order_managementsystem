@@ -4,7 +4,7 @@ const test = require("node:test"),
   path = require("node:path"),
   { startPhpServer } = require("../tools/php-server.cjs");
 const { chromium } = require(
-  path.join(process.env.TEMP, "soleform-dom-check/node_modules/playwright"),
+  "playwright",
 );
 test(
   "focused 11-part workspace: real surfaces, migration, saved designs, review, snapshots and responsive layouts",

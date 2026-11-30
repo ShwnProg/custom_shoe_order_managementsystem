@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
 const {startPhpServer}=require('../tools/php-server.cjs');
-const {chromium}=require(path.join(process.env.TEMP,'soleform-dom-check/node_modules/playwright'));
+const {chromium}=require("playwright");
 test('theme controls preserve material/pattern choices, undo colors, recover drafts, restore source and fit mobile',{timeout:180000},async()=>{
  const server=await startPhpServer();let browser;
  try{

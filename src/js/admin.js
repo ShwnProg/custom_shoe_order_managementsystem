@@ -122,6 +122,9 @@ document.querySelectorAll('dialog').forEach(modal => {
 const confirmations = {
     delete_variant: "Remove this color and size from the shop? Existing orders and their history will be preserved. Other sizes and their color photo stay available.",
     delete_product: "Remove this product from the catalog and shop? Existing orders and their history will be preserved.",
+    cod_collect: "Record cash collected for this delivery? Confirm the amount and date before saving.",
+    refund_record: "Record this completed external refund? This action does not transfer money or restock shoes.",
+    payment_reconcile: "Record this exceptional external payment? Check that Stripe has not already confirmed it.",
     payment_verify: "Confirm that the money was actually received, or the refund was actually completed? This does not transfer funds.",
     payment_reject: "Reject this entry? A reason is required and the customer can resubmit.",
     cancel: "Cancel this order? Stock may be released; refunds remain a separate recorded action.",

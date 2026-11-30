@@ -90,6 +90,7 @@ final class StripePayments
         if ($this->ops->query("SELECT 1 FROM admin_payments WHERE order_kind=? AND order_id=? AND status='pending' AND entry_kind='payment'",[$kind,$order['id']])->fetchColumn()) throw new DomainException('Your payment proof is already under review.');
         $amount = (int)$order['due_centavos']-$this->ops->totals($kind,(int)$order['id'])['received'];
         if ($amount<1) throw new DomainException('This order is already paid.');
+        (new OrderReservations($this->db))->ensure($kind,$order,(int)$order['user_id']);
         return $amount;
     }
 
@@ -104,6 +105,7 @@ final class StripePayments
         $this->db->beginTransaction();
         try {
             $order = $this->ops->order($kind,$id,$owner,true);
+            if((new StripeCardPayments($this->db))->active($kind,$id))throw new DomainException('An inline card payment is already open. Continue it from Payments.');
             $amount = $this->eligible($kind,$order);
             $attempt = $this->active($kind,$id);
             if (!$attempt) {
@@ -188,10 +190,12 @@ final class StripePayments
                 $balance = (int)$order['due_centavos']-$this->ops->totals($kind,$orderId)['received'];
                 // Preserve late payments for admin review rather than over-crediting a changed/cancelled order.
                 $credit = ($kind==='ready'?$order['status']==='awaiting_payment':$order['status']==='accepted') && $balance===(int)$attempt['amount_centavos'];
+                if ($credit) { try { (new OrderReservations($this->db))->ensure($kind,$order,$owner); } catch (DomainException) { $credit=false; } }
                 $this->ops->query("INSERT INTO admin_payments(order_kind,order_id,entry_kind,amount_centavos,method,reference,reference_key,status,payment_date,submitted_by,verified_at,reason,submission_key) VALUES(?,?,'payment',?,'card',?,?,?,CURRENT_DATE(),?,IF(?=1,NOW(),NULL),?,?)",[
                     $kind,$orderId,$attempt['amount_centavos'],$reference,hash('sha256','stripe-demo:'.$reference),$credit?'verified':'pending',$owner,(int)$credit,
                     $credit?'Card payment confirmed automatically by Stripe.':'Card payment requires admin reconciliation.',$id]);
                 if ($credit) {
+                    (new OrderReservations($this->db))->deadline($kind,$orderId,false);
                     if ($kind==='ready') $this->ops->query("UPDATE ready_pair_orders SET status='paid' WHERE id=?",[$orderId]);
                     else $this->ops->query('UPDATE custom_design_requests SET payment_verified=1,version=version+1 WHERE id=?',[$orderId]);
                 }
@@ -201,6 +205,8 @@ final class StripePayments
                 $state = $credit?'paid':'attention';
             }
             $this->ops->query('UPDATE stripe_demo_checkouts SET state=? WHERE id=?',[$state,$id]);
+            $kind=$initial['order_kind'];$orderId=(int)$initial['order_id'];
+            if($state==='expired'&&$this->ops->totals($kind,$orderId)['received']===0&&($kind==='ready'?$order['status']==='awaiting_payment':$order['status']==='accepted')&&!$this->active($kind,$orderId)&&!(new StripeCardPayments($this->db))->active($kind,$orderId))(new OrderReservations($this->db))->release($kind,$order,(int)$order['user_id'],'Expired unpaid checkout');
             $this->db->commit(); return $state;
         } catch (Throwable $e) { $this->db->rollBack(); throw $e; }
     }

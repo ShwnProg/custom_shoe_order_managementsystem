@@ -37,8 +37,9 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <h2><?= $adminArea?'Customer &amp; design':'Your design' ?></h2>
         <?php render_request_status($status,$order['shoe_source']); ?>
     </div>
+    <?php if(!$adminArea): ?><div class="customer-design-body"><div class="customer-design-copy"><?php endif; ?>
     <?php if ($adminArea): ?><p class="request-text"><strong><?= request_escape(trim($order['firstname'] . ' ' . $order['lastname'])) ?></strong><br><?= request_escape($order['email']) ?></p><?php endif; ?>
-    <?php if (!empty($shoe['request_details'])): $requestContact=$shoe['request_details']; ?>
+    <?php if (!empty($shoe['request_details'])&&($adminArea||!AdminOperations::enabled($conn)||in_array($status,['under_review','changes_requested','quoted','declined','cancelled','rejected'],true))): $requestContact=$shoe['request_details']; ?>
         <dl class="order-info-grid"><div><dt>Contact</dt><dd><?= request_escape($requestContact['contact_name']) ?><br><?= request_escape($requestContact['contact_phone']) ?></dd></div><div><dt>Fulfillment</dt><dd><?= request_escape($requestContact['fulfillment']==='pickup'?'Store pickup':'Delivery') ?><?php if(!empty($requestContact['delivery_address'])): ?><br><?= request_escape($requestContact['delivery_address']) ?><?php endif; ?></dd></div></dl>
     <?php endif; ?>
     <?php if ($studio): ?>
@@ -52,16 +53,17 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
                 <?php foreach ($shoe['accessories'] as $accessory): ?><li><?= request_escape($accessory) ?></li><?php endforeach; ?>
             </ul>
         </details>
-        <?php if (isset($shoe['pricing'])): ?>
+        <?php if (isset($shoe['pricing'])&&($adminArea||!$fixedStudio)): ?>
             <p class="request-text"><?= $fixedStudio?'Design subtotal':'Calculated design price' ?>: <strong><?= request_money((int) $shoe['pricing']['lineCentavos']) ?></strong><br><small><?= request_money((int) $shoe['pricing']['unitCentavos']) ?> per pair &times; <?= (int) $shoe['quantity'] ?>. <?= $fixedStudio?'Confirmed at checkout.':'Review the current price at checkout.' ?></small></p>
-        <?php endif; ?>
+        <?php elseif(isset($shoe['pricing'])&&$fixedStudio): ?><p class="order-design-unit-note"><?= request_money((int)$shoe['pricing']['unitCentavos']) ?> per pair &middot; Price confirmed at checkout.</p><?php endif; ?>
     <?php else: ?>
         <p><?= $own ? 'Customer-owned shoes' : request_escape($shoe['name'] . ' · ' . $shoe['color'] . ' · Size ' . $shoe['eu_size']) ?></p>
     <?php endif; ?>
+    <?php if(!$adminArea): ?></div><div class="customer-design-visuals"><?php endif; ?>
     <?php if ($catalog && !empty($shoe['image'])): ?>
         <figure class="request-preview"><img src="<?= request_escape(app_url($shoe['image'])) ?>" alt="<?= request_escape($shoe['name']) ?>"></figure>
     <?php endif; ?>
-    <?php if ($images): ?><h3 class="my-orders-files-heading">Submitted images</h3><?php endif; ?>
+    <?php if ($images): ?><h3 class="my-orders-files-heading"><?= !$adminArea&&$studio?'Design preview':'Submitted images' ?></h3><?php endif; ?>
     <div class="request-review-images">
         <?php foreach ($images as $kind): ?>
             <?php $url = request_image_url($kind, $id); ?>
@@ -72,6 +74,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <script type="application/json" data-studio-request-preview><?= json_encode(['config' => $shoe['configuration'], 'version' => $shoe['presentation_version'] ?? null], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
         <script type="module" src="<?= request_escape(app_url('src/js/studio/request-preview.js')) ?>"></script>
     <?php endif; ?>
+    <?php if(!$adminArea): ?></div></div><?php endif; ?>
     <?php if ($order['notes'] !== ''): ?>
         <h3 class="my-orders-files-heading">Design notes</h3>
         <p class="request-text"><?= request_escape($order['notes']) ?></p>
@@ -94,8 +97,8 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
 </section>
 <div class="request-details-side">
 <?php if($studio && !$adminArea && in_array($status,['under_review','quoted','declined'],true)): ?><section class="request-panel" id="order-checkout"><p class="overline">3D DESIGN · CHECKOUT</p><h2>Your design is ready.</h2><p>Confirm the calculated price and choose pickup or delivery. No separate quote is needed.</p><a class="request-primary" href="<?= request_escape(app_url('views/customer/checkout.php?studio_request='.$id)) ?>">Continue to checkout <?= customer_icon('arrow') ?></a></section><?php endif; ?>
-<?php if ($quote): ?>
-<section class="request-panel">
+<?php if ($quote&&($adminArea||!$fixedStudio||!AdminOperations::enabled($conn))): ?>
+<section class="request-panel request-quote-panel">
     <h2 id="order-quote"><?= $studio?'Price breakdown':(!$adminArea&&$status==='quoted'?'Your quote is ready':(!$adminArea&&$status==='accepted'?'Accepted quote':'Quote')) ?></h2>
     <?php if(!$adminArea&&$status==='quoted'): ?><p class="flow-quote-note">Review the breakdown below. Accept the quote to continue to payment, or decline if it doesn’t suit your request.</p><?php endif; ?>
     <dl class="request-pricing">

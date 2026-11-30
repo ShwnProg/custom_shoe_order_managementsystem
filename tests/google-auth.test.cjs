@@ -6,7 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { startPhpServer, phpExecutable } = require('../tools/php-server.cjs');
-const { chromium } = require(path.join(process.env.TEMP, 'soleform-dom-check/node_modules/playwright'));
+const { chromium } = require("playwright");
 
 test('Google ID tokens require a valid signature, audience, issuer, expiry and verified email', () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'veltra-google-test-'));

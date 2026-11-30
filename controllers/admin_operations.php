@@ -8,6 +8,7 @@ $context=admin_request_context($_POST);$url=$admin?admin_request_url($context,$i
 if($admin&&$action==='catalog_settings')$url=admin_request_url(['view'=>'templates']).'&template_id='.(int)($_POST['template_id']??0);
 try{
  if(!csrf_is_valid(is_string($_POST['csrf_token']??null)?$_POST['csrf_token']:null)){http_response_code(403);exit('This form expired. Reload to continue.');}
+ if($admin&&$action==='payment_entry')throw new DomainException('This payment form has changed. Reload and use the COD collection, external reconciliation or completed refund action.');
  if($action==='staff_permissions'){http_response_code($admin?410:403);exit('Staff permissions have been retired.');}
  if(!AdminOperations::enabled($conn))throw new DomainException('Apply migration 020 before using operations.');
  $ops=new AdminOperations($conn);$settings=new AdminSettings($ops);

@@ -94,4 +94,8 @@ node --test tests/release-security.test.cjs tests/staff-access.test.cjs tests/or
 php tests/stripe-demo.php
 ```
 
-Tests use generated test database names and remove their fixtures. Browser review uses `node tools/preview-admin.cjs` for a disposable local admin/customer dataset; type `close` in that process to remove it. Production review must additionally cover real mail/provider integration, realistic data volumes, every staff role, desktop/phone accessibility, destructive dialogs and error recovery. Do not mark unrun checks as passed.
+Tests use generated test database names and remove their fixtures. Browser review uses `node tools/preview-admin.cjs` for a disposable local admin/customer dataset; type `close` in that process to remove it. Production review must additionally cover real mail/provider integration, realistic data volumes, both Customer and Admin roles, desktop/phone accessibility, destructive dialogs and error recovery. Do not mark unrun checks as passed.
+
+## Reservation maintenance
+
+Migration 029 adds unpaid reservation deadlines without expiring historical reservations. Run `php tools/expire-reservations.php` every five minutes using a scheduler on the application host. It reconciles/closes provider attempts before releasing stock; timeouts and processing payments retain their holds. Monitor retained holds and failed runs. See [Order workflow](ORDER_WORKFLOW.md). Local presentation setup can run the same command manually; do not present unattended expiry as configured until the scheduler is installed.

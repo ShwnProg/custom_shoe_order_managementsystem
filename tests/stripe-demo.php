@@ -21,6 +21,7 @@ try {
     $other = (int)$conn->query("SELECT user_id FROM users WHERE firstname='other'")->fetchColumn();
     $admin = (int)$conn->query("SELECT user_id FROM users WHERE role='admin'")->fetchColumn();
     $variant = (int)$conn->query('SELECT id FROM product_variants LIMIT 1')->fetchColumn();
+    $ops->query('UPDATE product_variants SET stock_quantity=100 WHERE id=?',[$variant]); // Independent payment scenarios need their own available pairs.
     putenv('STRIPE_SECRET_KEY=sk_test_fixture');
     putenv('STRIPE_PUBLISHABLE_KEY=pk_test_fixture');
     $sessions=[]; $creations=0; $timeout=false;

@@ -197,14 +197,13 @@ final class ReadyPairOrders
             foreach ($lines as $variantId => $line) {
                 $this->query('INSERT INTO ready_pair_order_items (order_id, variant_id, product_snapshot, quantity, unit_centavos) VALUES (?, ?, ?, ?, ?)',
                     [$id, $variantId, $this->snapshot($line), $line['quantity'], $line['unit_centavos']]);
-                if ($payment === 'cod') {
-                    $this->query('UPDATE product_variants SET stock_quantity = stock_quantity - ? WHERE id = ?', [$line['quantity'], $variantId]);
-                    Inventory::record($this->db,$variantId,(int)$line['stock_quantity'],(int)$line['stock_quantity']-$line['quantity'],$user,'order','Ready order stock reserved',['ready_order'=>$id]);
-                    if(AdminOperations::enabled($this->db))(new AdminOperations($this->db))->audit($user,'inventory',$variantId,'Ready order stock reserved',['quantity'=>(int)$line['stock_quantity']],['quantity'=>(int)$line['stock_quantity']-$line['quantity'],'ready_order'=>$id]);
-                }
+                // Card and COD both secure stock before accepting payment.
+                $this->query('UPDATE product_variants SET stock_quantity = stock_quantity - ? WHERE id = ?', [$line['quantity'], $variantId]);
+                Inventory::record($this->db,$variantId,(int)$line['stock_quantity'],(int)$line['stock_quantity']-$line['quantity'],$user,'order','Ready order stock reserved',['ready_order'=>$id]);
+                if(AdminOperations::enabled($this->db))(new AdminOperations($this->db))->audit($user,'inventory',$variantId,'Ready order stock reserved',['quantity'=>(int)$line['stock_quantity']],['quantity'=>(int)$line['stock_quantity']-$line['quantity'],'ready_order'=>$id]);
             }
             if(AdminOperations::enabled($this->db)){
-                $ops=new AdminOperations($this->db);$ops->work('ready',$ops->order('ready',$id),true);$ops->audit($user,'ready',$id,'Ready-to-wear order submitted',null,['quantity'=>array_sum($quantities),'total_centavos'=>$total]);
+                $ops=new AdminOperations($this->db);$ops->work('ready',$ops->order('ready',$id),true);$ops->query("UPDATE admin_order_work SET stock_state='reserved' WHERE order_kind='ready' AND order_id=?",[$id]);(new OrderReservations($this->db))->deadline('ready',$id,$payment==='card');$ops->audit($user,'ready',$id,'Ready-to-wear order submitted',null,['quantity'=>array_sum($quantities),'total_centavos'=>$total]);
             }
             if ($ownsTransaction) $this->db->commit();
             return $id;

@@ -8,6 +8,7 @@ $check('Production environment',getenv('APP_ENV')==='production','Use APP_ENV=pr
 $check('Restricted database account',getenv('DB_USER')!=='root'&&getenv('DB_PASSWORD')!=='','Use a dedicated, restricted application database account.');
 if($conn instanceof PDO){
  $schema=true;foreach(['admin_mfa','auth_attempts','database_migrations','product_color_photos','stripe_card_payments'] as $table){$q=$conn->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=?');$q->execute([$table]);$schema=$schema&&(bool)$q->fetchColumn();}
+ $check('Reservation expiry schema',$schema&&(new OrderReservations($conn))->hasExpiry(),'Apply tracked migration 029.');
  $check('Required schema',$schema,'Apply tracked migrations after backing up.');
  if($schema){$applied=$conn->query('SELECT filename,checksum FROM database_migrations')->fetchAll(PDO::FETCH_KEY_PAIR);$current=true;foreach(glob(__DIR__.'/../database/migrations/*.sql') as $file)$current=$current&&isset($applied[basename($file)])&&hash_equals($applied[basename($file)]??'',hash_file('sha256',$file));$check('Migration integrity',$current,'Apply pending migrations; investigate modified historical migrations.');
  $missing=(int)$conn->query("SELECT COUNT(*) FROM users u LEFT JOIN admin_mfa m ON m.user_id=u.user_id WHERE u.role='admin' AND m.user_id IS NULL")->fetchColumn();$check('Administrator authenticators',$missing===0,'Each administrator must enroll through Account security.');}

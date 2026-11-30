@@ -76,12 +76,27 @@ final class AdminOperations
         try{
             $order=$this->order($kind,$id,$admin?null:$actor,true);$work=$this->work($kind,$order,true);
             $rules=OrderManagement::rules($kind,$order,$work,$this->totals($kind,$id)['received']);
-            if(in_array($action,['payment_entry','payment_verify','cancel','reject'],true))StripePayments::guardManual($this->db,$kind,$id);
+            if(in_array($action,['payment_entry','payment_verify','cod_collect','refund_record','payment_reconcile','cancel','reject'],true))StripePayments::guardManual($this->db,$kind,$id);
             if($admin&&!AdminAccess::allowed($this->db,$actor))throw new DomainException('Administrator access required.');
-            if($action==='payment_entry'&&preg_match('/^[a-f0-9]{32}$/D',(string)($in['submission_key']??''))&&$this->query('SELECT 1 FROM admin_payments WHERE submission_key=?',[$in['submission_key']])->fetchColumn()){$this->db->commit();return;}
+            if(in_array($action,['payment_entry','cod_collect','refund_record','payment_reconcile'],true)&&preg_match('/^[a-f0-9]{32}$/D',(string)($in['submission_key']??''))&&($priorEntry=$this->query('SELECT * FROM admin_payments WHERE submission_key=?',[$in['submission_key']])->fetch(PDO::FETCH_ASSOC))){if($priorEntry['order_kind']!==$kind||(int)$priorEntry['order_id']!==$id||(int)$priorEntry['submitted_by']!==$actor)throw new DomainException('This submission key belongs to another operation.');if((int)$priorEntry['amount_centavos']!==self::money($in['amount']??null)||$priorEntry['entry_kind']!==($action==='refund_record'?'refund':($in['entry_kind']??'payment')))throw new DomainException('This form was already used for a different amount or entry.');$this->db->commit();return;}
             if((string)$work['version']!==($in['work_version']??null))throw new DomainException('This order changed. Reload before continuing.');
             $before=$work;
-            if($action==='payment_entry')$this->entry($kind,$order,$actor,$admin,$in,$proof);
+            if(in_array($action,['cod_collect','refund_record','payment_reconcile'],true)){
+                $this->require($actor,'payments');
+                if(($in['external_completed']??'')!=='1')throw new DomainException('Confirm that the collection or refund actually completed. This form does not transfer money.');
+                self::text($in,'reason',1500,true);
+                if($action==='cod_collect'){
+                    if($kind!=='ready'||$order['payment_method']!=='cod'||$order['fulfillment']!=='delivery'||$work['fulfillment']!=='shipped')throw new DomainException('Record COD collection after shipping an eligible delivery order.');
+                    $in['method']='cod';$in['entry_kind']='payment';
+                }elseif($action==='refund_record'){
+                    $in['entry_kind']='refund';self::text($in,'reference',120,true);
+                }else{
+                    $in['entry_kind']='payment';self::text($in,'reference',120,true);
+                }
+                $this->entry($kind,$order,$actor,true,$in,$proof);
+                $paymentId=(int)$this->db->lastInsertId();
+                $this->verify($kind,$order,$actor,array_replace($in,['payment_id'=>(string)$paymentId,'refund_date'=>$in['payment_date']??'','refund_method'=>$in['method']??'','refund_reference'=>$in['reference']??'']),true);
+            }elseif($action==='payment_entry')$this->entry($kind,$order,$actor,$admin,$in,$proof);
             elseif(in_array($action,['payment_verify','payment_reject'],true)){
                 $this->require($actor,'payments');$this->verify($kind,$order,$actor,$in,$action==='payment_verify');
             }elseif(in_array($action,['cancel','reject'],true)){
@@ -128,7 +143,8 @@ final class AdminOperations
             }else throw new DomainException('This action is unavailable.');
             $this->query('UPDATE admin_order_work SET version=version+1 WHERE order_kind=? AND order_id=?',[$kind,$id]);
             $table=$kind==='ready'?'ready_pair_orders':'custom_design_requests';$this->query("UPDATE $table SET updated_at=NOW() WHERE id=?",[$id]);
-            $this->audit($actor,$kind,$id,str_replace('_',' ',$action),$before,$this->work($kind,$order));
+            $actionLabel=['cod_collect'=>'COD collection recorded','refund_record'=>'Completed external refund recorded','payment_reconcile'=>'External payment reconciled'][$action]??str_replace('_',' ',$action);
+            $this->audit($actor,$kind,$id,$actionLabel,$before,$this->work($kind,$order));
             $this->db->commit();
         }catch(Throwable $e){$this->db->rollBack();throw $e;}
     }
@@ -168,7 +184,16 @@ final class AdminOperations
         $p=$this->query('SELECT * FROM admin_payments WHERE id=? AND order_kind=? AND order_id=? FOR UPDATE',[(int)($in['payment_id']??0),$kind,$order['id']])->fetch(PDO::FETCH_ASSOC);
         if(!$p||$p['status']!=='pending')throw new DomainException('This payment entry was already reviewed.');
         $t=$this->totals($kind,(int)$order['id']);
-        if($accept&&$p['entry_kind']==='payment'&&($order['status']==='cancelled'||$t['received']+(int)$p['amount_centavos']>(int)$order['due_centavos']))throw new DomainException('This payment cannot be credited to the current balance.');
+        $gatewayException=false;
+        if($p['entry_kind']==='payment'&&$p['method']==='card'){
+            foreach(['stripe_card_payments','stripe_demo_checkouts'] as $attemptTable){
+                $available=$attemptTable==='stripe_card_payments'?StripeCardPayments::installed($this->db):StripePayments::installed($this->db);
+                if($available&&$this->query("SELECT 1 FROM $attemptTable WHERE id=? AND order_kind=? AND order_id=? AND state='attention' AND amount_centavos=?",[$p['submission_key'],$kind,$order['id'],$p['amount_centavos']])->fetchColumn())$gatewayException=true;
+            }
+        }
+        if($accept&&$p['entry_kind']==='payment'&&!$gatewayException&&(in_array($order['status'],['cancelled','rejected'],true)||$t['received']+(int)$p['amount_centavos']>(int)$order['due_centavos']))throw new DomainException('This payment cannot be credited to the current balance.');
+        if(!$accept&&$gatewayException)throw new DomainException('Stripe confirmed this collection. Reconcile it; record any completed refund separately.');
+        if($accept&&$gatewayException)self::text($in,'reason',1500,true);
         if($accept&&$p['entry_kind']==='refund'&&(int)$p['amount_centavos']>$t['received']-$t['refunded'])throw new DomainException('The refund exceeds verified collections.');
         $reason=self::text($in,'reason',1500,!$accept||$p['entry_kind']==='refund');
         if($accept&&$p['entry_kind']==='refund'){
@@ -179,7 +204,11 @@ final class AdminOperations
         }
         $this->query('UPDATE admin_payments SET status=?,verified_by=?,verified_at=NOW(),reason=?,reference_key=IF(?=1,reference_key,NULL) WHERE id=?',[$accept?'verified':'rejected',$actor,$reason,(int)$accept,$p['id']]);
         $t=$this->totals($kind,(int)$order['id']);
-        if($t['received']>=(int)$order['due_centavos']&&$order['status']!=='cancelled'){
+        if($accept&&$p['entry_kind']==='payment'&&!in_array($order['status'],['cancelled','rejected'],true)){
+            if($kind==='request'||$order['status']==='awaiting_payment')(new OrderReservations($this->db))->ensure($kind,$order,$actor);
+            if($t['received']>=(int)$order['due_centavos'])(new OrderReservations($this->db))->deadline($kind,(int)$order['id'],false);
+        }
+        if($t['received']>=(int)$order['due_centavos']&&!in_array($order['status'],['cancelled','rejected'],true)){
             if($kind==='request')$this->query('UPDATE custom_design_requests SET payment_verified=1,version=version+1 WHERE id=?',[$order['id']]);
             else $this->query("UPDATE ready_pair_orders SET status='paid' WHERE id=?",[$order['id']]);
         }
@@ -203,13 +232,19 @@ final class AdminOperations
         $allowed=$kind==='request'?['under_review','changes_requested','quoted','declined','accepted']:['awaiting_payment','cod_pending','paid'];
         if(!in_array($order['status'],$allowed,true)||!in_array($work['fulfillment'],['unconfirmed','confirmed','packing'],true))throw new DomainException('This order has progressed too far for cancellation.');
         if(!$admin&&($order['status']==='accepted'||$order['status']==='paid'||$work['fulfillment']!=='unconfirmed'))throw new DomainException('Contact VELTRA to request cancellation at this stage.');
+        $shoeReturn='';
+        if($kind==='request'&&$order['shoe_source']==='own'&&!empty($order['shoes_received'])){
+            $shoeReturn=self::text($in,'return_details',1500,true);
+            $this->query("INSERT INTO custom_request_events(request_id,actor_id,label,message) VALUES(?,?,'Shoe return arrangements',?)",[$order['id'],$in['_actor'],$shoeReturn]);
+        }
         if($kind==='request'){
-            if($order['shoe_source']==='catalog'&&$order['status']==='accepted'&&$work['stock_state']!=='released')$this->stock((int)$in['_actor'],(int)$order['variant_id'],1,'Cancelled customization reservation',['request_id'=>$order['id'],'reason'=>$reason]);
+            if($order['shoe_source']==='catalog'&&$order['status']==='accepted'&&$work['stock_state']==='none')$this->query("UPDATE admin_order_work SET stock_state='reserved' WHERE order_kind='request' AND order_id=?",[$order['id']]);
+            (new OrderReservations($this->db))->release($kind,$order,(int)$in['_actor'],'Cancelled customization reservation');
             $this->query("UPDATE custom_design_requests SET status='cancelled',version=version+1 WHERE id=?",[$order['id']]);
         }else{
-            if($work['stock_state']==='reserved')foreach((new ReadyPairOrders($this->db))->orderItems($order) as $line)$this->stock((int)$in['_actor'],(int)$line['variant_id'],(int)$line['quantity'],'Cancelled ready-to-wear reservation',['ready_order_id'=>$order['id'],'reason'=>$reason]);
+            (new OrderReservations($this->db))->release($kind,$order,(int)$in['_actor'],'Cancelled ready-to-wear reservation');
             $this->query("UPDATE ready_pair_orders SET status='cancelled',cancelled_at=NOW() WHERE id=?",[$order['id']]);
         }
-        $this->query("UPDATE admin_order_work SET fulfillment='cancelled',stock_state='released',internal_notes=CONCAT(COALESCE(internal_notes,''),?) WHERE order_kind=? AND order_id=?",["\nCancellation: ".$reason,$kind,$order['id']]);
+        $this->query("UPDATE admin_order_work SET fulfillment='cancelled',stock_state='released',internal_notes=CONCAT(COALESCE(internal_notes,''),?) WHERE order_kind=? AND order_id=?",["\nCancellation: ".$reason.($shoeReturn!==''?"\nShoe return: ".$shoeReturn:''),$kind,$order['id']]);
     }
 }

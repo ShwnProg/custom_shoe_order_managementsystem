@@ -7,7 +7,7 @@ final class StudioOrders
 
     public static function prepare(PDO $db, int $owner, array $draft): array {
         if (!empty($draft['quantities']) || empty($draft['designs'])) throw new DomainException('Check out 3D designs separately from ready-to-wear shoes.');
-        if (count($draft['designs']) > 20) throw new DomainException('Check out up to 20 designs at a time.');
+        if (count($draft['designs']) !== 1) throw new DomainException('Check out one 3D design at a time. Your other designs stay in the cart.');
         return array_replace($draft,['user'=>$owner]);
     }
 

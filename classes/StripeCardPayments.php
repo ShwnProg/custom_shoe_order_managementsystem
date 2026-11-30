@@ -43,12 +43,15 @@ final class StripeCardPayments
         if ($prior && $prior['intent_id']) $this->refresh($prior['id'],$owner);
         $this->db->beginTransaction();
         try {
-            $order=$this->ops->order($kind,$id,$owner,true); $work=$this->ops->work($kind,$order,true);
+            $order=$this->ops->order($kind,$id,$owner,true);
+            if((new StripePayments($this->db))->active($kind,$id))throw new DomainException('Close the previous checkout before starting another payment.');
+            $work=$this->ops->work($kind,$order,true);
             if (($kind==='request'?$order['status']!=='accepted':$order['status']!=='awaiting_payment') || $work['legacy_verified']) throw new DomainException('This order is not awaiting payment.');
             if ($kind==='ready' && $order['payment_method']!=='card') $this->ops->query("UPDATE ready_pair_orders SET payment_method='card' WHERE id=?",[$id]);
             if ($this->ops->query("SELECT 1 FROM admin_payments WHERE order_kind=? AND order_id=? AND entry_kind='payment' AND status='pending'",[$kind,$id])->fetchColumn()) throw new DomainException('A payment is already awaiting review.');
             $amount=(int)$order['due_centavos']-$this->ops->totals($kind,$id)['received'];
             if ($amount<1) throw new DomainException('This order is already paid.');
+            (new OrderReservations($this->db))->ensure($kind,$order,$owner);
             $attempt=$this->active($kind,$id);
             if (!$attempt) {
                 $attempt=['id'=>bin2hex(random_bytes(16)),'amount_centavos'=>$amount,'intent_id'=>null,'environment'=>PaymentEnvironment::mode()];
@@ -105,10 +108,12 @@ final class StripeCardPayments
                 if ((int)($intent['amount_received']??0)!==(int)$attempt['amount_centavos']) throw new DomainException('The received card amount does not match the order.');
                 $balance=(int)$order['due_centavos']-$this->ops->totals($kind,$orderId)['received'];
                 $credit=($kind==='ready'?$order['status']==='awaiting_payment':$order['status']==='accepted') && $balance===(int)$attempt['amount_centavos'];
+                if ($credit) { try { (new OrderReservations($this->db))->ensure($kind,$order,$owner); } catch (DomainException) { $credit=false; } }
                 $this->ops->query("INSERT INTO admin_payments(order_kind,order_id,entry_kind,amount_centavos,method,reference,reference_key,status,payment_date,submitted_by,verified_at,reason,submission_key) VALUES(?,?,'payment',?,'card',?,?,?,CURRENT_DATE(),?,IF(?=1,NOW(),NULL),?,?)",[
                     $kind,$orderId,$attempt['amount_centavos'],$intent['id'],hash('sha256','stripe-card:'.$intent['id']),$credit?'verified':'pending',$owner,(int)$credit,
                     $credit?'Card payment confirmed automatically by Stripe.':'Card payment requires admin reconciliation.',$id]);
                 if ($credit) {
+                    (new OrderReservations($this->db))->deadline($kind,$orderId,false);
                     if ($kind==='ready') $this->ops->query("UPDATE ready_pair_orders SET status='paid' WHERE id=?",[$orderId]);
                     else $this->ops->query('UPDATE custom_design_requests SET payment_verified=1,version=version+1 WHERE id=?',[$orderId]);
                 }
@@ -116,7 +121,9 @@ final class StripeCardPayments
                 $this->ops->audit($owner,$kind,$orderId,$credit?'Card payment confirmed':'Card payment needs reconciliation',null,['intent'=>$intent['id'],'test_mode'=>!PaymentEnvironment::live(),'centavos'=>(int)$attempt['amount_centavos']]);
                 if (!$credit) $state='attention';
             }
-            $this->ops->query('UPDATE stripe_card_payments SET state=? WHERE id=?',[$state,$id]); $this->db->commit(); return $state;
+            $this->ops->query('UPDATE stripe_card_payments SET state=? WHERE id=?',[$state,$id]);
+            if ($state==='canceled' && $this->ops->totals($kind,$orderId)['received']===0 && ($kind==='ready'?$order['status']==='awaiting_payment':$order['status']==='accepted') && !(new StripePayments($this->db))->active($kind,$orderId) && !$this->active($kind,$orderId)) (new OrderReservations($this->db))->release($kind,$order,$owner,'Closed unpaid card payment');
+            $this->db->commit(); return $state;
         } catch (Throwable $e) { $this->db->rollBack(); throw $e; }
     }
     public function close(string $id,int $owner): string

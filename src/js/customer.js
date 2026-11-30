@@ -307,7 +307,8 @@ cartCheckoutForm?.addEventListener("submit", async event => {
     button.disabled = true;
     try {
         await (await customerCartRepository).getCart();
-        const cart = readCart().filter(item => button.dataset.checkoutGroup === 'designs' ? item.type === 'custom_design' : item.type !== 'custom_design');
+        const eligible = readCart().filter(item => button.dataset.checkoutGroup === 'designs' ? item.type === 'custom_design' : item.type !== 'custom_design');
+        const cart = button.dataset.checkoutGroup === 'designs' ? eligible.slice(0,1) : eligible;
         if (!cart.length || cart.some(item => item.pricingError)) {
             throw new Error("Review the unavailable items before continuing.");
         }

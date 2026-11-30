@@ -102,6 +102,7 @@
 .admin-page[data-order-detail] .admin-order-secondary > .admin-danger { padding:8px 24px; background:#fdfcfb; border-color:#e9e2dc; }
 .admin-page[data-order-detail] :is(.request-panel[id],#order-quote,#payment-records-title) { scroll-margin-top:104px; }
 .admin-page[data-order-detail] .order-payment-card > h2 { margin-bottom:6px; }
+.admin-page[data-order-detail] .admin-content > .request-details-layout + .order-payment-card { margin-top:24px; }
 .admin-page[data-order-detail] .order-payment-card > p { max-width:760px; color:#74776e; font-size:13px; }
 .admin-page[data-order-detail] .order-payment-card > .request-pricing { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:24px; margin:28px 0 24px; border:0; border-radius:0; background:transparent; }
 .admin-page[data-order-detail] .order-payment-card > .request-pricing > div { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:8px; margin:0; padding:0; border:0; font-weight:400; }

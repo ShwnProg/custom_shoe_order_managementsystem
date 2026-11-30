@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
-const {startPhpServer}=require('../tools/php-server.cjs'),{chromium}=require(path.join(process.env.TEMP,'soleform-dom-check/node_modules/playwright'));
+const {startPhpServer}=require('../tools/php-server.cjs'),{chromium}=require("playwright");
 test('outer accents on each foot select 2211; former medial locations hit plain side panels; color changes preserve other parts and camera',{timeout:120000},async()=>{
  const server=await startPhpServer();let browser;
  try{

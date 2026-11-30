@@ -4,4 +4,4 @@ Options -Indexes
 </FilesMatch>
 RewriteEngine On
 RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,END]
-RewriteRule ^(?:config|classes|database|tests|tools|docs|vendor|artifacts|storage)(?:/|$) - [F,END,NC]
+RewriteRule ^(?:config|classes|database|tests|tools|docs|vendor|node_modules|artifacts|storage)(?:/|$) - [F,END,NC]

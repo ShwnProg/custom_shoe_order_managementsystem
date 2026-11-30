@@ -368,6 +368,7 @@ final class CustomDesignRequests
                     if(AdminOperations::enabled($this->db)){
                         $quantity=(int)$this->db->query('SELECT stock_quantity FROM product_variants WHERE id='.(int)$request['variant_id'])->fetchColumn();
                         Inventory::record($this->db,(int)$request['variant_id'],$quantity+1,$quantity,$actor,'order','Customization quote accepted',['request_id'=>$id]);
+                        $reservationOps=new AdminOperations($this->db);$reservationOps->work('request',$request,true);$reservationOps->query("UPDATE admin_order_work SET stock_state='reserved' WHERE order_kind='request' AND order_id=?",[$id]);(new OrderReservations($this->db))->deadline('request',$id,true);
                         (new AdminOperations($this->db))->audit($actor,'inventory',(int)$request['variant_id'],'Customization quote accepted',['quantity'=>$quantity+1],['quantity'=>$quantity,'request_id'=>$id]);
                     }
                 }

@@ -6,7 +6,7 @@ const { randomBytes } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { startPhpServer, phpExecutable } = require('../tools/php-server.cjs');
-const { chromium } = require(path.join(process.env.TEMP, 'soleform-dom-check/node_modules/playwright'));
+const { chromium } = require("playwright");
 
 test('simplified flow: persistent account, private designs, direct requests, quotes, payments, revisions and completion', { timeout: 300000 }, async () => {
   const database = 'veltra_flow_test_' + randomBytes(5).toString('hex');

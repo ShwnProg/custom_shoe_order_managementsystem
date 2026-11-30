@@ -4,15 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { parseHTML } = require(
-    path.join(
-        process.env.SOLEFORM_TEST_MODULES ||
-            path.join(
-                require("node:os").tmpdir(),
-                "soleform-dom-check",
-                "node_modules",
-            ),
-        "linkedom",
-    ),
+    "linkedom",
 );
 const { execFileSync } = require("node:child_process");
 const { randomBytes } = require("node:crypto");
@@ -31,6 +23,8 @@ catalogDatabase(`
         $conn->exec("USE " . $database);
         $conn->exec(file_get_contents("database/schema.sql"));
         $conn->exec(file_get_contents("database/migrations/014_manage_catalog.sql"));
+        $conn->exec(file_get_contents("database/migrations/023_product_deletion.sql"));
+        $conn->exec(file_get_contents("database/migrations/024_variant_management.sql"));
     } catch (Throwable $error) {
         $conn->exec("DROP DATABASE " . $database);
         throw $error;

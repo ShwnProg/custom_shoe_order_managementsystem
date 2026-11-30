@@ -1,7 +1,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs/promises'), path = require('node:path');
 const { startPhpServer } = require('../tools/php-server.cjs');
-const { chromium } = require(path.join(process.env.TEMP, 'soleform-dom-check/node_modules/playwright'));
+const { chromium } = require("playwright");
 
 test('new, edit, Save as New, draft resume, protected exits and immutable saved/cart data', { timeout: 240000 }, async () => {
   const server = await startPhpServer(); let browser;

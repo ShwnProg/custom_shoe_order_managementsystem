@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs/promises');
 const {startPhpServer}=require('../tools/php-server.cjs');
-const {chromium}=require(path.join(process.env.TEMP,'soleform-dom-check/node_modules/playwright'));
+const {chromium}=require("playwright");
 test('Street renders both feet, changes every mapped part, restores originals and fits all camera presets on mobile and desktop',{timeout:120000},async()=>{
  const server=await startPhpServer();let browser;
  try{
