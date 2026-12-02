@@ -1,6 +1,6 @@
 # VELTRA revised plan
 
-Status: agreed planning direction, not implemented. This document describes the intended replacement for the current two-role, delivery/pickup workflow. Existing implementation documents describe current or historical behavior.
+Status: implemented in code with migration 030; see DELIVERY_WORKFLOW.md for setup, verification and presentation instructions. New orders use the three-role delivery workflow. Pre-revision orders retain their original workflow and pickup history. Existing implementation documents describe current or historical behavior.
 
 ## Main goal
 
@@ -23,7 +23,7 @@ Staff is one role covering production and fulfillment. Do not introduce separate
 - The assigned order appears in that Staff member's My Tasks, with stage filters and the correct next action. Ready-to-wear skips custom production stages.
 - Admin may reassign with a short reason. Record who changed the assignment and when; notify affected Staff. Preserve existing progress, due date, notes and payment records.
 - Staff may access and update only their assigned orders. Check this on every page, action and protected order file, including after reassignment. Reject stale/concurrent changes instead of overwriting another update.
-- An account with active assignments must be reassigned before deactivation or removal of Staff access. Invalidate sessions when roles change.
+- An account with active assignments must be reassigned before deactivation of Staff access. Invalidate sessions when roles change.
 - Admin sees all orders and may perform authorized operational actions if needed. Completing an order needs no separate assignment approval screen.
 - Keep the interface to one dropdown in order details and a My Tasks list. No separate scheduling system, multiple assignees or mandatory task breakdown.
 
@@ -89,7 +89,7 @@ Retain password protection, login throttling, CSRF protection, session expiry, s
 ## Implementation and acceptance
 
 1. Inspect existing routes, schema, payment states, inventory reservations and legacy records; define compatible migrations without rewriting history.
-2. Add the Staff role, single-order assignment and server-side route/action permissions. Admin deliberately grants Staff access; never automatically restore retired legacy privileges. Invalidate sessions when access changes.
+2. Add the Staff role, single-order assignment and server-side route/action permissions. Admin creates dedicated Staff accounts; never automatically restore retired legacy privileges. Invalidate sessions when access changes.
 3. Apply delivery-only checkout and Card/COD eligibility consistently in the UI and backend for all three order categories.
 4. Update production prerequisites, COD collection handling, courier details and completion rules. Preserve existing order/payment history and idempotency controls.
 5. Build a compact Staff Dashboard and My Tasks workspace using existing VELTRA components, typography, spacing, notifications and responsive behavior. Update Admin confirmation/assignment and remove pickup controls from new-order flows.

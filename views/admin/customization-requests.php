@@ -61,7 +61,7 @@ try {
         $orderPage=OrderFlow::page($conn,null,$_GET,20);$orderCards=$orderPage['rows'];
     } elseif ($section==='payments' && !$id && ($context['status']??'')!=='entries') {
         $paymentPage=OrderFlow::paymentPage($conn,$_GET);$orderCards=$paymentPage['rows'];
-    } elseif(in_array($section,['templates','reports','notifications','audit','settings'],true)) {
+    } elseif(in_array($section,['templates','reports','notifications','audit','settings','accounts'],true)) {
         // Shared operations pages authorize before querying their records.
     } elseif ($section === 'inventory') {
         require __DIR__.'/components/inventory-controller.php';
@@ -143,7 +143,7 @@ ob_start();
 <?php elseif ($section === 'inventory'): require __DIR__.'/components/inventory-page.php'; ?>
 <?php elseif ($section === 'products'): ?>
     <?php require __DIR__ . '/components/catalog-page.php'; ?>
-<?php elseif (in_array($section,['templates','reports','notifications','audit','settings'],true)): ?>
+<?php elseif (in_array($section,['templates','reports','notifications','audit','settings','accounts'],true)): ?>
     <?php require __DIR__ . '/components/operations-page.php'; ?>
 <?php elseif ($section === 'dashboard'): ?>
     <?php require __DIR__ . '/components/dashboard.php'; ?>

@@ -17,12 +17,13 @@ final class AuthSecurity
  }
  public static function login(PDO $db,array $user,string $destination): string {
   auth_session_start();$q=$db->prepare('SELECT role,session_version,email,contact FROM users WHERE user_id=?');$q->execute([$user['user_id']]);$fresh=$q->fetch();
+  if(DeliveryWorkflow::installed($db)&&!(new AdminOperations($db))->query('SELECT active FROM users WHERE user_id=?',[$user['user_id']])->fetchColumn())throw new DomainException('This account is inactive. Contact VELTRA.');
   if(!$fresh)throw new DomainException('Sign in again.');session_regenerate_id(true);unset($_SESSION['loggedin'],$_SESSION['user_id'],$_SESSION['mfa_verified']);
   if(isset($user['session_version'])&&(int)$user['session_version']!==(int)$fresh['session_version'])throw new DomainException('Account security changed. Please sign in again.');
   if($fresh['role']==='admin'){
    if(!AdminAccess::allowed($db,(int)$user['user_id']))throw new DomainException('This account no longer has administrator access. Contact the system owner.');
   }
-  self::finish((int)$user['user_id'],$fresh);return $destination;
+  self::finish((int)$user['user_id'],$fresh);return $fresh['role']==='staff'?app_url('views/staff/workspace.php'):$destination;
  }
  public static function finish(int $id,array $user): void {
   session_regenerate_id(true);$_SESSION['loggedin']=true;$_SESSION['user_id']=$id;$_SESSION['session_version']=(int)$user['session_version'];

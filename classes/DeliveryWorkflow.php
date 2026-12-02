@@ -1,0 +1,116 @@
+<?php
+/** New delivery-only orders share authorization, assignment and stage transitions. */
+final class DeliveryWorkflow
+{
+    public function __construct(private PDO $db) {}
+    public static function installed(PDO $db): bool {
+        return (int)$db->query("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND ((table_name='users' AND column_name='active') OR (table_name IN ('ready_pair_orders','custom_design_requests') AND column_name='workflow_version') OR (table_name='admin_order_work' AND column_name IN ('confirmed_at','delivered_at')) OR (table_name='custom_design_requests' AND column_name='payment_method'))")->fetchColumn()===6;
+    }
+    public static function staff(PDO $db,int $id): bool {
+        if(!self::installed($db))return false;
+        $q=$db->prepare("SELECT 1 FROM users WHERE user_id=? AND role='staff' AND active=1");$q->execute([$id]);return (bool)$q->fetchColumn();
+    }
+    public static function managed(array $order): bool {return (int)($order['workflow_version']??0)===1;}
+    public function access(string $kind,int $id,int $actor): array {
+        $ops=new AdminOperations($this->db);$order=$ops->order($kind,$id);$work=$ops->work($kind,$order);
+        if(!AdminAccess::allowed($this->db,$actor)&&!(self::staff($this->db,$actor)&&(int)$work['assignee']===$actor&&self::managed($order)))throw new DomainException('This order is not assigned to you.');
+        return $order;
+    }
+    public function begin(string $kind,int $id): void {
+        if(!self::installed($this->db))return;
+        $table=$kind==='ready'?'ready_pair_orders':'custom_design_requests';
+        $q=$this->db->prepare("UPDATE $table SET workflow_version=1 WHERE id=?");$q->execute([$id]);
+    }
+    public static function payment(array $order): string {return $order['payment_method']??'card';}
+    public function notify(int $actor,string $kind,int $id,string $message,string $key): void {
+        $q=$this->db->prepare('INSERT IGNORE INTO admin_notifications(user_id,event_key,order_kind,order_id,message) VALUES(?,?,?,?,?)');$q->execute([$actor,$key,$kind,$id,$message]);
+    }
+    public function act(string $kind,int $id,int $actor,string $action,array $in): void {
+        $ops=new AdminOperations($this->db);$this->db->beginTransaction();
+        try {
+            $order=$ops->order($kind,$id,null,true);$work=$ops->work($kind,$order,true);
+            $admin=AdminAccess::allowed($this->db,$actor);$staff=self::staff($this->db,$actor);
+            if(!self::managed($order)||(!$admin&&(!$staff||(int)$work['assignee']!==$actor)))throw new DomainException('This order is not assigned to you.');
+            if((string)$work['version']!==($in['work_version']??''))throw new DomainException('This order changed. Reload before continuing.');
+            if(in_array($order['status'],['cancelled','rejected','completed'],true)||$work['fulfillment']==='completed')throw new DomainException('This order is closed.');
+            $before=$work;$stage=$work['fulfillment'];$paid=$ops->totals($kind,$id)['received']>=(int)$order['due_centavos'];
+            $cod=self::payment($order)==='cod';$next=$stage;
+            if(in_array($action,['confirm_assign','reassign'],true)){
+                if(!$admin)throw new DomainException('Only Admin can assign Staff.');
+                $assignee=filter_var($in['assignee']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+                // Serialize account changes against assignment/deactivation.
+                $user=$ops->query('SELECT role,active FROM users WHERE user_id=? FOR UPDATE',[$assignee?:0])->fetch(PDO::FETCH_ASSOC);
+                if(!$user||$user['role']!=='staff'||!$user['active'])throw new DomainException('Choose an active Staff account.');
+                if($action==='confirm_assign'){
+                    if($work['confirmed_at']||($kind==='request'&&$order['status']!=='accepted')||!$order['due_centavos'])throw new DomainException('The customer must place the order or accept its quote first.');
+                    if(!$cod&&!$paid)throw new DomainException('Card payment must be verified before confirmation.');
+                    if($kind==='ready'||($order['shoe_source']??'')==='catalog'){
+                        if($work['stock_state']!=='reserved')throw new DomainException('Resolve the stock reservation before confirmation.');
+                    }
+                    $next='confirmed';
+                    $ops->query('UPDATE admin_order_work SET confirmed_at=NOW() WHERE order_kind=? AND order_id=?',[$kind,$id]);
+                    (new OrderReservations($this->db))->deadline($kind,$id,false);
+                }else{
+                    if(!$work['confirmed_at'])throw new DomainException('Confirm and assign this order first.');
+                    AdminOperations::text($in,'reason',500,true);
+                    if((int)$work['assignee']===$assignee)throw new DomainException('Choose a different Staff account.');
+                }
+                $ops->query('UPDATE admin_order_work SET assignee=? WHERE order_kind=? AND order_id=?',[$assignee,$kind,$id]);
+                foreach(array_unique(array_filter([(int)$work['assignee'],$assignee])) as $recipient)$this->notify($recipient,$kind,$id,$recipient===$assignee?'Order assigned to you':'Order reassigned to another Staff member',"assignment:$kind:$id:".$work['version'].':'.$recipient);
+            }else{
+                if(!$work['confirmed_at']||!$work['assignee'])throw new DomainException('Admin must confirm and assign this order first.');
+                if(!$cod&&!$paid)throw new DomainException('Card payment is not settled.');
+                if($action==='cod_report'){
+                    if(!$cod||!$work['delivered_at'])throw new DomainException('Report COD collection after delivery.');
+                    if($ops->query("SELECT 1 FROM admin_payments WHERE order_kind=? AND order_id=? AND entry_kind='payment' AND status='pending'",[$kind,$id])->fetchColumn())throw new DomainException('A collection is already awaiting verification.');
+                    $amount=AdminOperations::money($in['amount']??null);$balance=(int)$order['due_centavos']-$ops->totals($kind,$id)['received'];
+                    if($amount<1||$amount>$balance)throw new DomainException('Enter an amount within the outstanding balance.');
+                    $date=AdminOperations::text($in,'payment_date',10,true);if(!AdminOperations::validDate($date)||$date>date('Y-m-d'))throw new DomainException('Enter the actual collection date.');
+                    $key=AdminOperations::text($in,'submission_key',32,true);if(!preg_match('/^[a-f0-9]{32}$/D',$key))throw new DomainException('Reload the collection form.');
+                    $reference=AdminOperations::text($in,'reference',120,true);$hash=hash('sha256','payment:cod:'.mb_strtolower(preg_replace('/\s+/u','',$reference)));
+                    try {
+                        $ops->query("INSERT INTO admin_payments(order_kind,order_id,entry_kind,amount_centavos,method,reference,reference_key,payment_date,submitted_by,reason,submission_key) VALUES(?,?,'payment',?,'cod',?,?,?,?,?,?)",[$kind,$id,$amount,$reference,$hash,$date,$actor,AdminOperations::text($in,'reason',1500,true),$key]);
+                    } catch(PDOException $e) {
+                        if((int)($e->errorInfo[1]??0)===1062)throw new DomainException('This collection reference has already been submitted. Check the existing payment record or enter the correct unique courier reference.');
+                        throw $e;
+                    }
+                }elseif($action==='work_notes'){
+                    $date=AdminOperations::text($in,'due_date',10);if($date&&!AdminOperations::validDate($date))throw new DomainException('Enter a valid target date.');
+                    $ops->query('UPDATE admin_order_work SET due_date=?,internal_notes=? WHERE order_kind=? AND order_id=?',[$date?:null,AdminOperations::text($in,'internal_notes',3000),$kind,$id]);
+                }elseif($kind==='request'&&in_array($action,['receive_shoes','inspect_shoes'],true)){
+                    if($order['shoe_source']!=='own'||$order['status']!=='accepted')throw new DomainException('Receipt applies to customer-owned shoes before production.');
+                    $notes=AdminOperations::text($in,'receipt_notes',1500,true);
+                    if($action==='inspect_shoes'&&!$order['shoes_received'])throw new DomainException('Receive the shoes before inspection.');
+                    $field=$action==='receive_shoes'?'shoes_received':'shoes_inspected';
+                    $ops->query("UPDATE custom_design_requests SET $field=1,version=version+1 WHERE id=?",[$id]);
+                    $ops->query('UPDATE admin_order_work SET receipt_notes=? WHERE order_kind=? AND order_id=?',[$notes,$kind,$id]);
+                }elseif($kind==='request'&&$action==='start_production'&&$stage==='confirmed'){
+                    if($order['shoe_source']==='own'&&(!$order['shoes_received']||!$order['shoes_inspected']))throw new DomainException('Receive and inspect the customer’s shoes first.');
+                    $next='production';if(($order['shoe_source']??'')==='catalog')$ops->query("UPDATE admin_order_work SET stock_state='consumed' WHERE order_kind=? AND order_id=?",[$kind,$id]);$ops->query("UPDATE custom_design_requests SET status='in_production',version=version+1 WHERE id=?",[$id]);
+                }elseif($kind==='request'&&$action==='quality_check'&&$stage==='production'){
+                    $next='quality_check';$ops->query("UPDATE custom_design_requests SET status='quality_check',version=version+1 WHERE id=?",[$id]);
+                }elseif($kind==='request'&&in_array($action,['qc_pass','qc_fail'],true)&&$stage==='quality_check'){
+                    $checks=$in['checks']??[];if(!is_array($checks)||array_diff($checks,array_keys(AdminOperations::QC)))throw new DomainException('Choose valid QC checks.');
+                    if($action==='qc_pass'&&count(array_unique($checks))!==count(AdminOperations::QC))throw new DomainException('Complete every QC check before passing.');
+                    $ops->query('UPDATE admin_order_work SET qc_state=?,qc_checks=?,qc_notes=? WHERE order_kind=? AND order_id=?',[$action==='qc_pass'?'pass':'fail',json_encode($checks),AdminOperations::text($in,'qc_notes',1500,true),$kind,$id]);
+                    if($action==='qc_fail'){$next='production';$ops->query("UPDATE custom_design_requests SET status='in_production',version=version+1 WHERE id=?",[$id]);}
+                    else $next='packing';
+                }elseif($kind==='ready'&&$action==='pack'&&$stage==='confirmed')$next='packing';
+                elseif($action==='ship'&&$stage==='packing'){
+                    $ops->query('UPDATE admin_order_work SET courier=?,tracking=? WHERE order_kind=? AND order_id=?',[AdminOperations::text($in,'courier',100,true),AdminOperations::text($in,'tracking',160,true),$kind,$id]);$next='shipped';
+                    if($kind==='request')$ops->query("UPDATE custom_design_requests SET status='shipped',version=version+1 WHERE id=?",[$id]);
+                }elseif($action==='deliver'&&$stage==='shipped'){
+                    AdminOperations::text($in,'reason',500,true);$next='delivered';$ops->query('UPDATE admin_order_work SET delivered_at=NOW() WHERE order_kind=? AND order_id=?',[$kind,$id]);
+                }elseif($action==='complete'&&$stage==='delivered'&&$paid)$next='completed';
+                else throw new DomainException('This action is unavailable at the current stage.');
+            }
+            if($next==='completed'&&$kind==='request')$ops->query("UPDATE custom_design_requests SET status='completed',version=version+1 WHERE id=?",[$id]);
+            $ops->query('UPDATE admin_order_work SET fulfillment=?,version=version+1 WHERE order_kind=? AND order_id=?',[$next,$kind,$id]);
+            $table=$kind==='ready'?'ready_pair_orders':'custom_design_requests';$ops->query("UPDATE $table SET updated_at=NOW() WHERE id=?",[$id]);
+            $label=['confirm_assign'=>'Order confirmed and assigned','receive_shoes'=>'Shoes received','inspect_shoes'=>'Shoes inspected','start_production'=>'Production started','quality_check'=>'Quality check started','qc_pass'=>'Quality check passed','qc_fail'=>'qc fail','pack'=>'Packing started','ship'=>'Order shipped','deliver'=>'Order delivered','complete'=>'Order completed','cod_report'=>'COD collection reported'][$action]??str_replace('_',' ',$action);
+            if($kind==='request'&&!in_array($action,['work_notes','reassign'],true))$ops->query('INSERT INTO custom_request_events(request_id,actor_id,label,message) VALUES(?,?,?,?)',[$id,$actor,$label==='qc fail'?'Rework recorded':$label,'']);
+            $ops->audit($actor,$kind,$id,$label,$before,$ops->work($kind,$order)+['reason'=>$in['reason']??'']);
+            $this->db->commit();
+        }catch(Throwable $e){if($this->db->inTransaction())$this->db->rollBack();throw $e;}
+    }
+}

@@ -1,4 +1,6 @@
 <?php
+if(DeliveryWorkflow::managed($order??[])&&($order['status']??'')!=='under_review')return;
+
 if(AdminOperations::enabled($conn)){
  $permissionOps=new AdminOperations($conn);$permissionActor=(int)$currentUser['user_id'];
  if($status==='under_review'&&!$permissionOps->can($permissionActor,'review'))return;

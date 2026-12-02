@@ -1,5 +1,13 @@
 <?php
-$activeDestination=$section;
+if(($currentUser['role']??'')==='staff'){
+ foreach(['dashboard'=>['Dashboard','dashboard'],'tasks'=>['My Tasks','orders'],'inventory'=>['Inventory','ready'],'profile'=>['Profile','user']] as $view=>$item){
+  $active=(!empty($orderId)?$view==='tasks':$section===$view);
+  echo '<a href="'.request_escape(app_url('views/staff/workspace.php?view='.$view)).'" '.($active?'aria-current="page"':'').'>'.customer_icon($item[1]).'<span>'.request_escape($item[0]).'</span></a>';
+ }
+ return;
+}
+
+$activeDestination=in_array($section,['production','fulfillment'],true)?'orders':$section;
 if(!empty($id)&&in_array($section,['requests','studio','ready'],true)&&($context['from']??'')==='orders')$activeDestination='orders';
 foreach(admin_sidebar_groups() as $groupLabel=>$groupItems):
 ?>

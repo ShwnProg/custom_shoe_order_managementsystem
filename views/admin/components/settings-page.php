@@ -4,15 +4,14 @@
     <form action="<?= request_escape($actionUrl) ?>" method="post">
         <?php $settingsFields('settings'); ?>
         <fieldset class="admin-form-section"><legend>Delivery</legend>
-            <div class="request-field"><label for="delivery-fee">Standard delivery fee (PHP)</label><input id="delivery-fee" name="delivery_fee" type="number" min="0" max="10000" step=".01" value="<?= number_format(($shop['delivery_centavos']??(ready_delivery_fee()??10000))/100,2,'.','') ?>" required><small>Applies to new delivery orders paid by card or COD. Store pickup has no delivery charge.</small></div>
-            <div class="request-field"><label for="setting-pickup">Pickup address and instructions</label><textarea id="setting-pickup" name="pickup" maxlength="1500" rows="3"><?= request_escape($shop['pickup']??'') ?></textarea></div>
+            <div class="request-field"><label for="delivery-fee">Standard delivery fee (PHP)</label><input id="delivery-fee" name="delivery_fee" type="number" min="0" max="10000" step=".01" value="<?= number_format(($shop['delivery_centavos']??(ready_delivery_fee()??10000))/100,2,'.','') ?>" required><small>Applies to new delivery orders paid by card or COD. </small></div>
         </fieldset>
         <fieldset class="admin-form-section"><legend>Payments and contact</legend>
             <details class="payment-message-guide" data-payment-guide>
                 <summary><?= customer_icon('payments') ?><span>How payments work</span><?= customer_icon('chevron') ?></summary>
                 <div data-payment-guide-copy>
                     <p><strong>Card payments</strong><br>Customers pay securely through Stripe in My Orders. Successful payments are confirmed automatically.</p>
-                    <p><strong>Cash on Delivery</strong><br>Available for eligible ready-to-wear delivery orders. Record and verify the collection before completing the order.</p>
+                    <p><strong>Cash on Delivery</strong><br>Available for all new delivery orders. Record and verify the collection before completing the order.</p>
                 </div>
             </details>
             <div class="request-field"><label for="setting-contact">Shop contact information</label><textarea id="setting-contact" name="contact" maxlength="500" rows="3"><?= request_escape($shop['contact']??'') ?></textarea></div>

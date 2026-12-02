@@ -16,6 +16,7 @@
         if(approved||event.defaultPrevented||event.submitter?.name!=='action'||event.submitter.value!=='cancel'||!event.target.querySelector('[name="order_kind"]'))return;
         event.preventDefault();pending={form:event.target,button:event.submitter};trigger=event.submitter;dialog.showModal();
     });
+    dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const bounds=dialog.getBoundingClientRect();if(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom)dialog.close();});
     const keep=dialog.querySelector('[data-flow-keep]'),apply=dialog.querySelector('[data-flow-confirm]');
     keep.addEventListener('click',()=>dialog.close());
     apply.addEventListener('click',()=>{if(!pending)return;const submission=pending;approved=true;dialog.close();submission.form.requestSubmit(submission.button);approved=false;});

@@ -16,9 +16,9 @@ if (in_array($kind, ['reference', 'side', 'top'], true)) {
         if ($user) {
             $requests = new CustomDesignRequests($conn);
             $owner = (int) $user['user_id'];
-            if ($requests->find($id, $owner) || ($requests->isAdmin($owner) && $requests->find($id, null))) {
+            try { if ($requests->find($id, $owner) || ($requests->isAdmin($owner) && $requests->find($id, null)) || (DeliveryWorkflow::staff($conn,$owner) && (new DeliveryWorkflow($conn))->access('request',$id,$owner))) {
                 $image = $requests->image($id, $kind);
-            }
+            } } catch(DomainException) { $image=null; }
         }
     }
 }

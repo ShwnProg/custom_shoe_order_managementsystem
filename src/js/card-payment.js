@@ -18,7 +18,7 @@
             this.loading=document.createElement('p');this.loading.className='ready-payment-note';this.loading.setAttribute('role','status');this.loading.textContent='Loading secure card fields…';this.loading.hidden=true;
             form.querySelector('[data-card-element]')?.insertAdjacentElement('beforebegin',this.loading);
         }
-        message(text) { this.error.textContent = text || ''; this.error.hidden = !text;if(text)this.loading.hidden=true; }
+        message(text) { if(this.form.querySelector('input[name="payment_method"]')&&!this.form.querySelector('input[name="payment_method"][value="card"]:checked'))text=''; this.error.textContent = text || ''; this.error.hidden = !text;if(text)this.loading.hidden=true; }
         async mount() {
             if (this.elements) return;
             if (this.mounting) return this.mounting;

@@ -14,7 +14,14 @@ final class OrderManagement
         $paid=$ready?$received>=(int)($order['due_centavos']??$order['total_centavos']??PHP_INT_MAX):!empty($order['payment_verified']);
         $production=!$ready&&$status==='accepted'&&$paid&&(!$own||(!empty($order['shoes_received'])&&!empty($order['shoes_inspected'])));
         $dispatch=!$ready&&$status==='quality_check'&&($work['qc_state']??'pending')==='pass';
+        $label=$ready?'Ready-to-wear':($studio?'3D Design':($own?'Reference · Customer-owned shoes':'Reference · VELTRA shoes'));
+        $steps=$ready?['Confirmation','Packing','Delivery','Completed']:['Confirmation','Production','Quality check','Delivery','Completed'];
         $nextReady=null;
+        if(DeliveryWorkflow::managed($order)&&($ready||in_array($status,['accepted','in_production','quality_check','shipped','completed'],true))){
+            $cod=($order['payment_method']??'card')==='cod';$production=!$ready&&$stage==='confirmed'&&($paid||$cod)&&(!$own||(!empty($order['shoes_received'])&&!empty($order['shoes_inspected'])));
+            $next=$closed?'This order is closed. Review its history.':(!$work['confirmed_at']?(!$paid&&!$cod?'Waiting for verified Card payment.':'Confirm this order and assign an active Staff member.'):(['confirmed'=>$own&&(!$order['shoes_received']||!$order['shoes_inspected'])?'Receive and inspect the customer’s shoes before production.':($ready?'Assigned Staff prepares and packs the order.':'Assigned Staff can start production.'),'production'=>'Complete production, then run quality checks.','quality_check'=>'Pass all QC checks or return the order for rework.','packing'=>'Enter courier and tracking details, then ship.','shipped'=>'Record actual delivery after courier confirmation.','delivered'=>$paid?'Delivery and payment are complete. Complete the order.':'Delivered. Report the COD collection and verify actual remittance.'][$stage]??'Review the order.'));
+            return compact('label','steps','next','closed','own','studio','ready','method','paid','production','dispatch','nextReady')+['workEditable'=>!$closed,'inspection'=>!$closed&&$own&&$stage==='confirmed'];
+        }
         if($ready&&!$closed){
             $nextReady=['unconfirmed'=>'confirmed','confirmed'=>'packing','packing'=>$method==='pickup'?'pickup':'shipped','shipped'=>'completed','pickup'=>'completed'][$stage]??null;
             if($nextReady==='confirmed'&&$order['payment_method']!=='cod'&&!$paid)$nextReady=null;

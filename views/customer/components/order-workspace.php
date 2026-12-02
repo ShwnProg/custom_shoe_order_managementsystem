@@ -1,4 +1,6 @@
-<?php if($opKind==='ready'&&$opAdmin): ?><section class="request-panel" id="order-fulfillment"><h2>Fulfillment</h2><p><?= request_escape(ucfirst(str_replace('_',' ',$opWork['fulfillment']))) ?></p><?php if($opWork['courier']||$opWork['tracking']): ?><p><?= request_escape($opWork['courier'].' / '.$opWork['tracking']) ?></p><?php endif; ?>
+<?php
+if(DeliveryWorkflow::managed($opOrder??$order??$readyOrder??[]))return;
+ if($opKind==='ready'&&$opAdmin): ?><section class="request-panel" id="order-fulfillment"><h2>Fulfillment</h2><p><?= request_escape(ucfirst(str_replace('_',' ',$opWork['fulfillment']))) ?></p><?php if($opWork['courier']||$opWork['tracking']): ?><p><?= request_escape($opWork['courier'].' / '.$opWork['tracking']) ?></p><?php endif; ?>
  <?php if($opAdmin&&$ops->can($opActor,'production')&&$opRules['nextReady']!==null):
  $stage=$opRules['nextReady'];$stageLabel=['confirmed'=>'Confirm order','packing'=>'Start packing','shipped'=>'Mark shipped','pickup'=>'Ready for pickup','completed'=>'Mark completed'][$stage]; ?>
  <form method="post" action="<?= request_escape($opAction) ?>"><?php $opFields(); ?><input type="hidden" name="stage" value="<?= $stage ?>"><p class="request-text"><?= request_escape($opRules['next']) ?></p>

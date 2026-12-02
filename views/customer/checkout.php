@@ -156,19 +156,19 @@ try {
 }
 
 $available = $cartMode ? (bool) ($lines || $designs) : $selection && $quantity > 0 && $quantity <= (int) $selection['stock_quantity'];
-$paymentsAvailable = $stripeAvailable || $deliveryFee !== null || (!$lines && $designs);
+$paymentsAvailable = $deliveryFee !== null;
 if (!$paymentsAvailable) $available = false;
 $productUrl = $cartMode ? $cartUrl : ($selection
     ? app_url('views/customer/product.php?slug=' . rawurlencode($selection['slug']))
     : app_url('views/customer/collection.php'));
-$fulfillment = ($input['fulfillment'] ?? '') === 'delivery' && $deliveryFee !== null ? 'delivery' : 'pickup';
+$fulfillment = 'delivery';
 $payment = $input['payment_method'] ?? '';
 $studioOnly = (bool)$designs && !$lines;
 $draftDetails = $studioOnly ? (reset($designs)['shoe']['request_details']??[]) : [];
-if (!$input && $studioOnly) $fulfillment=($draftDetails['fulfillment']??'pickup')==='delivery' && $deliveryFee!==null ? 'delivery' : 'pickup';
+
 if ($stripeAvailable && !$input) $payment='card';
 if (!$stripeAvailable && $deliveryFee !== null && !$input && !$studioOnly) { $fulfillment='delivery'; $payment='cod'; }
-if ($studioOnly && (!$stripeAvailable || count($designs)>1)) $payment='';
+if (!$stripeAvailable && !$input) $payment='cod';
 $checkoutKey = $input['checkout_key'] ?? '';
 if (!is_string($checkoutKey) || !preg_match('/^[a-f0-9]{32}$/D', $checkoutKey)) {
     $checkoutKey = bin2hex(random_bytes(16));
@@ -212,22 +212,14 @@ ob_start();
                     <div class="request-field"><label for="ready-phone">Contact number</label><input id="ready-phone" name="contact_phone" type="tel" autocomplete="tel" maxlength="32" required value="<?= $value('contact_phone', $draftDetails['contact_phone']??($currentUser['contact'] ?? '')) ?>"></div>
                 </div>
                 <?php if ($deliveryFee !== null): ?>
-                    <div class="request-field">
-                        <label for="ready-fulfillment">Fulfillment method</label>
-                        <select id="ready-fulfillment" name="fulfillment">
-                            <option value="pickup" <?= $fulfillment === 'pickup' ? 'selected' : '' ?>>Store pickup</option>
-                            <option value="delivery" <?= $fulfillment === 'delivery' ? 'selected' : '' ?>>Delivery</option>
-                        </select>
-                    </div>
+                    <input id="ready-fulfillment" type="hidden" name="fulfillment" value="delivery">
                     <div class="request-field" data-delivery-address><label for="ready-address">Delivery address</label><textarea id="ready-address" name="delivery_address" autocomplete="street-address" maxlength="400" rows="3"><?= $value('delivery_address',$draftDetails['delivery_address']??'') ?></textarea></div>
                 <?php else: ?>
-                    <input type="hidden" name="fulfillment" value="pickup">
-                    <h3>Store pickup</h3>
-                    <p>Pick up your order once VELTRA confirms it is ready.</p>
+                    <p role="alert">Delivery pricing is unavailable. Please contact VELTRA.</p>
                 <?php endif; ?>
                 <fieldset class="ready-payment-methods">
                     <legend>Payment method</legend>
-                    <?php foreach ($studioOnly ? ($stripeAvailable && count($designs)===1 ? ['card'=>'Credit or debit card'] : []) : ReadyPairOrders::checkoutMethods($conn) as $key => $label): ?>
+                    <?php foreach (ReadyPairOrders::checkoutMethods($conn) as $key => $label): ?>
                         <label>
                             <input type="radio" name="payment_method" value="<?= $key ?>" required
                                 <?= $payment === $key && ($key !== 'cod' || $fulfillment === 'delivery') ? 'checked' : '' ?>
@@ -265,13 +257,13 @@ ob_start();
                     <div><dt>Delivery</dt><dd data-ready-delivery><?= request_money($shipping) ?></dd></div>
                     <div><dt>Total</dt><dd data-ready-total aria-live="polite"><?= request_money($subtotal + $shipping) ?></dd></div>
                 </dl>
-                <p class="ready-payment-note" data-ready-payment-note aria-live="polite"><?= $studioOnly && $payment!=='card' ? 'Place your order, then continue payment from My Orders.' : ($payment === 'cod' && $fulfillment === 'delivery' ? 'Pay in cash when your order is delivered.' : 'Enter your card details to complete payment securely.') ?></p>
+                <p class="ready-payment-note" data-ready-payment-note aria-live="polite"><?= $studioOnly && $payment!=='card' && $payment!=='cod' ? 'Place your order, then continue payment from My Orders.' : ($payment === 'cod' && $fulfillment === 'delivery' ? 'Pay in cash when your order is delivered.' : 'Enter your card details to complete payment securely.') ?></p>
                 <?php endif; ?>
                 <button type="submit" class="request-primary" data-checkout-submit><?= $payment==='card'?'Pay now':($studioOnly?'Place 3D order':'Place order') ?></button>
             </section>
         </form>
-        <script src="<?= request_escape(app_url('src/js/card-payment.js?v=journey-2')) ?>" defer></script>
-        <script src="<?= request_escape(app_url('src/js/ready-checkout.js')) ?>" defer></script>
+        <script src="<?= request_escape(app_url('src/js/card-payment.js?v=delivery-1')) ?>" defer></script>
+        <script src="<?= request_escape(app_url('src/js/ready-checkout.js?v=delivery-1')) ?>" defer></script>
     <?php endif; ?>
 </main>
 <?php

@@ -44,6 +44,7 @@ final class StripeCardPayments
         $this->db->beginTransaction();
         try {
             $order=$this->ops->order($kind,$id,$owner,true);
+            if(DeliveryWorkflow::managed($order)&&($order['payment_method']??'card')==='cod')throw new DomainException('This order uses Cash on Delivery.');
             if((new StripePayments($this->db))->active($kind,$id))throw new DomainException('Close the previous checkout before starting another payment.');
             $work=$this->ops->work($kind,$order,true);
             if (($kind==='request'?$order['status']!=='accepted':$order['status']!=='awaiting_payment') || $work['legacy_verified']) throw new DomainException('This order is not awaiting payment.');

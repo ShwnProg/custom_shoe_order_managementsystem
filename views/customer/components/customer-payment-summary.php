@@ -2,7 +2,7 @@
 $summaryLegacy=!empty($opWork['legacy_verified'])&&$opTotals['received']===0;
 $summaryStudio=$opKind==='request'&&($opOrder['shoe_source']??'')==='studio';
 $summaryPaid=$summaryLegacy||($opDue!==false&&(int)$opDue>0&&$opTotals['received']>=(int)$opDue);
-$summaryCOD=$opKind==='ready'&&$opOrder['payment_method']==='cod';
+$summaryCOD=($opOrder['payment_method']??'card')==='cod';
 $summaryBalance=in_array($opOrder['status'],['cancelled','rejected'],true)?0:($opDue!==false?max(0,(int)$opDue-$opTotals['received']):null);
 [$summaryState,$summaryTone]=match(true){
  $opTotals['refunded']>0&&$opTotals['refunded']>=$opTotals['received']=>['Refunded','neutral'],
@@ -17,7 +17,7 @@ $summaryBalance=in_array($opOrder['status'],['cancelled','rejected'],true)?0:($o
  default=>['Payment due','pending'],
 };
 $summaryLatest=null;foreach($opPayments as $summaryPayment)if($summaryPayment['entry_kind']==='payment'&&$summaryPayment['status']==='verified'){$summaryLatest=$summaryPayment;break;}
-$summaryMethod=$summaryLatest['method']??($opKind==='ready'?$opOrder['payment_method']:'card');
+$summaryMethod=$summaryLatest['method']??($opOrder['payment_method']??'card');
 if(!$summaryPaid&&!$summaryCOD&&$opStripeCanPay)$summaryMethod='card';
 $summaryMethodLabel=['card'=>'Credit or debit card','cod'=>'Cash on Delivery','cash'=>'Cash','gcash'=>'GCash','bank'=>'Bank transfer'][$summaryMethod]??'Payment';
 $summaryMessage=match(true){

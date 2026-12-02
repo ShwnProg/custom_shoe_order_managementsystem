@@ -18,7 +18,8 @@ $reportCell=static function(string $key,mixed $value):string{
 };
 $settingsFields=static function(string $view)use($settings):void{ ?><input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>"><input type="hidden" name="view" value="<?= $view ?>"><input type="hidden" name="settings_version" value="<?= $settings->version($view==='templates'?'catalog':'shop') ?>"><?php };
 ?>
-<?php if($section==='settings'): require __DIR__ . '/settings-page.php'; ?>
+<?php if($section==='accounts'): require __DIR__.'/staff-accounts.php'; ?>
+<?php elseif($section==='settings'): require __DIR__ . '/settings-page.php'; ?>
 <?php elseif($section==='templates'): require __DIR__ . '/templates-page.php'; ?>
 <?php elseif($section==='notifications'): require __DIR__ . '/notifications-page.php'; ?>
 <?php elseif($section==='audit'): require __DIR__ . '/audit-page.php'; ?>

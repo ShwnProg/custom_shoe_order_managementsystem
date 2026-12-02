@@ -69,7 +69,7 @@ else $additionalStyles[]='src/css/orders-overview.css?v=1';
     <?php endif; ?>
     <?php if($isOrderDetail):require __DIR__.'/customer-order-header.php';else:render_customer_page_header('VELTRA / ORDERS', $title, 'Track your purchases, custom design requests, and quotes.');endif; ?>
     <div class="customer-container request-shell">
-        <?php if ($flash): ?><p class="request-notice<?= $isOrderDetail?' order-feedback'.($flash['error']?' order-feedback--error':''):'' ?>" role="<?= $flash['error'] ? 'alert' : 'status' ?>"><?php if($isOrderDetail)echo customer_icon($flash['error']?'x':'check'); ?><?= request_escape($flash['message']) ?></p><?php endif; ?>
+        <?php if ($flash): ?><p class="request-notice<?= $isOrderDetail?' order-feedback'.($flash['error']?' order-feedback--error':''):'' ?>" hidden data-admin-message="<?= $flash['error']?'error':'success' ?>" role="<?= $flash['error'] ? 'alert' : 'status' ?>"><?= request_escape($flash['message']) ?></p><?php endif; ?>
         <?php if ($customerStage&&$isOrderDetail):require __DIR__.'/customer-order-status.php';endif; ?>
         <?php if ($unavailable): ?>
             <section class="request-panel"><h2>Requests are temporarily unavailable</h2><p>Please try again shortly.</p></section>

@@ -14,16 +14,23 @@ final class OrderFlow
         if ($kind==='request' && ($row['source']??'')==='studio' && in_array($status,['under_review','quoted','declined'],true)) return $make('Checkout Needed','Confirm your calculated 3D design price and fulfillment at checkout.',true,'Continue to Checkout');
         if ($status === 'quoted') return $make('Quote Ready','Review the final price before accepting.',true,'Review Quote');
         if ($status === 'under_review') return $make('Under Review','VELTRA is reviewing your design. No payment is due yet.');
+        if((int)($row['workflow_version']??0)===1){
+            $stage=$row['fulfillment_status'];$cod=($row['payment_method']??'card')==='cod';
+            if($stage==='packing')return $make($kind==='ready'?'Preparing Order':'Preparing Shipment','Your shoes are being packed for delivery.');
+            if($stage==='delivered')return $make('Delivered',$cod&&!$row['payment_verified']&&$status!=='paid'?'Delivery recorded. COD collection is awaiting confirmation.':'Your order was delivered.');
+            if($stage==='completed')return $make('Completed','Your order was delivered and payment settled.',false,'View Details','completed');
+            if($stage==='unconfirmed'&&($cod||!empty($row['payment_verified'])||$status==='paid'))return $make('Awaiting Confirmation','VELTRA will confirm and assign your order.');
+        }
         if ($status === 'shipped' || ($kind === 'ready' && $row['fulfillment_status'] === 'shipped')) return $make('Shipped','Your shoes are on the way. Check the delivery details.');
         if ($status === 'ready_for_pickup' || ($kind === 'ready' && $row['fulfillment_status'] === 'pickup')) return $make('Ready for Pickup','Your shoes are ready. Check the pickup instructions.',true,'View Pickup Details');
         if ($status === 'in_production') return $make('In Production','VELTRA is working on your shoes.');
         if ($status === 'quality_check') return $make('Quality Check','Your shoes are being checked before fulfillment.');
         $paid = $kind === 'request' ? (bool)$row['payment_verified'] : $status === 'paid';
         if (!$paid && (int)$row['pending_payments'] > 0) return $make('Payment Under Review','Your payment record is awaiting review. Check the details for updates.');
-        if (!$paid && $status !== 'cod_pending') return $make('Awaiting Payment',($row['latest_payment_status']??null)==='rejected'?'Your payment needs attention: '.($row['latest_payment_reason']??'Please check the payment details.').' Choose a payment option to continue.':'Choose a payment option in the order details to continue.',true,'View Payment Options');
+        if (!$paid && $status !== 'cod_pending' && ($row['payment_method']??'card')!=='cod') return $make('Awaiting Payment',($row['latest_payment_status']??null)==='rejected'?'Your payment needs attention: '.($row['latest_payment_reason']??'Please check the payment details.').' Choose a payment option to continue.':'Choose a payment option in the order details to continue.',true,'View Payment Options');
         if ($kind === 'request' && $row['source'] === 'own' && (!$row['shoes_received'] || !$row['shoes_inspected'])) return $row['shoes_received']
             ? $make('Awaiting Shoe Inspection','Your shoes have arrived. VELTRA will inspect them before production starts.')
-            : $make('Awaiting Shoe Inspection','Follow the drop-off instructions. Production starts after receipt and inspection.',true,'View Drop-off Details');
+            : $make('Awaiting Shoe Inspection',(int)($row['workflow_version']??0)===1?'Ship your shoes to VELTRA following the accepted quote instructions. Production starts after receipt and inspection.':'Follow the drop-off instructions. Production starts after receipt and inspection.',true,(int)($row['workflow_version']??0)===1?'View Shipping Instructions':'View Drop-off Details');
         if ($kind === 'request') return $make('Ready for Production','Payment requirements are satisfied. VELTRA will start production.');
         if ($row['fulfillment_status'] === 'packing') return $make('Preparing Order','VELTRA is packing your shoes.');
         if ($kind==='ready' && $row['fulfillment_status']==='confirmed') return $make('Order Confirmed','VELTRA is preparing your shoes for fulfillment.');
@@ -36,11 +43,12 @@ final class OrderFlow
         $payments = AdminOperations::enabled($db);
         $join = $payments ? " LEFT JOIN admin_order_work w ON w.order_kind=k.kind AND w.order_id=k.id LEFT JOIN (SELECT order_kind,order_id,SUM(status='pending' AND entry_kind='payment') AS pending_payments FROM admin_payments GROUP BY order_kind,order_id) p ON p.order_kind=k.kind AND p.order_id=k.id LEFT JOIN admin_payments latest ON latest.id=(SELECT MAX(lp.id) FROM admin_payments lp WHERE lp.order_kind=k.kind AND lp.order_id=k.id AND lp.entry_kind='payment')" : '';
         $extras = $payments ? "COALESCE(w.fulfillment,'unconfirmed') AS fulfillment_status,COALESCE(p.pending_payments,0) AS pending_payments,latest.status AS latest_payment_status,latest.reason AS latest_payment_reason" : "'unconfirmed' AS fulfillment_status,0 AS pending_payments,NULL AS latest_payment_status,NULL AS latest_payment_reason";
+        $workflow=DeliveryWorkflow::installed($db)?'o.workflow_version,o.payment_method,':"0 AS workflow_version,'card' AS payment_method,";
         $sql = "SELECT k.*, $extras FROM (
-          SELECT o.id,'request' AS kind,o.user_id,o.shoe_source AS source,o.shoe_snapshot AS snapshot,o.status,o.payment_verified,o.shoes_received,o.shoes_inspected,o.created_at,o.updated_at,CONCAT_WS(' ',u.firstname,u.lastname) AS customer_name,q.customization_centavos+q.shoe_centavos+q.delivery_centavos AS total_centavos,NULL AS pair_quantity,NULL AS line_count
+          SELECT $workflow o.id,'request' AS kind,o.user_id,o.shoe_source AS source,o.shoe_snapshot AS snapshot,o.status,o.payment_verified,o.shoes_received,o.shoes_inspected,o.created_at,o.updated_at,CONCAT_WS(' ',u.firstname,u.lastname) AS customer_name,q.customization_centavos+q.shoe_centavos+q.delivery_centavos AS total_centavos,NULL AS pair_quantity,NULL AS line_count
           FROM custom_design_requests o JOIN users u ON u.user_id=o.user_id LEFT JOIN custom_request_quotes q ON q.request_id=o.id $where
           UNION ALL
-          SELECT o.id,'ready' AS kind,o.user_id,'ready' AS source,o.product_snapshot AS snapshot,o.status,0,0,0,o.created_at,o.updated_at,CONCAT_WS(' ',u.firstname,u.lastname),o.total_centavos,o.quantity,(SELECT COUNT(*) FROM ready_pair_order_items oi WHERE oi.order_id=o.id)
+          SELECT $workflow o.id,'ready' AS kind,o.user_id,'ready' AS source,o.product_snapshot AS snapshot,o.status,0,0,0,o.created_at,o.updated_at,CONCAT_WS(' ',u.firstname,u.lastname),o.total_centavos,o.quantity,(SELECT COUNT(*) FROM ready_pair_order_items oi WHERE oi.order_id=o.id)
           FROM ready_pair_orders o JOIN users u ON u.user_id=o.user_id $where
         ) k $join";
         return [$sql,$owner===null?[]:[$owner,$owner]];
@@ -53,9 +61,9 @@ final class OrderFlow
         $closed="(z.status IN ('cancelled','rejected') OR (z.status='declined' AND z.source<>'studio'))";
         $completed="(z.status='completed' OR (z.kind='ready' AND z.fulfillment_status='completed'))";
         $paid="(CASE WHEN z.kind='request' THEN z.payment_verified=1 ELSE z.status='paid' END)";
-        $action="CASE WHEN $closed OR $completed THEN 0 WHEN z.status='changes_requested' THEN 1 WHEN z.source='studio' AND z.status IN ('under_review','quoted','declined') THEN 1 WHEN z.status='quoted' THEN 1 WHEN z.status IN ('under_review','shipped','in_production','quality_check') OR (z.kind='ready' AND z.fulfillment_status='shipped') THEN 0 WHEN z.status='ready_for_pickup' OR (z.kind='ready' AND z.fulfillment_status='pickup') THEN 1 WHEN NOT $paid AND z.pending_payments>0 THEN 0 WHEN NOT $paid AND z.status<>'cod_pending' THEN 1 WHEN z.kind='request' AND z.source='own' AND z.shoes_received=0 THEN 1 ELSE 0 END";
+        $action="CASE WHEN $closed OR $completed THEN 0 WHEN z.status='changes_requested' THEN 1 WHEN z.source='studio' AND z.status IN ('under_review','quoted','declined') THEN 1 WHEN z.status='quoted' THEN 1 WHEN z.status IN ('under_review','shipped','in_production','quality_check') OR (z.kind='ready' AND z.fulfillment_status='shipped') THEN 0 WHEN z.status='ready_for_pickup' OR (z.kind='ready' AND z.fulfillment_status='pickup') THEN 1 WHEN NOT $paid AND z.pending_payments>0 THEN 0 WHEN NOT $paid AND z.status<>'cod_pending' AND z.payment_method<>'cod' THEN 1 WHEN z.kind='request' AND z.source='own' AND z.shoes_received=0 THEN 1 ELSE 0 END";
         $review="(z.kind='request' AND z.source<>'studio' AND z.status='under_review')";
-        $adminAction="CASE WHEN $closed OR $completed THEN 0 WHEN z.pending_payments>0 OR $review THEN 1 WHEN z.kind='request' AND (z.status IN ('in_production','quality_check','shipped','ready_for_pickup') OR (z.status='accepted' AND z.payment_verified=1 AND (z.source<>'own' OR z.shoes_received=1))) THEN 1 WHEN z.kind='ready' AND ((z.fulfillment_status IN ('unconfirmed','confirmed','packing') AND z.status IN ('paid','cod_pending')) OR (z.fulfillment_status IN ('shipped','pickup') AND z.status='paid')) THEN 1 ELSE 0 END";
+        $adminAction="CASE WHEN $closed OR $completed THEN 0 WHEN z.pending_payments>0 OR $review THEN 1 WHEN z.workflow_version=1 AND z.fulfillment_status='unconfirmed' AND (z.status='accepted' OR z.kind='ready') AND (z.payment_method='cod' OR $paid) THEN 1 WHEN z.kind='request' AND (z.status IN ('in_production','quality_check','shipped','ready_for_pickup') OR (z.status='accepted' AND z.payment_verified=1 AND (z.source<>'own' OR z.shoes_received=1))) THEN 1 WHEN z.kind='ready' AND ((z.fulfillment_status IN ('unconfirmed','confirmed','packing') AND z.status IN ('paid','cod_pending')) OR (z.fulfillment_status IN ('shipped','pickup') AND z.status='paid')) THEN 1 ELSE 0 END";
         $sql="SELECT z.*,CASE WHEN $closed THEN 'closed' WHEN $completed THEN 'completed' ELSE 'progress' END AS flow_group,$action AS flow_action,$review AS flow_review,$adminAction AS flow_admin FROM ($base) z";
         $where=[];$type=is_string($filters['type']??null)?$filters['type']:'all';
         if($type==='studio')$where[]="f.source='studio'";elseif($type==='ready')$where[]="f.kind='ready'";elseif($type==='reference')$where[]="f.kind='request' AND f.source IN ('own','catalog')";
@@ -73,7 +81,7 @@ final class OrderFlow
     }
     public static function paymentPage(PDO $db,array $filters=[],int $size=25): array {
         [$base,$params]=self::source($db,null);
-        $sql="SELECT z.*,CASE WHEN status IN ('cancelled','rejected','declined') THEN 'closed' WHEN kind='ready' AND status='cod_pending' THEN 'cod' WHEN (kind='ready' AND status='paid') OR (kind='request' AND payment_verified=1) THEN 'verified' ELSE 'awaiting' END AS payment_state FROM ($base) z WHERE kind='ready' OR status IN ('accepted','in_production','quality_check','shipped','ready_for_pickup','completed')";
+        $sql="SELECT z.*,CASE WHEN status IN ('cancelled','rejected','declined') THEN 'closed' WHEN payment_method='cod' AND NOT ((kind='ready' AND status='paid') OR (kind='request' AND payment_verified=1)) THEN 'cod' WHEN (kind='ready' AND status='paid') OR (kind='request' AND payment_verified=1) THEN 'verified' ELSE 'awaiting' END AS payment_state FROM ($base) z WHERE kind='ready' OR status IN ('accepted','in_production','quality_check','shipped','ready_for_pickup','completed')";
         $search=is_string($filters['q']??null)?mb_substr(trim($filters['q']),0,100):'';
         if($search!==''){$sql="SELECT * FROM ($sql) s WHERE LOCATE(?,CONCAT_WS(' ',CONCAT(IF(kind='ready','VP-','VR-'),LPAD(id,GREATEST(5,CHAR_LENGTH(id)),'0')),customer_name))>0";$params[]=$search;}
         $q=$db->prepare("SELECT COUNT(*) AS all_count,COALESCE(SUM(payment_state='awaiting'),0) AS awaiting,COALESCE(SUM(payment_state='verified'),0) AS verified,COALESCE(SUM(payment_state='cod'),0) AS cod FROM ($sql) c");$q->execute($params);$counts=array_map('intval',$q->fetch(PDO::FETCH_ASSOC));$counts['all']=$counts['all_count'];

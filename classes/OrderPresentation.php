@@ -4,6 +4,12 @@ final class OrderPresentation
 {
     public static function progress(string $kind,array $order,array $work=[]): array
     {
+        if(DeliveryWorkflow::managed($order)&&!in_array($order['status'],['under_review','changes_requested','quoted','declined'],true)){
+            $closed=in_array($order['status'],['cancelled','rejected'],true);$completed=($work['fulfillment']??'')==='completed';
+            $steps=$kind==='ready'?['Confirmation','Preparing','Shipped','Delivered','Completed']:['Confirmation',...(($order['shoe_source']??'')==='own'?['Receive & inspect']:[]),'Production','Quality check','Preparing shipment','Shipped','Delivered','Completed'];
+            $stage=$work['fulfillment']??'unconfirmed';$label=['unconfirmed'=>'Confirmation','confirmed'=>$kind==='ready'?'Preparing':((($order['shoe_source']??'')==='own'&&(!$order['shoes_received']||!$order['shoes_inspected']))?'Receive & inspect':'Production'),'production'=>'Production','quality_check'=>'Quality check','packing'=>$kind==='ready'?'Preparing':'Preparing shipment','shipped'=>'Shipped','delivered'=>'Delivered','completed'=>'Completed'][$stage]??'Confirmation';
+            $index=(int)array_search($label,$steps,true);return compact('steps','index','closed','completed');
+        }
         $status=$order['status'];$ready=$kind==='ready';$source=$ready?'ready':$order['shoe_source'];
         $closed=in_array($status,['cancelled','rejected'],true)||($status==='declined'&&$source!=='studio');
         $completed=$status==='completed'||($ready&&($work['fulfillment']??'')==='completed');

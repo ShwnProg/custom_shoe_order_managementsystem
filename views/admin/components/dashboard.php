@@ -21,8 +21,8 @@ $viewQueues=static function(array $links,string $label):void{ ?>
 <?php if(admin_section_allowed($conn,(int)$currentUser['user_id'],'orders')):$workload=OrderFlow::page($conn,null,[],1)['counts']; ?>
 <nav class="flow-workload" aria-label="Who needs to act"><a href="<?= request_escape(admin_request_url(['view'=>'orders','stage'=>'admin'])) ?>"<?= $workload['admin_count']>0?' data-attention="true"':'' ?>><span class="flow-workload-head"><span>Needs admin action</span><?= customer_icon('chevron') ?></span><strong><?= $workload['admin_count'] ?></strong></a><a href="<?= request_escape(admin_request_url(['view'=>'orders','stage'=>'action'])) ?>"><span class="flow-workload-head"><span>Waiting for customer</span><?= customer_icon('chevron') ?></span><strong><?= $workload['action_count'] ?></strong></a><a href="<?= request_escape(admin_request_url(['view'=>'orders','stage'=>'progress'])) ?>"><span class="flow-workload-head"><span>Active orders</span><?= customer_icon('chevron') ?></span><strong><?= $workload['progress_all'] ?></strong></a></nav>
 <?php endif; ?>
-<?php if($dashboardOps && $dashboardOps->can((int)$currentUser['user_id'],'full')): $setupShop=(new AdminSettings($dashboardOps))->get('shop',[]);if(empty($setupShop['contact'])||empty($setupShop['pickup'])): ?>
-<p class="request-notice" role="status">Complete the shop's contact details and pickup information before accepting real transactions. <a href="<?= request_escape(admin_request_url(['view'=>'settings'])) ?>">Open Settings</a></p>
+<?php if($dashboardOps && $dashboardOps->can((int)$currentUser['user_id'],'full')): $setupShop=(new AdminSettings($dashboardOps))->get('shop',[]);if(empty($setupShop['contact'])): ?>
+<p class="request-notice" role="status">Complete the shop's contact details and delivery pricing before accepting real transactions. <a href="<?= request_escape(admin_request_url(['view'=>'settings'])) ?>">Open Settings</a></p>
 <?php endif;endif; ?>
 <?php if($summaries): ?>
 <section class="admin-summary" aria-label="Order summary">

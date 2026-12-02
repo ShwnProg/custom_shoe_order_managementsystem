@@ -154,6 +154,7 @@ final class ReadyPairOrders
             }
 
             $method = $input['fulfillment'] ?? '';
+            if (DeliveryWorkflow::installed($this->db) && $method !== 'delivery') throw new DomainException('New orders require delivery.');
             if ($method !== 'pickup' && !($method === 'delivery' && $deliveryFee !== null)) {
                 throw new DomainException('Choose an available fulfillment method.');
             }
@@ -194,6 +195,7 @@ final class ReadyPairOrders
                  $first['unit_centavos'], $subtotal, $delivery, $total, $method, $payment, $status, $name, $phone, $address]
             );
             $id = (int) $this->db->lastInsertId();
+            (new DeliveryWorkflow($this->db))->begin('ready',$id);
             foreach ($lines as $variantId => $line) {
                 $this->query('INSERT INTO ready_pair_order_items (order_id, variant_id, product_snapshot, quantity, unit_centavos) VALUES (?, ?, ?, ?, ?)',
                     [$id, $variantId, $this->snapshot($line), $line['quantity'], $line['unit_centavos']]);

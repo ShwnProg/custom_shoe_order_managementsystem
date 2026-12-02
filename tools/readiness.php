@@ -12,7 +12,7 @@ if($conn instanceof PDO){
  $check('Required schema',$schema,'Apply tracked migrations after backing up.');
  if($schema){$applied=$conn->query('SELECT filename,checksum FROM database_migrations')->fetchAll(PDO::FETCH_KEY_PAIR);$current=true;foreach(glob(__DIR__.'/../database/migrations/*.sql') as $file)$current=$current&&isset($applied[basename($file)])&&hash_equals($applied[basename($file)]??'',hash_file('sha256',$file));$check('Migration integrity',$current,'Apply pending migrations; investigate modified historical migrations.');}
  $shop=AdminOperations::enabled($conn)?(new AdminSettings(new AdminOperations($conn)))->get('shop',[]):[];
- $check('Shop fulfillment information',!empty($shop['contact'])&&!empty($shop['pickup']),'Set shop contact and pickup information in Settings.');
+ $check('Shop fulfillment information',!empty($shop['contact'])&&isset($shop['delivery_centavos']),'Set shop contact and delivery pricing in Settings.');
 }
 $check('HTTPS payment return URL',str_starts_with((string)getenv('STRIPE_RETURN_BASE_URL'),'https://'),'Set an HTTPS return URL on the deployed host.');
 $check('Payment production authorization',PaymentEnvironment::live()&&PaymentEnvironment::configured()&&PaymentEnvironment::configured(true)&&str_starts_with((string)getenv('STRIPE_WEBHOOK_SECRET'),'whsec_'),'Live payments remain disabled until the owner explicitly authorizes and configures them.');

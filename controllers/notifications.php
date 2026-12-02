@@ -9,7 +9,7 @@ $currentUser=authenticated_user($conn,false);
 header('Cache-Control: private, no-store');
 if(!$currentUser)json_response(false,'Sign in again to view updates.',[],401);
 $notificationAudience=($_GET['audience']??'customer')==='admin'?'admin':'customer';
-if($notificationAudience==='admin'&&$currentUser['role']!=='admin')json_response(false,'Administrator access required.',[],403);
+if($notificationAudience==='admin'&&!in_array($currentUser['role'],['admin','staff'],true))json_response(false,'Administrator access required.',[],403);
 $notificationHeadingId=$notificationAudience==='admin'?'admin-notification-title':'notification-panel-title';
 try{
     ob_start();require __DIR__.'/../views/customer/components/operation-notifications.php';$html=ob_get_clean();

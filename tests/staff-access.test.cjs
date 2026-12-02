@@ -1,10 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {fixture}=require('./helpers/fixture.cjs');
+// Explicit workflow_version=0 seeds pre-revision historical orders for compatibility checks.
 test('two-role migration preserves records, rejects legacy access and removes assignment dependencies',{timeout:120000},async()=>{
  const f=await fixture();try{
   f.php(`foreach(['inventory','production','payments','review'] as $role){$q=$conn->prepare("INSERT INTO users(firstname,lastname,email,password,contact,birthdate,role) VALUES(?,'Test',?,?,'09123456789','2000-01-01','admin')");$q->execute([$role,$role.'@example.test',password_hash(getenv('FIXTURE_PASSWORD'),PASSWORD_DEFAULT)]);$q=$conn->prepare('INSERT INTO admin_staff_permissions(user_id,role_key) VALUES(?,?)');$q->execute([(int)$conn->lastInsertId(),$role]);}
   $r=new CustomDesignRequests($conn);$id=$r->submit(2,bin2hex(random_bytes(16)),['source'=>'own','shoe'=>['request_details'=>['contact_name'=>'Customer Test','contact_phone'=>'09123456789','fulfillment'=>'pickup','delivery_address'=>'']],'notes'=>'Keep this design','images'=>[]]);
-  $o=$r->find($id,null);$r->change($id,1,true,$o['version'],'quote',['customization_cost'=>'100','delivery_cost'=>'0','payment_instructions'=>'Test only','shoe_instructions'=>'Bring shoes']);$o=$r->find($id,null);$r->change($id,2,false,$o['version'],'accept',[]);
+  $conn->exec("UPDATE custom_design_requests SET workflow_version=0 WHERE id=$id");$o=$r->find($id,null);$r->change($id,1,true,$o['version'],'quote',['customization_cost'=>'100','delivery_cost'=>'0','payment_instructions'=>'Test only','shoe_instructions'=>'Bring shoes']);$o=$r->find($id,null);$r->change($id,2,false,$o['version'],'accept',[]);
   $conn->exec("INSERT INTO admin_order_work(order_kind,order_id,assignee,internal_notes) VALUES('request',$id,4,'Historical notes')");`);
   const snapshot=()=>JSON.parse(f.php(`$data=[];foreach(['custom_design_requests','admin_order_work','admin_staff_permissions','products','product_variants'] as $t)$data[$t]=$conn->query('SELECT * FROM '.$t)->fetchAll(PDO::FETCH_ASSOC);echo json_encode($data);`));
   const before=snapshot();

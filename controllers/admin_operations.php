@@ -12,7 +12,7 @@ try{
  if($action==='staff_permissions'){http_response_code($admin?410:403);exit('Staff permissions have been retired.');}
  if(!AdminOperations::enabled($conn))throw new DomainException('Apply migration 020 before using operations.');
  $ops=new AdminOperations($conn);$settings=new AdminSettings($ops);
- if($action==='mark_read'){$ops->query('UPDATE admin_notifications SET read_at=NOW() WHERE id=? AND user_id=?',[(int)($_POST['notification_id']??0),$actor]);$url=$admin?admin_request_url(['view'=>'notifications']):request_order_url();}
+ if($action==='mark_read'){$ops->query('UPDATE admin_notifications SET read_at=NOW() WHERE id=? AND user_id=?',[(int)($_POST['notification_id']??0),$actor]);$url=$admin?admin_request_url(['view'=>'notifications']):($user['role']==='staff'?app_url('views/staff/workspace.php'):request_order_url());}
  elseif(in_array($action,['shop_settings','catalog_settings'],true)){
   if(!$admin)throw new DomainException('Administrator access required.');
   match($action){'shop_settings'=>$settings->shop($actor,$_POST),'catalog_settings'=>$settings->templates($actor,$_POST)};

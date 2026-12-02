@@ -265,6 +265,7 @@ final class CustomDesignRequests
             );
             $id = (int) $this->db->lastInsertId();
             if (!$this->history($id)) {
+                (new DeliveryWorkflow($this->db))->begin('request',$id);
                 $this->storeImages($id, $design['images']);
                 $this->event($id, $user, 'Design request submitted');
             }
@@ -299,6 +300,15 @@ final class CustomDesignRequests
                 throw new DomainException('This request has changed. Reload it and try again.');
             }
             $status = $request['status'];
+            if (DeliveryWorkflow::managed($request)) {
+                if ($admin && !in_array($action,['quote','request_changes'],true)) throw new DomainException('Use the assigned delivery workflow for this order.');
+                if (!$admin && $action==='accept') {
+                    $method=$input['payment_method']??'';
+                    if(!in_array($method,['card','cod'],true))throw new DomainException('Choose Card or Cash on Delivery.');
+                    if($method==='card'&&!StripeCardPayments::available($this->db))throw new DomainException('Card payment is unavailable. Choose COD or retry later.');
+                    $this->write('UPDATE custom_design_requests SET payment_method=? WHERE id=?',[$method,$id]);
+                }
+            }
             if ($request['shoe_source']==='studio' && in_array($action,['quote','accept','decline'],true)) throw new DomainException('3D designs use calculated checkout prices. Continue through checkout instead of sending or accepting a quote.');
             if($admin && AdminOperations::enabled($this->db)){
                 $ops=new AdminOperations($this->db);
@@ -373,6 +383,7 @@ final class CustomDesignRequests
                     }
                 }
                 $status = 'accepted';
+                if(DeliveryWorkflow::managed($request) && ($input['payment_method']??'')==='cod')(new OrderReservations($this->db))->deadline('request',$id,false);
             } elseif (!$admin && $status === 'quoted' && $action === 'decline') {
                 $status = 'declined';
             } elseif ($admin && $status === 'accepted' && $action === 'verify_payment' && !$payment) {

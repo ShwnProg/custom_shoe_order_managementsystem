@@ -1,3 +1,5 @@
+> Historical workflow documentation. New orders use [the three-role delivery workflow](DELIVERY_WORKFLOW.md) and migration 030. The older rules below remain relevant only to preserved pre-revision records.
+
 # Customer and Admin
 
 VELTRA has two active roles. Payment verification, production, QC, inventory and fulfillment are Admin responsibilities.

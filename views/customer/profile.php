@@ -23,6 +23,7 @@ $hasLocalPassword = is_string($storedPassword = $passwordQuery->fetchColumn()) &
 $activePage = 'profile';
 $title = 'Profile Settings';
 $additionalStyles = ['src/css/custom-request.css', 'src/css/profile.css?v=2'];
+if(($currentUser['role']??'')==='staff'){require __DIR__.'/../staff/profile.php';exit;}
 ob_start();
 ?>
 <main id="main-content" class="inner-page profile-page">

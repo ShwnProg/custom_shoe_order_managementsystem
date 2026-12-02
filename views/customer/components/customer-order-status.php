@@ -4,7 +4,8 @@ $flowWork=AdminOperations::enabled($conn)?(new AdminOperations($conn))->work($fl
 $flowProgress=OrderPresentation::progress($flowKind,$flowRecord,$flowWork);
 $flowAction=$customerStage['action'];$flowDescription=$customerStage['description'];
 $flowTarget=match($customerStage['label']){'Quote Ready'=>'#order-quote','Checkout Needed'=>'#order-checkout','Awaiting Payment'=>'#payment-records-title','Ready for Pickup','Awaiting Shoe Inspection'=>'#fulfillment-title','Changes Needed'=>'#order-design',default=>''};
-$flowButton=match($customerStage['label']){'Quote Ready'=>'Review your quote','Checkout Needed'=>'Continue to checkout','Awaiting Payment'=>'View payment options','Ready for Pickup'=>'View pickup details','Awaiting Shoe Inspection'=>'View drop-off details','Changes Needed'=>'Review feedback',default=>''};
+if(DeliveryWorkflow::managed($flowRecord)&&$flowKind==='request'&&$flowRecord['shoe_source']==='own'&&!$flowRecord['shoes_received']&&$customerStage['label']==='Awaiting Shoe Inspection')$flowTarget='#order-quote';
+$flowButton=match($customerStage['label']){'Quote Ready'=>'Review your quote','Checkout Needed'=>'Continue to checkout','Awaiting Payment'=>'View payment options','Ready for Pickup'=>'View pickup details','Awaiting Shoe Inspection'=>DeliveryWorkflow::managed($flowRecord)?'View shipping instructions':'View drop-off details','Changes Needed'=>'Review feedback',default=>''};
 ?>
 <section class="order-status-card flow-status-card" aria-label="Current order stage">
  <span class="order-status-icon"><?= customer_icon($flowProgress['completed']?'check':'tracking') ?></span>

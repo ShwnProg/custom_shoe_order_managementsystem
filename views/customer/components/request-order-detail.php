@@ -25,7 +25,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
     if($adminArea&&$db instanceof PDO&&AdminOperations::enabled($db)&&!(new AdminOperations($db))->can($actor,$action==='verify_payment'?'payments':'production'))return;
     ?>
     <form class="request-inline-form" action="<?= request_escape($actionUrl) ?>" method="post">
-        <?php $fields(); ?>
+        <?php $fields(); if($action==='accept'): ?><label for="quote-payment-method">Payment method</label><select id="quote-payment-method" name="payment_method" required><?php foreach(ReadyPairOrders::checkoutMethods($GLOBALS['conn']) as $method=>$text): ?><option value="<?= request_escape($method) ?>"><?= request_escape($text) ?></option><?php endforeach; ?></select><?php endif; ?>
         <button name="action" value="<?= request_escape($action) ?>" class="<?= $primary ? 'request-primary' : 'request-secondary' ?>" <?= $adminArea ? 'data-admin-confirm disabled' : '' ?>><?= request_escape($label) ?></button>
     </form>
     <?php
@@ -108,13 +108,14 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <div><dt>Total</dt><dd><?= request_money((int) $quote['customization_centavos'] + (int) $quote['shoe_centavos'] + (int) $quote['delivery_centavos']) ?></dd></div>
     </dl>
     <?php if ($quote['message'] !== ''): ?><p class="request-text flow-quote-note"><strong>Message from VELTRA</strong><br><?= request_escape($quote['message']) ?></p><?php endif; ?>
+    <?php if($own&&!$adminArea&&$status==='quoted'): ?><div class="admin-setting-note"><h3>Shipping your shoes to VELTRA</h3><p><?= nl2br(request_escape($quote['shoe_instructions'])) ?></p></div><?php endif; ?>
     <?php if (!$studio && !$adminArea && $status === 'quoted'): ?>
         <div class="request-actions"><?php $buttonForm('accept', 'Accept Quote', true); $buttonForm('decline', 'Decline Quote'); ?></div>
     <?php endif; ?>
     <?php if ($adminArea || in_array($status, ['accepted', 'in_production', 'quality_check', 'shipped', 'ready_for_pickup', 'completed'], true)): ?>
-        <h3><?= $order['payment_verified'] ? 'Payment verified' : 'Card payment via Stripe' ?></h3>
-        <?php if(!$order['payment_verified']): ?><p><?= $adminArea?'The customer pays in My Orders after accepting the quote. Stripe confirms successful payments automatically.':'Complete your card payment in Payments below. Confirmation is automatic.' ?></p><?php endif; ?>
-        <?php if ($own): ?><h3>Shipping or drop-off instructions</h3><p class="request-text"><?= request_escape($quote['shoe_instructions']) ?></p><?php endif; ?>
+        <h3><?= $order['payment_verified'] ? 'Payment verified' : (($order['payment_method']??'card')==='cod'?'Cash on Delivery':'Card payment via Stripe') ?></h3>
+        <?php if(!$order['payment_verified']&&($order['payment_method']??'card')!=='cod'): ?><p><?= $adminArea?'The customer pays in My Orders after accepting the quote. Stripe confirms successful payments automatically.':'Complete your card payment in Payments below. Confirmation is automatic.' ?></p><?php endif; ?>
+        <?php if ($own): ?><h3>Shipping your shoes to VELTRA</h3><p class="request-text"><?= request_escape($quote['shoe_instructions']) ?></p><?php endif; ?>
     <?php endif; ?>
 </section>
 <?php endif; ?>

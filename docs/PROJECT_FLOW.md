@@ -1,3 +1,5 @@
+> Historical workflow documentation. New orders use [the three-role delivery workflow](DELIVERY_WORKFLOW.md) and migration 030. The older rules below remain relevant only to preserved pre-revision records.
+
 # VELTRA project flow
 
 VELTRA runs as one PHP/MySQL application with a Three.js editor. Existing authentication, order tables, snapshots, payment records, inventory controls, and audit history remain in use. Apply migrations 021 and 022 after 012-020 for Stripe checkout and inline card fields.

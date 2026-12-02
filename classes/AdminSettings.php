@@ -23,7 +23,7 @@ final class AdminSettings
     {
         $fee=AdminOperations::money($in['delivery_fee']??null);
         if($fee>1000000)throw new DomainException('Delivery fee must not exceed PHP 10,000.');
-        $this->save($actor,'shop',['delivery_centavos'=>$fee,'payment_instructions'=>$this->get('shop',[])['payment_instructions']??'','contact'=>AdminOperations::text($in,'contact',500),'pickup'=>AdminOperations::text($in,'pickup',1500)],(int)($in['settings_version']??0));
+        $this->save($actor,'shop',['delivery_centavos'=>$fee,'payment_instructions'=>$this->get('shop',[])['payment_instructions']??'','contact'=>AdminOperations::text($in,'contact',500),'pickup'=>$this->get('shop',[])['pickup']??''],(int)($in['settings_version']??0));
     }
     public function templates(int $actor,array $in): void
     {

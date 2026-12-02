@@ -475,3 +475,8 @@ body.admin-page {
 .admin-sidebar-group-toggle:focus-visible { outline:2px solid #829573; outline-offset:2px; }
 @media(max-width:850px) { .admin-page .admin-sidebar-submenu a { min-height:44px; } }
 @media(prefers-reduced-motion:reduce) { .admin-sidebar-group-chevron { transition:none!important; } }
+.staff-create-form { max-width:760px; }
+.staff-create-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 20px; }
+.staff-create-wide { grid-column:1 / -1; }
+.staff-account-help { color:var(--muted); font-size:.82rem; line-height:1.6; margin:14px 0 18px; }
+@media(max-width:600px) { .staff-create-fields { grid-template-columns:minmax(0,1fr); gap:16px; } }

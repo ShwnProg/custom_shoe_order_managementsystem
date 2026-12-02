@@ -51,7 +51,7 @@ final class OrderReservations
             $expired=$due&&(bool)$ops->query('SELECT reservation_expires_at<=NOW() FROM admin_order_work WHERE order_kind=? AND order_id=?',[$kind,$id])->fetchColumn();
             $unpaid=$kind==='ready'
                 ? $order['status']==='awaiting_payment'&&$order['payment_method']!=='cod'
-                : $order['status']==='accepted'&&empty($order['payment_verified']);
+                : $order['status']==='accepted'&&empty($order['payment_verified'])&&($order['payment_method']??'card')!=='cod';
             $hasCollection=$ops->totals($kind,$id)['received']>0;
             $pending=(bool)$ops->query("SELECT 1 FROM admin_payments WHERE order_kind=? AND order_id=? AND status='pending'",[$kind,$id])->fetchColumn();
             $providerOpen=(new StripeCardPayments($this->db))->active($kind,$id)||(new StripePayments($this->db))->active($kind,$id);

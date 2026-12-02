@@ -15,7 +15,7 @@ $opStripe=new StripePayments($conn);$opLegacyStripeActive=$opStripe->active($opK
 $opCardActive=(new StripeCardPayments($conn))->active($opKind,$opId);
 $opStripeActive=$opLegacyStripeActive?:$opCardActive;
 $opStripeReady=StripeCardPayments::available($conn);
-$opStripeCanPay=$opCanPay&&($opKind==='request'?$opOrder['status']==='accepted':$opOrder['status']==='awaiting_payment');
+$opStripeCanPay=($opOrder['payment_method']??'card')!=='cod'&&$opCanPay&&($opKind==='request'?$opOrder['status']==='accepted':$opOrder['status']==='awaiting_payment');
 $opContext=$context??[];
 $opFields=static function()use($opKind,$opId,$opWork,$opAdmin,$opContext):void{ ?>
  <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>"><input type="hidden" name="order_kind" value="<?= $opKind ?>"><input type="hidden" name="order_id" value="<?= $opId ?>"><input type="hidden" name="work_version" value="<?= (int)$opWork['version'] ?>">
@@ -26,6 +26,7 @@ $opAction=app_url('controllers/admin_operations.php');
 <?php if($opAdmin&&$opKind==='request'&&$opOrder['shoe_source']!=='studio'&&in_array($opOrder['status'],['quoted','declined'],true)&&$ops->can($opActor,'review')): ?>
 <section class="request-panel"><details><summary>Revise an unaccepted quote</summary><p>Withdraw this quote before preparing a replacement. The previous amounts and instructions remain in the activity log. Accepted quotes cannot be changed here.</p><form method="post" action="<?= request_escape($opAction) ?>"><?php $opFields(); ?><div class="request-field"><label for="amend-reason">Reason for revising the quote</label><textarea id="amend-reason" name="reason" maxlength="1500" required></textarea></div><button class="request-secondary" name="action" value="quote_amend" data-admin-confirm disabled>Withdraw quote for revision</button></form></details></section>
 <?php endif; ?>
+<?php if(DeliveryWorkflow::managed($opOrder)&&$opAdmin&&in_array($opOrder['status'],['accepted','in_production','quality_check','shipped','completed','paid','cod_pending','awaiting_payment','cancelled'],true)){$wfKind=$opKind;$wfOrder=$opOrder;require __DIR__.'/delivery-workflow-panel.php';} ?>
 <?php if(empty($opDeferWorkspace)) require __DIR__ . '/order-payment-records.php'; ?>
 <?php if(!$opAdmin&&$opKind==='request'&&($opPaymentStage||$opPayments)):require __DIR__.'/customer-fulfillment.php';endif; ?>
 <?php if($opKind==='request' && $opOrder['shoe_source']!=='studio'):
@@ -36,3 +37,4 @@ if($referenceRevisions): ?><details class="request-panel"><summary>Reference rev
 <?php foreach($referenceSnapshot['images']??[] as $imageKind=>$image): ?><a href="<?= request_escape(app_url('controllers/operation_image.php?id='.$opId.'&revision='.$referenceRevision['revision'].'&kind='.$imageKind)) ?>"><img width="180" height="135" alt="<?= request_escape($imageKind) ?>" src="<?= request_escape(app_url('controllers/operation_image.php?id='.$opId.'&revision='.$referenceRevision['revision'].'&kind='.$imageKind)) ?>"></a><?php endforeach; ?></div></article>
 <?php endforeach; ?></details><?php endif;endif; ?>
 <?php if(empty($opDeferWorkspace)) require __DIR__ . '/order-workspace.php'; ?>
+<?php require __DIR__.'/delivery-cancellation.php'; ?>

@@ -120,6 +120,8 @@ document.querySelectorAll('dialog').forEach(modal => {
     });
 });
 const confirmations = {
+    staff_account: "Apply this Staff access change? Active work must be reassigned before deactivation. Existing sessions will be invalidated.",
+    reassign: "Reassign this order? The previous Staff member will lose access immediately.",
     delete_variant: "Remove this color and size from the shop? Existing orders and their history will be preserved. Other sizes and their color photo stay available.",
     delete_product: "Remove this product from the catalog and shop? Existing orders and their history will be preserved.",
     cod_collect: "Record cash collected for this delivery? Confirm the amount and date before saving.",

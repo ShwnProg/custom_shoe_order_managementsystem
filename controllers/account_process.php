@@ -21,4 +21,4 @@ try {
     request_flash($error->getMessage(), true);
     if (($_POST['action'] ?? '') === 'personal') $_SESSION['profile_input'] = array_intersect_key($_POST, array_flip(['firstName','lastName','phone']));
 } catch (Throwable $error) { error_log('Account update failed: ' . $error->getMessage()); request_flash('Your changes could not be saved. Please try again.', true); }
-header('Location: ' . app_url('views/customer/profile.php'), true, 303);
+header('Location: ' . app_url($user['role']==='staff'?'views/staff/workspace.php?view=profile':'views/customer/profile.php'), true, 303);

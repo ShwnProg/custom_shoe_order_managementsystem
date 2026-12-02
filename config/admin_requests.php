@@ -21,6 +21,7 @@ function admin_request_sections(): array
         'notifications' => ['Notifications', 'bell'],
         'audit' => ['Activity Log', 'audit'],
         'settings' => ['Settings', 'settings'],
+        'accounts' => ['Staff accounts', 'shield'],
     ];
 }
 
@@ -31,12 +32,12 @@ function admin_sidebar_groups(): array
         'Overview'=>['dashboard'=>null],
         'Order management'=>[
             'orders'=>['orders','requests','studio','ready'],
-            'payments'=>null,'production'=>null,'fulfillment'=>null,
+            'payments'=>null,
         ],
         'Catalog'=>['products'=>null,'inventory'=>null],
         'Administration'=>[
             'reports'=>null,
-            'settings'=>['settings','templates','audit'],
+            'settings'=>['settings','templates','accounts','audit'],
         ],
     ];
 }
@@ -81,7 +82,7 @@ function admin_request_context(array $input): array
     $view = is_string($view) && isset(admin_request_sections()[$view]) ? $view : 'requests';
     $context = $view === 'requests' ? [] : ['view' => $view];
     if (($input['from']??'')==='orders') $context['from']='orders';
-    if (in_array($view,['dashboard','orders','products','inventory','templates','reports','notifications','audit','settings'],true)) {
+    if (in_array($view,['dashboard','orders','products','inventory','templates','reports','notifications','audit','settings','accounts'],true)) {
         return $context;
     }
 
@@ -102,6 +103,7 @@ function admin_request_context(array $input): array
 
 function admin_request_url(array $context = [], int $id = 0): string
 {
+    if(($GLOBALS['currentUser']['role']??'')==='staff')return app_url('views/staff/workspace.php').'?'.http_build_query($context+['view'=>'dashboard'],'','&',PHP_QUERY_RFC3986);
     $query = http_build_query($id > 0 ? ['request' => $id] + $context : $context, '', '&', PHP_QUERY_RFC3986);
     return request_order_url(0, true) . ($query !== '' ? '?' . $query : '');
 }

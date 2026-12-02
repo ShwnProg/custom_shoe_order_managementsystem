@@ -105,6 +105,7 @@ final class StripePayments
         $this->db->beginTransaction();
         try {
             $order = $this->ops->order($kind,$id,$owner,true);
+            if(DeliveryWorkflow::managed($order)&&($order['payment_method']??'card')==='cod')throw new DomainException('This order uses Cash on Delivery.');
             if((new StripeCardPayments($this->db))->active($kind,$id))throw new DomainException('An inline card payment is already open. Continue it from Payments.');
             $amount = $this->eligible($kind,$order);
             $attempt = $this->active($kind,$id);

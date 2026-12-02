@@ -13,6 +13,7 @@ final class AdminOperations
     public function query(string $sql,array $args=[]): PDOStatement { $s=$this->db->prepare($sql);$s->execute($args);return $s; }
     public function can(int $actor,string $cap): bool
     {
+        if($cap==='inventory'&&DeliveryWorkflow::staff($this->db,$actor))return true;
         return in_array($cap,['full','review','payments','production','inventory'],true)&&AdminAccess::allowed($this->db,$actor);
     }
     public function require(int $actor,string $cap): void { if(!$this->can($actor,$cap))throw new DomainException('You do not have permission for this action.'); }
@@ -41,7 +42,7 @@ final class AdminOperations
         $stock=$kind==='ready'?($order['status']==='cod_pending'?'reserved':($order['status']==='awaiting_payment'?'none':'unknown')):'none';
         if($create)$this->query('INSERT IGNORE INTO admin_order_work(order_kind,order_id,stock_state,legacy_verified) VALUES(?,?,?,?)',[$kind,$order['id'],$stock,(int)$legacy]);
         return $this->query('SELECT * FROM admin_order_work WHERE order_kind=? AND order_id=?',[$kind,$order['id']])->fetch(PDO::FETCH_ASSOC)
-            ?:['version'=>1,'fulfillment'=>'unconfirmed','stock_state'=>$stock,'legacy_verified'=>$legacy,'assignee'=>null,'due_date'=>null,'internal_notes'=>'','receipt_notes'=>'','qc_state'=>'pending','qc_checks'=>'[]','qc_notes'=>'','courier'=>'','tracking'=>''];
+            ?:['version'=>1,'fulfillment'=>'unconfirmed','stock_state'=>$stock,'legacy_verified'=>$legacy,'assignee'=>null,'due_date'=>null,'internal_notes'=>'','receipt_notes'=>'','qc_state'=>'pending','qc_checks'=>'[]','qc_notes'=>'','courier'=>'','tracking'=>'','confirmed_at'=>null,'delivered_at'=>null];
     }
     public function totals(string $kind,int $id): array
     {
@@ -58,7 +59,7 @@ final class AdminOperations
             $users=$this->query("SELECT user_id FROM users WHERE role='admin' OR user_id=?",[$owner])->fetchAll(PDO::FETCH_COLUMN);
             foreach($users as $user){
                 if((int)$user!==$owner&&!($this->can((int)$user,'review')||$this->can((int)$user,'payments')||$this->can((int)$user,'production')))continue;
-                if((int)$user===$owner&&in_array($action,['work save','qc fail','rework'],true))continue;
+                if((int)$user===$owner&&in_array($action,['work save','work notes','reassign','qc fail','rework'],true))continue;
                 $this->query('INSERT IGNORE INTO admin_notifications(user_id,event_key,order_kind,order_id,message) VALUES(?,?,?,?,?)',[$user,'audit:'.$event,$kind,$id,mb_substr($action.' / '.($kind==='ready'?'Ready-to-wear order':'Customization').' #'.$id,0,250)]);
             }
         }
@@ -80,6 +81,8 @@ final class AdminOperations
             if($admin&&!AdminAccess::allowed($this->db,$actor))throw new DomainException('Administrator access required.');
             if(in_array($action,['payment_entry','cod_collect','refund_record','payment_reconcile'],true)&&preg_match('/^[a-f0-9]{32}$/D',(string)($in['submission_key']??''))&&($priorEntry=$this->query('SELECT * FROM admin_payments WHERE submission_key=?',[$in['submission_key']])->fetch(PDO::FETCH_ASSOC))){if($priorEntry['order_kind']!==$kind||(int)$priorEntry['order_id']!==$id||(int)$priorEntry['submitted_by']!==$actor)throw new DomainException('This submission key belongs to another operation.');if((int)$priorEntry['amount_centavos']!==self::money($in['amount']??null)||$priorEntry['entry_kind']!==($action==='refund_record'?'refund':($in['entry_kind']??'payment')))throw new DomainException('This form was already used for a different amount or entry.');$this->db->commit();return;}
             if((string)$work['version']!==($in['work_version']??null))throw new DomainException('This order changed. Reload before continuing.');
+            if(DeliveryWorkflow::managed($order)&&!in_array($action,['payment_entry','payment_verify','payment_reject','refund_record','payment_reconcile','cancel','reject','quote_amend'],true))throw new DomainException('Use the assigned delivery workflow.');
+            if(DeliveryWorkflow::managed($order)&&in_array($action,['payment_entry','payment_reconcile'],true))throw new DomainException('Use Stripe for Card payments or the COD collection report for cash.');
             $before=$work;
             if(in_array($action,['cod_collect','refund_record','payment_reconcile'],true)){
                 $this->require($actor,'payments');
@@ -171,7 +174,7 @@ final class AdminOperations
         if($amount<1||($refund&&$amount>$t['received']-$t['refunded']-$t['refund_pending']))throw new DomainException('Enter a valid amount within the refundable balance.');
         if(!$refund&&$amount>(int)$order['due_centavos']-$t['received'])throw new DomainException('This payment exceeds the outstanding balance.');
         $method=self::text($in,'method',40,true);if(!in_array($method,['cash','cod','gcash','card','bank'],true))throw new DomainException('Choose an available payment method.');
-        if(!$refund&&$method==='cod'&&($kind!=='ready'||$order['payment_method']!=='cod'))throw new DomainException('COD collection applies only to ready-to-wear cash-on-delivery orders.');
+        if(!$refund&&$method==='cod'&&($order['payment_method']??'card')!=='cod')throw new DomainException('COD collection applies only to ready-to-wear cash-on-delivery orders.');
         $ref=self::text($in,'reference',120,!$refund&&!in_array($method,['cash','cod'],true));
         $date=$refund?null:self::text($in,'payment_date',10,true);if(!$refund&&(!self::validDate($date)||$date>date('Y-m-d')))throw new DomainException('Choose a valid payment date, not a future date.');
         $key=$in['submission_key']??'';if(!is_string($key)||!preg_match('/^[a-f0-9]{32}$/D',$key))throw new DomainException('Reopen the payment form.');
@@ -230,8 +233,10 @@ final class AdminOperations
         if($kind==='ready'&&$work['stock_state']==='unknown')throw new DomainException('Reconcile this historical stock reservation before cancellation.');
         if($work['legacy_verified']&&$this->totals($kind,(int)$order['id'])['received']===0)throw new DomainException('Record the actual historical collection before cancelling an order with an unquantified verified-payment flag.');
         $allowed=$kind==='request'?['under_review','changes_requested','quoted','declined','accepted']:['awaiting_payment','cod_pending','paid'];
-        if(!in_array($order['status'],$allowed,true)||!in_array($work['fulfillment'],['unconfirmed','confirmed','packing'],true))throw new DomainException('This order has progressed too far for cancellation.');
-        if(!$admin&&($order['status']==='accepted'||$order['status']==='paid'||$work['fulfillment']!=='unconfirmed'))throw new DomainException('Contact VELTRA to request cancellation at this stage.');
+        if($admin&&DeliveryWorkflow::managed($order))$allowed=array_merge($allowed,['in_production','quality_check']);
+        $stages=$admin&&DeliveryWorkflow::managed($order)?['unconfirmed','confirmed','production','quality_check','packing']:['unconfirmed','confirmed','packing'];
+        if(!in_array($order['status'],$allowed,true)||!in_array($work['fulfillment'],$stages,true))throw new DomainException('This order has progressed too far for cancellation.');
+        if(!$admin&&((!DeliveryWorkflow::managed($order)&&$order['status']==='accepted')||(!DeliveryWorkflow::managed($order)&&$order['status']==='paid')||$work['fulfillment']!=='unconfirmed'))throw new DomainException('Contact VELTRA to request cancellation at this stage.');
         $shoeReturn='';
         if($kind==='request'&&$order['shoe_source']==='own'&&!empty($order['shoes_received'])){
             $shoeReturn=self::text($in,'return_details',1500,true);
@@ -245,6 +250,6 @@ final class AdminOperations
             (new OrderReservations($this->db))->release($kind,$order,(int)$in['_actor'],'Cancelled ready-to-wear reservation');
             $this->query("UPDATE ready_pair_orders SET status='cancelled',cancelled_at=NOW() WHERE id=?",[$order['id']]);
         }
-        $this->query("UPDATE admin_order_work SET fulfillment='cancelled',stock_state='released',internal_notes=CONCAT(COALESCE(internal_notes,''),?) WHERE order_kind=? AND order_id=?",["\nCancellation: ".$reason.($shoeReturn!==''?"\nShoe return: ".$shoeReturn:''),$kind,$order['id']]);
+        $this->query("UPDATE admin_order_work SET fulfillment='cancelled',stock_state=IF(stock_state='consumed','consumed','released'),internal_notes=CONCAT(COALESCE(internal_notes,''),?) WHERE order_kind=? AND order_id=?",["\nCancellation: ".$reason.($shoeReturn!==''?"\nShoe return: ".$shoeReturn:''),$kind,$order['id']]);
     }
 }

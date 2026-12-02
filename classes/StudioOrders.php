@@ -27,9 +27,9 @@ final class StudioOrders
         if (($draft['user']??null) !== $owner || ($input['checkout_key']??null) !== ($draft['key']??null)) throw new DomainException('This checkout expired. Reopen your cart.');
         self::prepare($db,$owner,$draft);
         if ($fee!==null && $fee<0) throw new DomainException('Delivery pricing is unavailable. Please contact VELTRA.');
-        if (!in_array($input['payment_method']??'', ['', 'card'],true)) throw new DomainException('Choose a supported payment option for your 3D design.');
+        if (!in_array($input['payment_method']??'', DeliveryWorkflow::installed($db)?['card','cod']:['','card','cod'],true)) throw new DomainException('Choose a supported payment option for your 3D design.');
         $details = RequestDetails::validate($input);
-        if ($details['fulfillment']==='delivery' && $fee===null) throw new DomainException('Delivery is unavailable. Choose store pickup.');
+        if ($details['fulfillment']==='delivery' && $fee===null) throw new DomainException('Delivery pricing is unavailable. Contact VELTRA.');
         $delivery = $details['fulfillment']==='delivery' ? $fee : 0;
         if ((string)($input['delivery_centavos']??'') !== (string)($fee??0)) throw new DomainException('Delivery pricing changed. Reload checkout before ordering.');
         $requests = new CustomDesignRequests($db); $ids=[];
@@ -53,6 +53,7 @@ final class StudioOrders
                 $shoe['pricing_mode']='fixed'; $shoe['request_details']=$details;
                 $design['shoe']=$shoe;
                 $id=$existingId ?: $requests->submit($owner,$key,$design);
+                if(DeliveryWorkflow::installed($db)){$q=$db->prepare('UPDATE custom_design_requests SET payment_method=?,workflow_version=1 WHERE id=?');$q->execute([$input['payment_method'],$id]);}
                 // Reuse the billing ledger so existing payment and refund controls stay authoritative.
                 $q=$db->prepare('REPLACE INTO custom_request_quotes(request_id,customization_centavos,shoe_centavos,delivery_centavos,payment_instructions,shoe_instructions,message) VALUES(?,?,0,?,?,?,?)');
                 $q->execute([$id,$total,$delivery,StripeCardPayments::INSTRUCTIONS,'','Fixed 3D catalog price confirmed at checkout.']);

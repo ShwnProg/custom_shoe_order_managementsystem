@@ -28,15 +28,18 @@ if (!isset($content, $currentUser, $activePage)) {
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/journey.css?v=1'),ENT_QUOTES,'UTF-8') ?>">
     <?php foreach(($additionalFinalStyles??[]) as $stylesheet): ?><link rel="stylesheet" href="<?= htmlspecialchars(app_url($stylesheet),ENT_QUOTES,'UTF-8') ?>"><?php endforeach; ?>
-    <script src="<?= htmlspecialchars(app_url('src/js/journey.js?v=1'),ENT_QUOTES,'UTF-8') ?>" defer></script>
+    <script src="<?= htmlspecialchars(app_url('src/js/journey.js?v=2'),ENT_QUOTES,'UTF-8') ?>" defer></script>
     <?php require __DIR__ . '/components/icons.php'; ?>
+<link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/delivery-workflow.css?v=3'),ENT_QUOTES,'UTF-8') ?>">
+<?php if(($activePage??'')==='profile'): ?><script src="<?= htmlspecialchars(app_url('src/js/profile.js?v=1'),ENT_QUOTES,'UTF-8') ?>" defer></script><?php endif; ?>
+<?php if(($activePage??'')==='orders'): ?><link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/vendor/sweetalert2/sweetalert2.min.css'),ENT_QUOTES,'UTF-8') ?>"><link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/admin-messages.css?v=2'),ENT_QUOTES,'UTF-8') ?>"><script src="<?= htmlspecialchars(app_url('src/vendor/sweetalert2/sweetalert2.min.js'),ENT_QUOTES,'UTF-8') ?>" defer></script><script src="<?= htmlspecialchars(app_url('src/js/admin-messages.js?v=3'),ENT_QUOTES,'UTF-8') ?>" defer></script><?php endif; ?>
 </head>
 <body data-contact-name="<?= htmlspecialchars(trim($currentUser['firstname'] . ' ' . $currentUser['lastname']), ENT_QUOTES, 'UTF-8') ?>" data-contact-phone="<?= htmlspecialchars($currentUser['contact'] ?? '', ENT_QUOTES, 'UTF-8') ?>" class="customer-page" data-base-url="<?= htmlspecialchars(app_base_url(), ENT_QUOTES, 'UTF-8') ?>" data-studio-customer-id="<?= htmlspecialchars('customer-' . $currentUser['user_id'], ENT_QUOTES, 'UTF-8') ?>" data-studio-csrf="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
     <a class="skip-link" href="#main-content">Skip to content</a>
     <?php require __DIR__ . '/../customer/components/navigation.php'; ?>
     <?= $content ?>
     <div class="customer-toast" role="status" aria-live="polite" data-customer-toast hidden></div>
-    <script src="<?= htmlspecialchars(app_url('src/js/customer.js?v=order-flow-1'), ENT_QUOTES, 'UTF-8') ?>"></script>
+    <script src="<?= htmlspecialchars(app_url('src/js/customer.js?v=delivery-workflow-1'), ENT_QUOTES, 'UTF-8') ?>"></script>
     <script src="<?= htmlspecialchars(app_url('src/js/notifications-live.js?v=1'), ENT_QUOTES, 'UTF-8') ?>"></script>
 <?php require_once __DIR__.'/../../config/operation_forms.php';operation_recovery_markup(); ?>
 </body>
