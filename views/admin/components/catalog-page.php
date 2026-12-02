@@ -3,9 +3,9 @@
     <?php if (!$products): ?>
         <div class="admin-empty"><h2>No products yet</h2><p>Add a product to start building the shop catalog.</p></div>
     <?php else: ?>
-        <div class="admin-toolbar">
-            <div class="admin-field"><label for="product-search">Search products</label><input id="product-search" type="search" placeholder="Search by product or category" data-admin-local-search="product-records" data-empty="product-empty" aria-describedby="product-count"></div>
-            <button class="request-secondary" type="button" data-search-reset="product-search">Reset search</button>
+        <div class="admin-filters admin-toolbar">
+            <div class="admin-field"><label for="product-search">Search products</label><div class="admin-search"><?= customer_icon('search') ?><input id="product-search" type="search" placeholder="Search by product or category" data-admin-local-search="product-records" data-empty="product-empty" aria-describedby="product-count"></div></div>
+            <div class="admin-filter-actions"><button class="request-secondary" type="button" data-search-reset="product-search">Reset search</button></div>
         </div>
         <p class="admin-results-bar" id="product-count" role="status"><?= count($products) ?> records</p>
         <ul class="admin-product-list" id="product-records">

@@ -4,7 +4,7 @@ VELTRA has two active roles. Payment verification, production, QC, inventory and
 
 ## Navigation and responsibilities
 
-Admin: Dashboard, Orders, Products, Inventory, Reports, Settings. Products handles setup and initial quantities; Inventory handles later Stock In/Stock Out and movement history. See [Inventory workflow](INVENTORY_WORKFLOW.md). Open Orders → Manage for payments, inspection, due dates, internal notes, QC and fulfillment. Filtered queues remain under Orders. Settings links to templates, account security and activity history; notifications remain in the header.
+Admin: Dashboard, Orders, Products, Inventory, Reports, Settings. Products handles setup and initial quantities; Inventory handles later Stock In/Stock Out and movement history. See [Inventory workflow](INVENTORY_WORKFLOW.md). Open Orders → Manage for payments, inspection, due dates, internal notes, QC and fulfillment. Filtered queues remain under Orders. Settings links to templates and activity history; notifications remain in the header.
 
 Customer: design or shop, save designs, checkout, accept/decline reference quotes, pay and track their own orders. Customer navigation and ownership protections remain unchanged.
 

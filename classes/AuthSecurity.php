@@ -5,7 +5,6 @@ final class AuthSecurity
   $key=base64_decode((string)getenv('APP_KEY'),true);
   if($key===false||strlen($key)!==32)throw new RuntimeException('Configure a 32-byte base64 APP_KEY.');return $key;
  }
- public static function required(): bool {return getenv('APP_ENV')==='production'||getenv('ADMIN_MFA_REQUIRED')==='true';}
  public static function rate(PDO $db,string $scope,string $identity,int $limit=5,int $window=900,?int $now=null): void {
   $now??=time();$bucket=hash_hmac('sha256',$scope.':'.$identity,self::key());$db->beginTransaction();
   try{
@@ -22,16 +21,12 @@ final class AuthSecurity
   if(isset($user['session_version'])&&(int)$user['session_version']!==(int)$fresh['session_version'])throw new DomainException('Account security changed. Please sign in again.');
   if($fresh['role']==='admin'){
    if(!AdminAccess::allowed($db,(int)$user['user_id']))throw new DomainException('This account no longer has administrator access. Contact the system owner.');
-   $enrolled=(new AdminMfa($db))->enrolled((int)$user['user_id']);
-   if($enrolled||self::required()){
-    $_SESSION['pending_admin_auth']=['user_id'=>(int)$user['user_id'],'version'=>(int)$fresh['session_version'],'expires'=>time()+600,'destination'=>$destination,'enroll'=>!$enrolled];
-    return app_url('views/auth/admin-mfa.php');
-   }
   }
   self::finish((int)$user['user_id'],$fresh);return $destination;
  }
- public static function finish(int $id,array $user,bool $mfa=false): void {
+ public static function finish(int $id,array $user): void {
   session_regenerate_id(true);$_SESSION['loggedin']=true;$_SESSION['user_id']=$id;$_SESSION['session_version']=(int)$user['session_version'];
-  $_SESSION['email']=$user['email'];$_SESSION['contact']=$user['contact'];$_SESSION['username']=$user['contact'];$_SESSION['auth_started']=time();$_SESSION['auth_last_seen']=time();$_SESSION['mfa_verified']=$mfa;unset($_SESSION['pending_admin_auth']);
+  $_SESSION['email']=$user['email'];$_SESSION['contact']=$user['contact'];$_SESSION['username']=$user['contact'];$_SESSION['auth_started']=time();$_SESSION['auth_last_seen']=time();
+  unset($_SESSION['pending_admin_auth'],$_SESSION['mfa_verified'],$_SESSION['mfa_setup'],$_SESSION['mfa_recovery_display']);
  }
 }

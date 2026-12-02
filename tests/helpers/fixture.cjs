@@ -3,7 +3,7 @@ const {randomBytes}=require('node:crypto');
 const {startPhpServer,phpExecutable}=require('../../tools/php-server.cjs');
 async function fixture(options={}){
  const database='veltra_release_test_'+randomBytes(5).toString('hex'),password='Release-test-password-47';
- const env={...process.env,APP_ENV:'development',APP_KEY:randomBytes(32).toString('base64'),ADMIN_MFA_REQUIRED:options.mfa?'true':'false',PAYMENTS_MODE:'test',PAYMENTS_LIVE_AUTHORIZED:'false',STRIPE_SECRET_KEY:'sk_test_fixture',STRIPE_PUBLISHABLE_KEY:'pk_test_fixture',FIXTURE_DB:database,FIXTURE_PASSWORD:password};
+ const env={...process.env,APP_ENV:'development',APP_KEY:randomBytes(32).toString('base64'),PAYMENTS_MODE:'test',PAYMENTS_LIVE_AUTHORIZED:'false',STRIPE_SECRET_KEY:'sk_test_fixture',STRIPE_PUBLISHABLE_KEY:'pk_test_fixture',FIXTURE_DB:database,FIXTURE_PASSWORD:password};
  const run=(code,extra={})=>execFileSync(phpExecutable(),['-r',code],{env:{...env,...extra},encoding:'utf8',windowsHide:true}).trim();
  run("require 'autoload.php';$conn->exec('CREATE DATABASE '.getenv('FIXTURE_DB').' CHARACTER SET utf8mb4');");
  let server;

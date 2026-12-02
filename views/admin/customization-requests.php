@@ -43,6 +43,7 @@ try {
         exit('You do not have access to customization administration.');
     }
     if (($_GET['view']??'')==='staff') {http_response_code(410);exit('Staff management has been retired. VELTRA uses Customer and Admin.');}
+    if (($_GET['view']??'')==='security') {header('Location: '.admin_request_url(['view'=>'settings']),true,303);exit;}
     if (isset($_GET['view']) && (!is_string($_GET['view']) || !isset($sections[$_GET['view']]))) {
         http_response_code(400); exit('Choose an available admin view.');
     }
@@ -60,7 +61,7 @@ try {
         $orderPage=OrderFlow::page($conn,null,$_GET,20);$orderCards=$orderPage['rows'];
     } elseif ($section==='payments' && !$id && ($context['status']??'')!=='entries') {
         $paymentPage=OrderFlow::paymentPage($conn,$_GET);$orderCards=$paymentPage['rows'];
-    } elseif(in_array($section,['templates','reports','notifications','audit','settings','security'],true)) {
+    } elseif(in_array($section,['templates','reports','notifications','audit','settings'],true)) {
         // Shared operations pages authorize before querying their records.
     } elseif ($section === 'inventory') {
         require __DIR__.'/components/inventory-controller.php';
@@ -142,8 +143,6 @@ ob_start();
 <?php elseif ($section === 'inventory'): require __DIR__.'/components/inventory-page.php'; ?>
 <?php elseif ($section === 'products'): ?>
     <?php require __DIR__ . '/components/catalog-page.php'; ?>
-<?php elseif ($section==='security'): ?>
-    <?php require __DIR__.'/components/security-page.php'; ?>
 <?php elseif (in_array($section,['templates','reports','notifications','audit','settings'],true)): ?>
     <?php require __DIR__ . '/components/operations-page.php'; ?>
 <?php elseif ($section === 'dashboard'): ?>

@@ -23,7 +23,6 @@ function authenticated_user(PDO $conn,bool $touchActivity=true): ?array
         session_destroy();
         return null;
     }
-    if($user['role']==='admin'&&empty($_SESSION['mfa_verified'])&&(AuthSecurity::required()||(new AdminMfa($conn))->enrolled((int)$user['user_id'])))return null;
     $_SESSION['auth_started']??=$now;
     if($touchActivity)$_SESSION['auth_last_seen']=$now;
     else $_SESSION['auth_last_seen']??=$now;

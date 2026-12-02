@@ -18,10 +18,9 @@ $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->que
     <?php foreach (['customer.css', 'custom-request.css', 'admin.css', 'flow.css'] as $style): ?>
         <link rel="stylesheet" href="<?= request_escape(app_url('src/css/' . $style . '?v=sidebar-navigation-15')) ?>">
     <?php endforeach; ?>
-    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-polish.css?v=4')) ?>">
+    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-polish.css?v=6')) ?>">
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/notifications.css?v=1')) ?>">
-    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-security.css')) ?>">
-    <script src="<?= request_escape(app_url('src/js/admin.js?v=order-flow-12')) ?>" defer></script>
+    <script src="<?= request_escape(app_url('src/js/admin.js?v=order-flow-14')) ?>" defer></script>
     <script src="<?= request_escape(app_url('src/js/notifications-live.js?v=1')) ?>" defer></script>
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/journey.css?v=1')) ?>">
     <script src="<?= request_escape(app_url('src/js/journey.js?v=1')) ?>" defer></script>
@@ -45,7 +44,15 @@ $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->que
             <nav class="admin-navigation" aria-label="Admin navigation">
                 <?php require __DIR__.'/../admin/components/navigation.php'; ?>
             </nav>
-            <div class="admin-sidebar-footer"><span class="admin-sidebar-footer__mark" aria-hidden="true"><?= customer_icon('shield') ?></span><div><strong>VELTRA workspace</strong><small>Orders, craft &amp; care.</small></div></div>
+            <div class="admin-sidebar-footer">
+                <form class="admin-sidebar-logout-form" method="post" action="<?= request_escape(app_url('controllers/logout.php')) ?>">
+                    <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
+                    <button type="submit" class="admin-sidebar-logout" data-submitting-label="Logging out…">
+                        <span class="admin-sidebar-logout__icon" aria-hidden="true"><?= customer_icon('logout') ?></span>
+                        <span class="admin-sidebar-logout__label">Log out</span>
+                    </button>
+                </form>
+            </div>
         </aside>
         <div class="admin-overlay" data-sidebar-close aria-hidden="true"></div>
         <div class="admin-workspace">
@@ -65,7 +72,7 @@ $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->que
                         <div class="admin-account-name"><strong><?= request_escape($adminName) ?></strong><?php if($adminName!==$currentUser['email']): ?><small><?= request_escape($currentUser['email']) ?></small><?php endif; ?></div>
                         <form method="post" action="<?= request_escape(app_url('controllers/logout.php')) ?>">
                             <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
-                            <button type="submit"><?= customer_icon('logout') ?>Sign Out</button>
+                            <button type="submit" data-submitting-label="Signing out…"><?= customer_icon('logout') ?>Sign Out</button>
                         </form>
                     </div>
                 </details>

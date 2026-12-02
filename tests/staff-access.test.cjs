@@ -25,7 +25,7 @@ test('two-role migration preserves records, rejects legacy access and removes as
    assert.equal((await client('/views/customer/orders.php')).status,200);
   }
   const admin=f.client();assert.equal((await (await f.login(admin)).json()).success,true);
-  for(const view of ['dashboard','orders','requests','studio','ready','payments','production','fulfillment','products','templates','reports','notifications','audit','settings','security']){
+  for(const view of ['dashboard','orders','requests','studio','ready','payments','production','fulfillment','products','templates','reports','notifications','audit','settings']){
    const r=await admin('/views/admin/customization-requests.php?view='+view),html=await r.text();assert.equal(r.status,200,view);assert(!/Fatal error|Warning:|SQLSTATE/.test(html),view);assert(!html.includes('Assigned to you'));assert(!html.includes('name="assignee"'));assert(!html.includes('Staff Permissions'));
   }
   assert.equal((await admin('/views/admin/customization-requests.php?view=staff')).status,410);

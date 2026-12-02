@@ -271,7 +271,12 @@ document.addEventListener('submit', event => {
     form.setAttribute('aria-busy', 'true');
     // Keep name/value submitters enabled so PHP receives the intended action.
     form.querySelectorAll('button[type="submit"], button:not([type])').forEach(button => button.setAttribute('aria-disabled', 'true'));
-    if (event.submitter) event.submitter.textContent = 'Saving…';
+    if (event.submitter) {
+        const labelNode = event.submitter.querySelector('.admin-sidebar-logout__label');
+        const submittingText = event.submitter.dataset.submittingLabel || 'Saving…';
+        if (labelNode) labelNode.textContent = submittingText;
+        else event.submitter.textContent = submittingText;
+    }
 });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
@@ -314,4 +319,26 @@ document.querySelectorAll('[data-admin-local-search]').forEach(input => {
     });
     update();
 });
+
+// Live swatch preview and active count pills in Templates & Options.
+document.querySelectorAll('[data-tpl-color-select]').forEach(select => {
+    const swatch = document.querySelector('[data-part-swatch="' + select.id + '"]');
+    if (!swatch) return;
+    const sync = () => {
+        const hex = select.selectedOptions[0]?.dataset.hex;
+        if (hex) swatch.style.background = hex;
+    };
+    select.addEventListener('change', sync);
+});
+document.querySelectorAll('[data-tpl-count-group]').forEach(group => {
+    const badge = group.querySelector('[data-tpl-count]');
+    const boxes = [...group.querySelectorAll('input[type="checkbox"]')];
+    if (!badge || !boxes.length) return;
+    const sync = () => {
+        const active = boxes.filter(b => b.checked).length;
+        badge.textContent = active + ' / ' + boxes.length + ' active';
+    };
+    group.addEventListener('change', event => { if (event.target.type === 'checkbox') sync(); });
+});
+
 

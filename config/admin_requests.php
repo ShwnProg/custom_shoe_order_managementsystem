@@ -21,7 +21,6 @@ function admin_request_sections(): array
         'notifications' => ['Notifications', 'bell'],
         'audit' => ['Activity Log', 'audit'],
         'settings' => ['Settings', 'settings'],
-        'security' => ['Account security', 'shield'],
     ];
 }
 
@@ -37,7 +36,7 @@ function admin_sidebar_groups(): array
         'Catalog'=>['products'=>null,'inventory'=>null],
         'Administration'=>[
             'reports'=>null,
-            'settings'=>['settings','templates','security','audit'],
+            'settings'=>['settings','templates','audit'],
         ],
     ];
 }
@@ -82,7 +81,7 @@ function admin_request_context(array $input): array
     $view = is_string($view) && isset(admin_request_sections()[$view]) ? $view : 'requests';
     $context = $view === 'requests' ? [] : ['view' => $view];
     if (($input['from']??'')==='orders') $context['from']='orders';
-    if (in_array($view,['dashboard','orders','products','inventory','templates','reports','notifications','audit','settings','security'],true)) {
+    if (in_array($view,['dashboard','orders','products','inventory','templates','reports','notifications','audit','settings'],true)) {
         return $context;
     }
 

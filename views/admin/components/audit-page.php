@@ -9,7 +9,7 @@ $auditValue = static function (?string $value): string {
 <section class="request-panel">
     <header class="admin-section-heading"><p>Latest 200 events. Search applies to these loaded records.</p></header>
     <div class="admin-toolbar">
-        <div class="admin-field"><label for="audit-search">Search activity</label><input id="audit-search" type="search" placeholder="Account, record or action" data-admin-local-search="audit-records" data-empty="audit-empty" aria-describedby="audit-count"></div>
+        <div class="admin-field"><label for="audit-search">Search activity</label><div class="admin-search"><?= customer_icon('search') ?><input id="audit-search" type="search" placeholder="Account, record or action" data-admin-local-search="audit-records" data-empty="audit-empty" aria-describedby="audit-count"></div></div>
         <button class="request-secondary" type="button" data-search-reset="audit-search">Reset search</button>
     </div>
     <p class="admin-results-bar" id="audit-count" role="status"><?= count($auditRows) ?> records</p>

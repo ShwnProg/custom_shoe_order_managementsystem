@@ -6,7 +6,7 @@ This guide supersedes older manual migration and credential instructions. Local 
 
 Use PHP 8.2+ with PDO MySQL, OpenSSL, mbstring, fileinfo and cURL; MySQL 8 with InnoDB. Use the existing Composer lockfile for dependencies. Copy `.env.example` to private `.env`, or inject environment variables through the service manager. Existing environment variables take precedence. Never include credentials in commands, screenshots, tickets or source control.
 
-Generate APP_KEY using `php -r "echo base64_encode(random_bytes(32));"` in a private terminal and place the result in secret storage. Back up this key separately: it encrypts administrator authenticator secrets. Rotating it requires an administrator authenticator recovery plan. Rotate any previously hardcoded database password on deployment.
+Generate APP_KEY using `php -r "echo base64_encode(random_bytes(32));"` in a private terminal and place the result in secret storage. Back up this key separately: it protects the hashed identities used for sign-in attempt limits. Rotate any previously hardcoded database password on deployment.
 
 Create an empty database and use a temporary deployment account for schema work:
 
@@ -35,7 +35,7 @@ The runner locks concurrent migrations and verifies applied checksums. MySQL DDL
 
 Use separate accounts for deployment, backups and runtime. The runtime account needs SELECT, INSERT, UPDATE and DELETE on this application's database only; it must not have CREATE, ALTER, DROP, FILE, PROCESS, GRANT OPTION or global privileges. Create/grant accounts through your DBA's secret-handling process. Verify runtime permissions with actual application operations and `SHOW GRANTS`; do not reuse the local root account. Production connections reject root and empty passwords.
 
-Set APP_ENV=production and ADMIN_MFA_REQUIRED=true on the deployment host. Every administrator must enroll in Account security and store recovery codes offline. Codes are single-use; authenticators cannot reuse a previously accepted time step. Synchronize server clocks. Admin idle expiry is 30 minutes, customer expiry two hours, absolute session expiry eight hours. Password and Google sign-in both honor administrator MFA. Login limits use database-backed, hashed identities; configure a trusted reverse proxy's REMOTE_ADDR correctly. Do not trust arbitrary forwarded IP headers.
+Set APP_ENV=production on the deployment host. Admin sign-in uses the account password or verified Google sign-in, without an authenticator step. Admin idle expiry is 30 minutes, customer expiry two hours, and absolute session expiry eight hours. Password changes invalidate other sessions. Login limits use database-backed, hashed identities; configure a trusted reverse proxy’s REMOTE_ADDR correctly. Do not trust arbitrary forwarded IP headers.
 
 If an administrator loses all second factors, the system owner must verify identity outside the application. A DBA may remove only that user's admin_mfa row and increment that user's session_version, then supervise re-enrollment over HTTPS. Record this privileged recovery in the incident log. Do not disable production MFA globally. Expired auth_attempts rows can be removed daily where window_start is older than 24 hours.
 

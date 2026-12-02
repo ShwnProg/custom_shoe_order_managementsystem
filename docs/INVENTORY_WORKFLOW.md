@@ -88,7 +88,7 @@ Actual browser verification covered photo preview/fallback, committing and remov
 
 ## Admin sidebar organization
 
-Admin destinations are centralized in admin_sidebar_items() and rendered once in the sidebar. The order is Dashboard; Orders (All orders, Reference requests, 3D design orders, Ready-to-wear orders); Payments; Production; Fulfillment; Products; Inventory; Reports; Settings (General, Templates & Options, Account security, Activity log). Orders/Settings are button-controlled expandable groups with per-account session persistence and automatic expansion for active routes. The selected leaf alone has aria-current; order detail links entered from All orders preserve that origin.
+Admin destinations are centralized in admin_sidebar_items() and rendered once in the sidebar. The order is Dashboard; Orders (All orders, Reference requests, 3D design orders, Ready-to-wear orders); Payments; Production; Fulfillment; Products; Inventory; Reports; Settings (General, Templates & Options, Activity log). Orders/Settings are button-controlled expandable groups with per-account session persistence and automatic expansion for active routes. The selected leaf alone has aria-current; order detail links entered from All orders preserve that origin.
 
 Duplicate section navigation has been removed from page content. Product Details/Colors & Sizes, Inventory views and page filters remain. Mobile navigation closes after selection, Escape or backdrop dismissal, restores toggle focus, traps focus while open and scrolls independently.
 

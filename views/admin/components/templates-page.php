@@ -1,12 +1,239 @@
-<?php $catalogData=StudioCatalog::catalog();$templateId=(int)($_GET['template_id']??101);$tpl=array_values(array_filter($catalogData['templates'],fn($t)=>$t['id']===$templateId))[0]??$catalogData['templates'][0]; ?>
-<div class="admin-template-cards" aria-label="Available templates"><?php foreach($catalogData['templates'] as $choice): ?><a class="admin-template-card" href="<?= request_escape(admin_request_url(['view'=>'templates']).'&template_id='.(int)$choice['id']) ?>" <?= $choice['id']===$tpl['id']?'aria-current="page"':'' ?>><img src="<?= request_escape(app_url($choice['preview'])) ?>" alt="" width="128" height="96"><div><strong><?= request_escape($choice['name']) ?></strong><span><?= request_money((int)$choice['basePriceCentavos']) ?> base price</span><small><?= ($choice['availableForNew']??true)?'Available for orders':'Unavailable for new orders' ?></small></div><?= customer_icon('chevron') ?></a><?php endforeach; ?></div>
-<section class="request-panel admin-form-panel admin-template-editor"><div class="admin-section-heading"><h2><?= request_escape($tpl['name']) ?></h2></div><details class="admin-help"><summary>Availability and saved designs</summary><p>Unavailable options remain readable in saved designs. New orders must use available options.</p></details>
-<form action="<?= request_escape(admin_request_url()) ?>" method="get" class="admin-filters"><input type="hidden" name="view" value="templates"><div class="admin-field"><label for="template-picker">Template</label><select id="template-picker" name="template_id"><?php foreach($catalogData['templates'] as $t): ?><option value="<?= (int)$t['id'] ?>" <?= $t['id']===$tpl['id']?'selected':'' ?>><?= request_escape($t['name']) ?></option><?php endforeach; ?></select></div><button type="submit" class="request-secondary">Open template</button></form>
-<form action="<?= request_escape($actionUrl) ?>" method="post"><?php $settingsFields('templates'); ?><input type="hidden" name="template_id" value="<?= (int)$tpl['id'] ?>">
-<div class="request-two-columns"><div class="request-field"><label for="template-name">Template name</label><input id="template-name" name="template_name" maxlength="100" value="<?= request_escape($tpl['name']) ?>" required></div><div class="request-field"><label for="base-price">Base pair price (PHP)</label><input id="base-price" name="base_price" type="number" min="0" max="99999999" step=".01" value="<?= number_format($tpl['basePriceCentavos']/100,2,'.','') ?>" required></div></div>
-<p><label><input type="checkbox" name="available" value="1" <?= ($tpl['availableForNew']??true)?'checked':'' ?>> Available for new orders</label></p>
-<?php if($tpl['id']===102): ?><details class="request-admin-form"><summary>Color themes</summary><p>Themes change colors only. Themes using unavailable colors are omitted from the editor.</p><?php foreach(AdminSettings::THEMES as $key=>$label): ?><p><label><input type="checkbox" name="themes[]" value="<?= $key ?>" <?= in_array($key,$tpl['allowedThemes']??array_keys(AdminSettings::THEMES),true)?'checked':'' ?>> <?= request_escape($label) ?></label></p><?php endforeach; ?></details><?php endif; ?>
-<?php foreach(['colors'=>'Colors','finishes'=>'Materials','patterns'=>'Patterns'] as $group=>$label): ?><details class="request-admin-form"><summary><?= $label ?> &mdash; availability<?= $group==='colors'?'':' and surcharges' ?></summary><?php foreach($catalogData[$group] as $choice): $key=$group.'_'.$choice['id']; ?><div class="request-two-columns"><p><label><input name="<?= $key ?>" type="checkbox" value="1" <?= ($choice['selectable']??$choice['enabled'])?'checked':'' ?>> <?= request_escape($choice['name']) ?></label></p><?php if($group!=='colors'): ?><div class="request-field"><label for="<?= $key ?>-price"><?= request_escape($choice['name']) ?> surcharge (PHP)</label><input id="<?= $key ?>-price" name="<?= $key ?>_price" type="number" min="0" max="999999" step=".01" value="<?= number_format(($choice['surchargeCentavos']??0)/100,2,'.','') ?>" required></div><?php endif; ?></div><?php endforeach; ?></details><?php endforeach; ?>
-<details class="request-admin-form"><summary>Starting colors</summary><?php foreach($tpl['components'] as $part): if(!empty($part['retired']))continue; ?><div class="request-field"><label for="default-<?= (int)$part['id'] ?>"><?= request_escape($part['name']) ?></label><select id="default-<?= (int)$part['id'] ?>" name="default_color_<?= (int)$part['id'] ?>"><?php foreach($catalogData['colors'] as $color): ?><option value="<?= (int)$color['id'] ?>" <?= ($part['defaultColorOffset']??101)+2000===$color['id']?'selected':'' ?>><?= request_escape($color['name']) ?></option><?php endforeach; ?></select></div><?php endforeach; ?></details>
-<p class="admin-setting-note">Colors, materials, and patterns apply to all templates. Starting colors and the base price apply to this template.</p>
-<div class="admin-form-actions"><button class="request-primary" name="action" value="catalog_settings">Save template settings</button></div></form></section>
+<?php
+$catalogData = StudioCatalog::catalog();
+$templateId = (int) ($_GET['template_id'] ?? 101);
+$tpl = array_values(array_filter($catalogData['templates'], fn($t) => $t['id'] === $templateId))[0] ?? $catalogData['templates'][0];
+
+$colorsById = [];
+foreach ($catalogData['colors'] as $c) {
+    $colorsById[(int) $c['id']] = $c;
+}
+
+$themeSwatches = [
+    'ivory-stone' => [2107, 2111, 2102],
+    'black-white' => [2102, 2101],
+    'sand-cream'  => [2108, 2109, 2125],
+    'navy-gray'   => [2105, 2111, 2101],
+    'blush-ivory' => [2113, 2107, 2110],
+];
+
+$allowedThemes = $tpl['allowedThemes'] ?? array_keys(AdminSettings::THEMES);
+$enabledThemesCount = count(array_intersect(array_keys(AdminSettings::THEMES), $allowedThemes));
+$activeParts = array_values(array_filter($tpl['components'], fn($p) => empty($p['retired'])));
+$groupMeta = [
+    'colors'   => ['label' => 'Colors', 'subtitle' => 'Palette availability', 'desc' => 'Choose which colors customers can select in the 3D customizer.'],
+    'finishes' => ['label' => 'Materials', 'subtitle' => 'Availability & surcharges', 'desc' => 'Enable surface finishes and set optional per-part surcharges.'],
+    'patterns' => ['label' => 'Patterns', 'subtitle' => 'Availability & surcharges', 'desc' => 'Enable surface patterns and set optional per-part surcharges.'],
+];
+?>
+<div class="tpl-workspace">
+    <div class="admin-template-cards" role="navigation" aria-label="Available templates">
+        <?php foreach ($catalogData['templates'] as $choice):
+            $isCurrent = $choice['id'] === $tpl['id'];
+            $isAvailable = $choice['availableForNew'] ?? true;
+        ?>
+        <a class="admin-template-card" href="<?= request_escape(admin_request_url(['view' => 'templates']) . '&template_id=' . (int) $choice['id'] . '#template-editor') ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
+            <div class="tpl-card-thumb">
+                <img src="<?= request_escape(app_url($choice['preview'])) ?>" alt="" width="112" height="84">
+            </div>
+            <div class="tpl-card-body">
+                <div class="tpl-card-top">
+                    <strong><?= request_escape($choice['name']) ?></strong>
+                    <span class="tpl-badge<?= $isAvailable ? ' is-available' : ' is-paused' ?>"><?= $isAvailable ? 'Available' : 'Unavailable' ?></span>
+                </div>
+                <span class="tpl-card-price"><?= request_money((int) $choice['basePriceCentavos']) ?> <small>base price</small></span>
+                <span class="tpl-card-state<?= $isCurrent ? ' is-editing' : '' ?>">
+                    <?= $isCurrent ? 'Editing this template' : 'Edit template' ?>
+                    <?= !$isCurrent ? customer_icon('chevron') : '' ?>
+                </span>
+            </div>
+        </a>
+        <?php endforeach; ?>
+    </div>
+
+    <section class="request-panel admin-form-panel admin-template-editor" aria-labelledby="template-editor">
+        <header class="tpl-editor-header">
+            <div class="tpl-editor-identity">
+                <img src="<?= request_escape(app_url($tpl['preview'])) ?>" alt="" width="64" height="50">
+                <div>
+                    <p class="tpl-eyebrow">Template configuration</p>
+                    <h2 id="template-editor" tabindex="-1"><?= request_escape($tpl['name']) ?></h2>
+                    <p class="tpl-editor-subtitle">Manage base pricing, order availability, and customization options.</p>
+                </div>
+            </div>
+            <details class="tpl-help">
+                <summary><?= customer_icon('info') ?><span>Availability &amp; saved designs</span></summary>
+                <p>Unavailable options remain readable in saved designs. New orders must use available options.</p>
+            </details>
+        </header>
+
+        <form class="tpl-form" action="<?= request_escape($actionUrl) ?>" method="post">
+            <?php $settingsFields('templates'); ?>
+            <input type="hidden" name="template_id" value="<?= (int) $tpl['id'] ?>">
+
+            <div class="tpl-section tpl-section--basics">
+                <div class="tpl-section-label">
+                    <h3>Template basics</h3>
+                    <span class="tpl-scope-tag">This template</span>
+                </div>
+                <div class="request-two-columns tpl-basics-grid">
+                    <div class="request-field">
+                        <label for="template-name">Template name</label>
+                        <input id="template-name" name="template_name" maxlength="100" value="<?= request_escape($tpl['name']) ?>" required>
+                    </div>
+                    <div class="request-field">
+                        <label for="base-price">Base pair price (PHP)</label>
+                        <input id="base-price" name="base_price" type="number" min="0" max="99999999" step=".01" value="<?= number_format($tpl['basePriceCentavos'] / 100, 2, '.', '') ?>" required>
+                    </div>
+                </div>
+                <label class="tpl-availability-card">
+                    <input type="checkbox" name="available" value="1" <?= ($tpl['availableForNew'] ?? true) ? 'checked' : '' ?>>
+                    <span>
+                        <strong>Available for new orders</strong>
+                        <small>Customers can start and submit new 3D customizer orders with this template.</small>
+                    </span>
+                </label>
+            </div>
+
+            <div class="tpl-accordions">
+                <?php if ($tpl['id'] === 102): ?>
+                <details class="request-admin-form tpl-accordion" data-tpl-count-group>
+                    <summary>
+                        <span class="tpl-accordion-title">
+                            <strong>Color themes</strong>
+                            <small>Preset color palettes for this template</small>
+                        </span>
+                        <span class="tpl-accordion-meta">
+                            <span class="tpl-scope-tag">This template</span>
+                            <span class="tpl-count-pill" data-tpl-count><?= $enabledThemesCount ?> / <?= count(AdminSettings::THEMES) ?> active</span>
+                            <?= customer_icon('chevron', 'tpl-accordion-chevron') ?>
+                        </span>
+                    </summary>
+                    <div class="tpl-accordion-body">
+                        <p class="tpl-accordion-note">Themes change colors only. Themes using unavailable colors are automatically omitted from the 3D editor.</p>
+                        <div class="tpl-theme-grid">
+                            <?php foreach (AdminSettings::THEMES as $key => $label):
+                                $checked = in_array($key, $allowedThemes, true);
+                                $swatches = $themeSwatches[$key] ?? [];
+                            ?>
+                            <label class="tpl-choice-tile tpl-theme-tile">
+                                <input type="checkbox" name="themes[]" value="<?= request_escape($key) ?>" <?= $checked ? 'checked' : '' ?>>
+                                <span class="tpl-theme-info">
+                                    <span class="tpl-choice-name"><?= request_escape($label) ?></span>
+                                    <?php if ($swatches): ?>
+                                    <span class="tpl-theme-swatches" aria-hidden="true">
+                                        <?php foreach ($swatches as $cid): $hex = $colorsById[$cid]['hex'] ?? '#d8d8d0'; ?>
+                                        <span class="tpl-swatch-dot" style="background:<?= request_escape($hex) ?>"></span>
+                                        <?php endforeach; ?>
+                                    </span>
+                                    <?php endif; ?>
+                                </span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </details>
+                <?php endif; ?>
+
+                <details class="request-admin-form tpl-accordion">
+                    <summary>
+                        <span class="tpl-accordion-title">
+                            <strong>Starting colors</strong>
+                            <small>Default color for each shoe part when a customer starts designing</small>
+                        </span>
+                        <span class="tpl-accordion-meta">
+                            <span class="tpl-scope-tag">This template</span>
+                            <span class="tpl-count-pill"><?= count($activeParts) ?> parts</span>
+                            <?= customer_icon('chevron', 'tpl-accordion-chevron') ?>
+                        </span>
+                    </summary>
+                    <div class="tpl-accordion-body">
+                        <div class="tpl-parts-grid">
+                            <?php foreach ($activeParts as $part):
+                                $selectedColorId = ($part['defaultColorOffset'] ?? 101) + 2000;
+                                $selectedHex = $colorsById[$selectedColorId]['hex'] ?? '#ffffff';
+                            ?>
+                            <div class="request-field tpl-part-field">
+                                <label for="default-<?= (int) $part['id'] ?>"><?= request_escape($part['name']) ?></label>
+                                <div class="tpl-color-select">
+                                    <span class="tpl-swatch-dot tpl-swatch-dot--lg" data-part-swatch="default-<?= (int) $part['id'] ?>" style="background:<?= request_escape($selectedHex) ?>" aria-hidden="true"></span>
+                                    <select id="default-<?= (int) $part['id'] ?>" name="default_color_<?= (int) $part['id'] ?>" data-tpl-color-select>
+                                        <?php foreach ($catalogData['colors'] as $color): ?>
+                                        <option value="<?= (int) $color['id'] ?>" data-hex="<?= request_escape($color['hex'] ?? '#ffffff') ?>" <?= $selectedColorId === (int) $color['id'] ? 'selected' : '' ?>><?= request_escape($color['name']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </details>
+
+                <?php foreach (['colors', 'finishes', 'patterns'] as $group):
+                    $meta = $groupMeta[$group];
+                    $items = $catalogData[$group];
+                    $enabledCount = count(array_filter($items, fn($c) => (bool) ($c['selectable'] ?? $c['enabled'])));
+                ?>
+                <details class="request-admin-form tpl-accordion" data-tpl-count-group>
+                    <summary>
+                        <span class="tpl-accordion-title">
+                            <strong><?= request_escape($meta['label']) ?></strong>
+                            <small><?= request_escape($meta['subtitle']) ?></small>
+                        </span>
+                        <span class="tpl-accordion-meta">
+                            <span class="tpl-scope-tag tpl-scope-tag--shared">All templates</span>
+                            <span class="tpl-count-pill" data-tpl-count><?= $enabledCount ?> / <?= count($items) ?> active</span>
+                            <?= customer_icon('chevron', 'tpl-accordion-chevron') ?>
+                        </span>
+                    </summary>
+                    <div class="tpl-accordion-body">
+                        <p class="tpl-accordion-note"><?= request_escape($meta['desc']) ?></p>
+                        <?php if ($group === 'colors'): ?>
+                        <div class="tpl-color-grid">
+                            <?php foreach ($items as $choice):
+                                $key = $group . '_' . $choice['id'];
+                                $checked = (bool) ($choice['selectable'] ?? $choice['enabled']);
+                                $hex = $choice['hex'] ?? '#e5e5de';
+                            ?>
+                            <label class="tpl-choice-tile tpl-color-tile">
+                                <input name="<?= request_escape($key) ?>" type="checkbox" value="1" <?= $checked ? 'checked' : '' ?>>
+                                <span class="tpl-swatch-dot" style="background:<?= request_escape($hex) ?>" aria-hidden="true"></span>
+                                <span class="tpl-choice-name"><?= request_escape($choice['name']) ?></span>
+                            </label>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php else: ?>
+                        <div class="tpl-option-list">
+                            <?php foreach ($items as $choice):
+                                $key = $group . '_' . $choice['id'];
+                                $checked = (bool) ($choice['selectable'] ?? $choice['enabled']);
+                                $isBase = in_array((int) $choice['id'], [2201, 2401], true);
+                            ?>
+                            <div class="tpl-option-row">
+                                <label class="tpl-option-toggle">
+                                    <input name="<?= request_escape($key) ?>" type="checkbox" value="1" <?= $checked ? 'checked' : '' ?>>
+                                    <span class="tpl-choice-name"><?= request_escape($choice['name']) ?></span>
+                                    <?php if ($isBase): ?><span class="tpl-base-pill">Default base</span><?php endif; ?>
+                                </label>
+                                <div class="request-field tpl-option-price">
+                                    <label for="<?= request_escape($key) ?>-price"><?= request_escape($choice['name']) ?> surcharge (PHP)</label>
+                                    <div class="tpl-price-input">
+                                        <span aria-hidden="true">PHP</span>
+                                        <input id="<?= request_escape($key) ?>-price" name="<?= request_escape($key) ?>_price" type="number" min="0" max="999999" step=".01" value="<?= number_format(($choice['surchargeCentavos'] ?? 0) / 100, 2, '.', '') ?>" required>
+                                    </div>
+                                </div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                </details>
+                <?php endforeach; ?>
+            </div>
+
+            <footer class="tpl-editor-footer">
+                <p><?= customer_icon('info') ?><span>Colors, materials, and patterns apply to all templates. Starting colors and the base price apply to this template.</span></p>
+                <button class="request-primary" name="action" value="catalog_settings"><?= customer_icon('check') ?><span>Save template settings</span></button>
+            </footer>
+        </form>
+    </section>
+</div>
