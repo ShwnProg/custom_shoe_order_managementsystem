@@ -37,4 +37,4 @@ if($referenceRevisions): ?><details class="request-panel"><summary>Reference rev
 <?php foreach($referenceSnapshot['images']??[] as $imageKind=>$image): ?><a href="<?= request_escape(app_url('controllers/operation_image.php?id='.$opId.'&revision='.$referenceRevision['revision'].'&kind='.$imageKind)) ?>"><img width="180" height="135" alt="<?= request_escape($imageKind) ?>" src="<?= request_escape(app_url('controllers/operation_image.php?id='.$opId.'&revision='.$referenceRevision['revision'].'&kind='.$imageKind)) ?>"></a><?php endforeach; ?></div></article>
 <?php endforeach; ?></details><?php endif;endif; ?>
 <?php if(empty($opDeferWorkspace)) require __DIR__ . '/order-workspace.php'; ?>
-<?php require __DIR__.'/delivery-cancellation.php'; ?>
+<?php if(empty($opDeferSecondary)) require __DIR__.'/delivery-cancellation.php'; ?>

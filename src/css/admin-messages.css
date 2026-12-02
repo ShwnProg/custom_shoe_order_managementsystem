@@ -6,24 +6,24 @@
 .payment-message-guide summary > :first-child { width:18px; color:#61735e; }
 .payment-message-guide [data-payment-guide-copy] { padding:0 16px 12px; }
 .payment-message-guide p { font-size:.875rem; color:#60645b; }
-.swal2-container.swal2-bottom-end { padding:24px; }
-.swal2-popup.veltra-message { color:#242820; background:#fff; border:1px solid #dedfd7; border-radius:16px; box-shadow:0 16px 55px #25291e24; font-family:inherit; }
-.veltra-message.swal2-toast { width:390px; max-width:100%; padding:18px; }
-.veltra-message .swal2-title { color:#242820; font-size:1.35rem; font-weight:650; line-height:1.35; }
-.veltra-message.swal2-toast .swal2-title { margin:2px 8px; font-size:.9375rem; }
-.veltra-message .swal2-html-container { color:#62665c; font-size:.9375rem; line-height:1.65; }
-.veltra-message.swal2-toast .swal2-html-container { margin:6px 8px 0; font-size:.8125rem; line-height:1.6; }
-.veltra-message:not(.swal2-toast) { width:460px; max-width:calc(100vw - 32px); padding:24px; }
-.veltra-message:not(.swal2-toast) .swal2-html-container { text-align:left; margin:14px 0 0; }
-.veltra-message .swal2-html-container strong { color:#2c3028; font-weight:600; }
-.veltra-message .swal2-html-container p { margin:0 0 16px; }
-.veltra-message .swal2-icon.swal2-info { border-color:#d6ddcf; color:#62765b; background:#f3f6ef; }
-.veltra-message .swal2-close { width:44px; height:44px; border-radius:8px; font-size:24px; color:#71766c; }
-.veltra-message .swal2-close:hover { color:#23271f; background:#f2f3ed; }
-.veltra-message-button { min-height:44px; padding:11px 22px; border:1px solid #22271e; border-radius:8px; background:#22271e; color:#fff; font-family:inherit; font-size:.875rem; font-weight:600; line-height:1.4; cursor:pointer; }
-.veltra-message-button:hover { background:#3c4535; }
-.veltra-message.swal2-toast .swal2-actions { justify-content:flex-start; margin:14px 8px 0; }
-.veltra-message.swal2-toast .veltra-message-button { padding:8px 16px; min-height:40px; font-size:.8125rem; }
+.swal2-container.swal2-bottom-end { padding:20px; }
+.swal2-popup.veltra-message { color:#242621; background:#fff; border:1px solid #dfe2d8; border-radius:12px; box-shadow:0 14px 36px rgba(25,25,22,.14); font-family:inherit; }
+.veltra-message.swal2-toast { width:380px; max-width:100%; padding:14px 16px; border-radius:10px; }
+.veltra-message .swal2-title { color:#242621; font-size:1.15rem; font-weight:600; line-height:1.35; letter-spacing:-.02em; }
+.veltra-message.swal2-toast .swal2-title { margin:2px 8px; font-size:.875rem; font-weight:600; }
+.veltra-message .swal2-html-container { color:#5d6157; font-size:.875rem; line-height:1.6; }
+.veltra-message.swal2-toast .swal2-html-container { margin:4px 8px 0; font-size:.8125rem; line-height:1.55; }
+.veltra-message:not(.swal2-toast) { width:450px; max-width:calc(100vw - 32px); padding:24px; }
+.veltra-message:not(.swal2-toast) .swal2-html-container { text-align:left; margin:12px 0 0; }
+.veltra-message .swal2-html-container strong { color:#242621; font-weight:600; }
+.veltra-message .swal2-html-container p { margin:0 0 14px; }
+.veltra-message .swal2-icon.swal2-info { border-color:#d6ddcf; color:#53664b; background:#f3f6ef; }
+.veltra-message .swal2-close { width:38px; height:38px; border-radius:6px; font-size:22px; color:#71766c; transition:background-color .15s ease,color .15s ease; }
+.veltra-message .swal2-close:hover { color:#242621; background:#f2f3ed; }
+.veltra-message-button { min-height:42px; padding:10px 18px; border:1px solid #242621; border-radius:6px; background:#242621; color:#fff; font-family:inherit; font-size:.8125rem; font-weight:600; line-height:1.4; cursor:pointer; transition:background-color .15s ease,border-color .15s ease; }
+.veltra-message-button:hover { background:#383b33; border-color:#383b33; }
+.veltra-message.swal2-toast .swal2-actions { justify-content:flex-start; margin:10px 8px 0; }
+.veltra-message.swal2-toast .veltra-message-button { padding:7px 14px; min-height:36px; font-size:.75rem; }
 .veltra-message .swal2-timer-progress-bar { background:#8c9a81; }
 .veltra-message button:focus-visible,.payment-message-guide summary:focus-visible { outline:3px solid #829573; outline-offset:3px; }
 @media(max-width:600px) {

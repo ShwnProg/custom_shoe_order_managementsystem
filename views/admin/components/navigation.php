@@ -1,8 +1,16 @@
 <?php
 if(($currentUser['role']??'')==='staff'){
- foreach(['dashboard'=>['Dashboard','dashboard'],'tasks'=>['My Tasks','orders'],'inventory'=>['Inventory','ready'],'profile'=>['Profile','user']] as $view=>$item){
-  $active=(!empty($orderId)?$view==='tasks':$section===$view);
-  echo '<a href="'.request_escape(app_url('views/staff/workspace.php?view='.$view)).'" '.($active?'aria-current="page"':'').'>'.customer_icon($item[1]).'<span>'.request_escape($item[0]).'</span></a>';
+ $staffGroups=[
+  'Workspace'=>['dashboard'=>['Dashboard','dashboard'],'tasks'=>['My Tasks','orders'],'inventory'=>['Inventory','ready']],
+  'Account'=>['profile'=>['Profile','user']],
+ ];
+ foreach($staffGroups as $groupLabel=>$items){
+  echo '<div class="admin-sidebar-section"><p class="admin-sidebar-section-label">'.request_escape($groupLabel).'</p>';
+  foreach($items as $view=>$item){
+   $active=(!empty($orderId)?$view==='tasks':$section===$view);
+   echo '<a href="'.request_escape(app_url('views/staff/workspace.php?view='.$view)).'" '.($active?'aria-current="page"':'').'>'.customer_icon($item[1]).'<span>'.request_escape($item[0]).'</span></a>';
+  }
+  echo '</div>';
  }
  return;
 }

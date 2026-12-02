@@ -156,10 +156,12 @@ document.addEventListener("submit", event => {
     event.preventDefault();
     pending = { form: event.target, button };
     const deleting = ['delete_product','delete_variant'].includes(button.value);
+    const destructive = deleting || ['cancel','reject','payment_reject','qc_fail'].includes(button.value)
+        || (button.value === 'staff_account' && event.target.elements.account_action?.value === 'deactivate');
     dialog.querySelector('h2').textContent = deleting ? (button.value === 'delete_variant' ? 'Delete variant?' : 'Delete product?') : button.textContent.trim();
     dialog.querySelector('[data-confirm-apply]').textContent = button.textContent.trim();
     dialog.querySelector("p").textContent = deleting ? 'Delete “' + button.dataset.productName + '”? ' + message : message;
-    dialog.classList.toggle('admin-confirm--delete', deleting);
+    dialog.classList.toggle('admin-confirm--delete', destructive);
     dialog.showModal();
 });
 dialog.querySelector("[data-confirm-cancel]").addEventListener("click", () => dialog.close());
@@ -232,13 +234,16 @@ document.querySelectorAll('form[method="post"]').forEach(form => {
     required.forEach(field => {
         const label = field.id && [...form.querySelectorAll('label[for]')].find(label => label.htmlFor === field.id);
         if (label && !/optional|required/i.test(label.textContent)) {
+            const labelHost = label.contains(field) ? label.querySelector('span') : label;
+            const accessibleText = (labelHost || label).textContent.trim();
             // Keep the field's established accessible name stable as a visual hint is added.
-            if (!field.hasAttribute('aria-label') && !field.hasAttribute('aria-labelledby')) field.setAttribute('aria-label', label.textContent.trim());
+            if (!field.hasAttribute('aria-label') && !field.hasAttribute('aria-labelledby')) field.setAttribute('aria-label', accessibleText);
             const mark = document.createElement('span');
             mark.className = 'admin-required-mark';
             mark.setAttribute('aria-hidden', 'true');
             mark.textContent = '(required)';
-            label.append(mark);
+            if (labelHost) labelHost.append(mark);
+            else label.insertBefore(mark, field);
         }
     });
     form.addEventListener('invalid', event => {
@@ -251,7 +256,8 @@ document.querySelectorAll('form[method="post"]').forEach(form => {
         let error = document.getElementById(errorId);
         if (!error) {
             error = document.createElement('span'); error.id = errorId; error.className = 'admin-field-error';
-            field.insertAdjacentElement('afterend', error);
+            const anchor = field.closest('.admin-password-control, .profile-password-control, .tpl-price-input') || field;
+            anchor.insertAdjacentElement('afterend', error);
         }
         error.textContent = field.validationMessage;
         const descriptions = new Set((field.getAttribute('aria-describedby') || '').split(' ').filter(Boolean));
@@ -308,21 +314,50 @@ document.querySelectorAll('[data-admin-local-search]').forEach(input => {
     const rows = [...scope.querySelectorAll('[data-search-row]')];
     const output = document.getElementById(input.getAttribute('aria-describedby'));
     const empty = document.getElementById(input.dataset.empty);
+    const catGroup = scope.closest('section')?.querySelector('[data-audit-filters]');
+    const catButtons = catGroup ? [...catGroup.querySelectorAll('[data-audit-cat]')] : [];
+    let activeCat = 'all';
     const update = () => {
         const term = input.value.trim().toLocaleLowerCase();
         let count = 0;
-        rows.forEach(row => { row.hidden = !row.textContent.toLocaleLowerCase().includes(term); if (!row.hidden) count++; });
+        rows.forEach(row => {
+            const catMatch = activeCat === 'all' || row.dataset.auditCategory === activeCat;
+            const termMatch = term === '' || row.textContent.toLocaleLowerCase().includes(term);
+            row.hidden = !(catMatch && termMatch);
+            if (!row.hidden) count++;
+        });
         if (output) output.textContent = count + ' of ' + rows.length + ' records';
         if (empty) empty.hidden = count > 0;
     };
+    catButtons.forEach(button => button.addEventListener('click', () => {
+        activeCat = button.dataset.auditCat || 'all';
+        catButtons.forEach(btn => {
+            const on = btn === button;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-pressed', String(on));
+        });
+        update();
+    }));
     input.addEventListener('input', update);
     document.querySelectorAll('[data-search-reset]').forEach(button => {
-        if (button.dataset.searchReset === input.id) button.addEventListener('click', () => { input.value = ''; update(); input.focus(); });
+        if (button.dataset.searchReset === input.id) button.addEventListener('click', () => {
+            input.value = '';
+            if (catButtons.length) {
+                activeCat = 'all';
+                catButtons.forEach(btn => {
+                    const on = btn.dataset.auditCat === 'all';
+                    btn.classList.toggle('is-active', on);
+                    btn.setAttribute('aria-pressed', String(on));
+                });
+            }
+            update();
+            input.focus();
+        });
     });
     update();
 });
 
-// Live swatch preview and active count pills in Templates & Options.
+// Live swatch preview, active counts, quick jump, color filtering, and unsaved state in Templates & Options.
 document.querySelectorAll('[data-tpl-color-select]').forEach(select => {
     const swatch = document.querySelector('[data-part-swatch="' + select.id + '"]');
     if (!swatch) return;
@@ -341,6 +376,130 @@ document.querySelectorAll('[data-tpl-count-group]').forEach(group => {
         badge.textContent = active + ' / ' + boxes.length + ' active';
     };
     group.addEventListener('change', event => { if (event.target.type === 'checkbox') sync(); });
+    group.querySelectorAll('[data-tpl-bulk]').forEach(btn => btn.addEventListener('click', () => {
+        const checkAll = btn.dataset.tplBulk === 'all';
+        boxes.forEach(box => {
+            const tile = box.closest('.tpl-color-tile');
+            if (tile && tile.hidden) return;
+            box.checked = checkAll;
+        });
+        sync();
+        group.dispatchEvent(new Event('change', { bubbles: true }));
+    }));
 });
+document.querySelectorAll('[data-tpl-color-filter]').forEach(input => {
+    const body = input.closest('.tpl-accordion-body');
+    const tiles = body ? [...body.querySelectorAll('.tpl-color-tile')] : [];
+    if (!tiles.length) return;
+    input.addEventListener('input', () => {
+        const term = input.value.trim().toLocaleLowerCase();
+        tiles.forEach(tile => {
+            tile.hidden = term !== '' && !(tile.dataset.colorName || '').includes(term);
+        });
+    });
+});
+document.querySelectorAll('[data-tpl-jump]').forEach(link => {
+    link.addEventListener('click', event => {
+        const target = document.getElementById(link.dataset.tplJump);
+        if (!target) return;
+        event.preventDefault();
+        if (target.tagName === 'DETAILS') target.open = true;
+        target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    });
+});
+const tplExpandBtn = document.querySelector('[data-tpl-expand-all]');
+if (tplExpandBtn) {
+    const accordions = [...document.querySelectorAll('.tpl-accordions > details')];
+    tplExpandBtn.addEventListener('click', () => {
+        const allOpen = accordions.every(d => d.open);
+        accordions.forEach(d => { d.open = !allOpen; });
+        tplExpandBtn.textContent = allOpen ? 'Expand all' : 'Collapse all';
+        tplExpandBtn.setAttribute('aria-pressed', String(!allOpen));
+    });
+}
+document.querySelectorAll('[data-tpl-dirty-form]').forEach(form => {
+    const dirtyBadge = form.querySelector('[data-tpl-dirty-badge]');
+    const availToggle = form.querySelector('[data-tpl-avail-toggle]');
+    const availBadge = document.querySelector('[data-tpl-avail-badge]');
+    const markDirty = () => { if (dirtyBadge) dirtyBadge.hidden = false; };
+    form.addEventListener('input', markDirty);
+    form.addEventListener('change', () => {
+        markDirty();
+        if (availToggle && availBadge) {
+            const on = availToggle.checked;
+            availBadge.textContent = on ? 'Accepting orders' : 'Paused';
+            availBadge.classList.toggle('is-available', on);
+            availBadge.classList.toggle('is-paused', !on);
+        }
+    });
+});
+
+// Accessible eye-icon password toggles for Admin forms outside Profile.
+document.querySelectorAll('.admin-content input[type="password"]').forEach((input, index) => {
+    if (input.closest('.profile-page, .admin-password-control, .profile-password-control')) return;
+    if (!input.id) input.id = 'admin-password-' + index;
+    const wrapper = document.createElement('span');
+    wrapper.className = 'admin-password-control';
+    input.replaceWith(wrapper);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    const eye = document.createElement('i');
+    eye.className = 'system-icon fa-solid fa-eye';
+    eye.setAttribute('aria-hidden', 'true');
+    toggle.append(eye);
+    const nameLabel = (input.getAttribute('aria-label') || input.name || 'password').replaceAll('_', ' ');
+    toggle.title = 'Show password';
+    toggle.setAttribute('aria-controls', input.id);
+    toggle.setAttribute('aria-label', 'Show ' + nameLabel);
+    toggle.setAttribute('aria-pressed', 'false');
+    toggle.addEventListener('click', event => {
+        event.preventDefault();
+        const reveal = input.type === 'password';
+        input.type = reveal ? 'text' : 'password';
+        eye.className = 'system-icon fa-solid ' + (reveal ? 'fa-eye-slash' : 'fa-eye');
+        toggle.title = reveal ? 'Hide password' : 'Show password';
+        toggle.setAttribute('aria-pressed', String(reveal));
+        toggle.setAttribute('aria-label', (reveal ? 'Hide ' : 'Show ') + nameLabel);
+    });
+    wrapper.append(input, toggle);
+});
+
+// Dashboard interactive recent-orders filter pills (instant, no reload).
+document.querySelectorAll('[data-dash-recent]').forEach(section => {
+    const buttons = [...section.querySelectorAll('[data-recent-filter]')];
+    const rows = [...section.querySelectorAll('tbody tr[data-order-type]')];
+    const emptyNote = section.querySelector('.dash-filter-empty');
+    if (!buttons.length || !rows.length) return;
+    buttons.forEach(button => button.addEventListener('click', () => {
+        const target = button.dataset.recentFilter;
+        buttons.forEach(btn => {
+            const active = btn === button;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', String(active));
+        });
+        let visible = 0;
+        rows.forEach(row => {
+            const show = target === 'all' || row.dataset.orderType === target;
+            row.hidden = !show;
+            if (show) visible++;
+        });
+        if (emptyNote) emptyNote.hidden = visible > 0;
+    }));
+});
+
+// Accessible full-row navigation for dashboard attention, recent orders, and task rows.
+document.querySelectorAll('[data-row-href]').forEach(row => {
+    row.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button !== 0) return;
+        if (event.target.closest('a, button, input, select, textarea, summary, label')) return;
+        if (window.getSelection && String(window.getSelection()).trim() !== '') return;
+        const href = row.dataset.rowHref;
+        if (!href) return;
+        if (event.metaKey || event.ctrlKey) window.open(href, '_blank', 'noopener');
+        else window.location.href = href;
+    });
+});
+
+
 
 

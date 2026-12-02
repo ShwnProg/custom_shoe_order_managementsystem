@@ -1,4 +1,4 @@
-<?php if($opAdmin || $opPaymentStage || $opPayments || $opKind==='ready'): ?>
+<?php require_once __DIR__.'/icon.php'; if($opAdmin || $opPaymentStage || $opPayments || $opKind==='ready'): ?>
 <section class="request-panel ops-panel order-payment-card" aria-labelledby="payment-records-title">
  <?php if(!$opAdmin):require __DIR__.'/customer-payment-summary.php';else: ?>
  <h2 id="payment-records-title">Payments</h2>
@@ -8,7 +8,7 @@
  <?php $opShop=(new AdminSettings($ops))->get('shop',[]);if(!$opAdmin)foreach(['pickup'=>'Pickup information','contact'=>'Shop contact'] as $settingKey=>$settingLabel):if(empty($opShop[$settingKey])||($settingKey==='pickup'&&!$opPaymentStage))continue; ?><p><strong><?= $settingLabel ?></strong><br><?= nl2br(request_escape($opShop[$settingKey])) ?></p><?php endforeach; ?>
  <?php if($opWork['legacy_verified'] && $opAdmin): ?><p class="request-notice">This order has a historical verified-payment flag. Its original received amount and reference were not recorded. Existing approval is preserved; the ledger below shows only recorded entries.</p><?php endif; ?>
  <dl class="request-pricing"><div><dt><?= in_array($opOrder['status'],['cancelled','rejected'],true)?'Original order total':'Order total' ?></dt><dd><?= $opDue!==false?request_money((int)$opDue):'Awaiting quote' ?></dd></div><div><dt>Payments received</dt><dd><?= request_money($opTotals['received']) ?></dd></div><?php if($opAdmin || $opTotals['refunded']): ?><div><dt>Refunded</dt><dd><?= request_money($opTotals['refunded']) ?></dd></div><?php endif; ?><?php if($opAdmin || $opTotals['refund_pending']): ?><div><dt>Pending refunds</dt><dd><?= request_money($opTotals['refund_pending']) ?></dd></div><?php endif; ?><div><dt>Balance due</dt><dd><?= in_array($opOrder['status'],['cancelled','rejected'],true)?'No further payment due':($opDue!==false?request_money(max(0,(int)$opDue-$opTotals['received'])):'Awaiting quote') ?></dd></div></dl>
- <?php if ($opPayments): ?><details <?= $opAdmin&&$opPending?'open':'' ?>><summary>Payment history (<?= count($opPayments) ?>)</summary><?php endif; ?>
+ <?php if ($opPayments): ?><details class="order-inline-disclosure" <?= $opAdmin&&$opPending?'open':'' ?>><summary><span>Payment history (<?= count($opPayments) ?>)</span><?= customer_icon('chevron','order-disclosure-chevron') ?></summary><?php endif; ?>
  <?php foreach($opPayments as $payment): ?>
  <article class="ops-entry"><h3><?= ucfirst($payment['entry_kind']) ?> #<?= (int)$payment['id'] ?> &middot; <?= request_money((int)$payment['amount_centavos']) ?></h3>
  <p><?= request_escape(ucfirst($payment['status']).' / '.strtoupper($payment['method'])) ?> &middot; <?= request_escape($payment['payment_date']??'Date awaiting confirmation') ?><br>Reference: <?= request_escape($payment['reference']?:'Cash / not supplied') ?></p>
@@ -31,7 +31,7 @@
  if($opRecordPayment&&!DeliveryWorkflow::managed($opOrder))$paymentModes['payment_reconcile']='Reconcile an external payment';
  foreach($paymentModes as $entryAction=>$entryTitle):$isRefund=$entryAction==='refund_record';$isCOD=$entryAction==='cod_collect';$entryPrefix=str_replace('_','-',$entryAction);
  ?>
- <details class="request-admin-form"><summary><?= request_escape($entryTitle) ?></summary>
+ <details class="request-admin-form order-inline-disclosure"><summary><span><?= request_escape($entryTitle) ?></span><?= customer_icon('chevron','order-disclosure-chevron') ?></summary>
  <p><?= $isRefund?'Record a refund already completed through Stripe or another payment service. This does not send money or return shoes to stock.':($isCOD?'Record cash actually collected for this delivery.':'For exceptional or historical payments only. Stripe card payments are confirmed automatically; do not enter them again.') ?></p>
  <form action="<?= request_escape($opAction) ?>" method="post" enctype="multipart/form-data"><?php $opFields(); ?><input type="hidden" name="submission_key" value="<?= bin2hex(random_bytes(16)) ?>">
  <div class="request-two-columns"><div class="request-field"><label for="<?= $entryPrefix ?>-amount">Amount (PHP)</label><input id="<?= $entryPrefix ?>-amount" name="amount" type="number" min=".01" max="<?= request_escape(number_format(($isRefund?$opRefundable:max(0,(int)$opDue-$opTotals['received']))/100,2,'.','')) ?>" step=".01" value="<?= request_escape(number_format(($isRefund?$opRefundable:max(0,(int)$opDue-$opTotals['received']))/100,2,'.','')) ?>" required></div>

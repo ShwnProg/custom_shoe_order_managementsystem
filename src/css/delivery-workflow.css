@@ -1,20 +1,538 @@
-#workflow-title { scroll-margin-top:110px; }
-body[data-admin-section="tasks"] .request-panel + .request-panel { margin-top:20px; }
-.workflow-panel .workflow-next { padding:18px 20px; margin:18px 0; background:#f5f6f1; border-left:3px solid #59654c; }
-.workflow-panel .workflow-owner { display:block; color:#59654c; font-size:.75rem; font-weight:600; margin-bottom:6px; }
-.workflow-panel .workflow-next h3 { margin:0 0 8px; font-size:1.05rem; }
-.workflow-panel .workflow-next p { margin:0; line-height:1.65; }
-.workflow-panel .workflow-next a { margin-top:12px; }
-.workflow-completion { padding:18px 0; border-block:1px solid #e4e6dd; margin:18px 0; }
-.workflow-panel .workflow-completion h3 { margin:0 0 14px; font-size:.9rem; }
-.workflow-completion ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; list-style:none; margin:0 0 18px; padding:0; }
-.workflow-completion li { display:flex; gap:10px; align-items:flex-start; }
-.workflow-completion strong { display:block; font-size:.85rem; }
-.workflow-completion small { display:block; color:#676d61; line-height:1.6; margin-top:4px; }
-.workflow-check { color:#8a8e84; font-size:1.1rem; line-height:1.2; }
-.workflow-check.is-done { color:#45613b; }
-.workflow-panel .workflow-help { margin:8px 0 0; color:#676d61; font-size:.8rem; }
-.workflow-panel button:disabled { cursor:not-allowed; opacity:.55; }
-#payment-records-title { scroll-margin-top:110px; }
-@media(max-width:600px) { .workflow-completion ul { grid-template-columns:minmax(0,1fr); } .workflow-panel .workflow-next { padding:16px; } }
-.workflow-panel .workflow-form-error { color:#8b2727; background:#fff6f5; border-left:3px solid #b94a48; padding:12px 14px; line-height:1.6; margin:0 0 16px; }
+/* Unified Admin & Staff order workspace, workflow controls, and Staff tasks presentation. */
+#workflow-title,
+#payment-records-title,
+#order-design,
+#order-quote,
+#order-history { scroll-margin-top: 96px; }
+
+/* Unified compact progress header (shared by Admin and Staff order details). */
+body.admin-page[data-order-detail] .admin-manage-heading {
+    margin: 0 0 20px;
+    padding: 20px 24px;
+    border: 1px solid #e2e5da;
+    border-radius: 10px;
+    background: #fff;
+    overflow: hidden;
+}
+body.admin-page[data-order-detail] .admin-manage-heading__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+}
+.admin-manage-heading__meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+body.admin-page[data-order-detail] .admin-manage-heading .admin-eyebrow {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .07em;
+    color: #5c6652;
+    text-transform: uppercase;
+}
+body.admin-page[data-order-detail] .admin-manage-mode {
+    padding: 3px 9px;
+    border: 1px solid #e4e8dc;
+    border-radius: 999px;
+    background: #f7f8f3;
+    color: #656e5b;
+    font-size: 11px;
+    font-weight: 500;
+}
+body.admin-page[data-order-detail] .admin-manage-heading .flow-progress {
+    margin: 18px 0 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    gap: 10px;
+}
+body.admin-page[data-order-detail] .flow-progress li {
+    gap: 7px;
+    padding-bottom: 10px;
+    font-size: 12px;
+    line-height: 1.35;
+}
+body.admin-page[data-order-detail] .flow-progress-marker { width: 24px; height: 24px; font-size: 11px; }
+body.admin-page[data-order-detail] .admin-manage-heading .flow-manage-next {
+    margin: 18px -24px -20px;
+    padding: 14px 24px;
+    border: 0;
+    border-top: 1px solid #e5e9dc;
+    border-radius: 0;
+    background: #f5f8ef;
+}
+body.admin-page[data-order-detail] .flow-manage-next p { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: #36402e; }
+body.admin-page[data-order-detail] .flow-next-link { min-height: 36px; padding: 7px 13px; border-radius: 6px; font-size: 12px; }
+
+/* Balanced 2-column asymmetric workspace: Primary work (left) + Sticky reference rail (right). */
+.order-workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(290px, 0.85fr);
+    gap: 20px;
+    align-items: start;
+}
+.order-workspace-main {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+}
+.order-workspace-rail {
+    display: grid;
+    gap: 20px;
+    min-width: 0;
+    position: sticky;
+    top: 92px;
+}
+body.admin-page[data-order-detail] .order-workspace-main > .request-panel,
+body.admin-page[data-order-detail] .order-workspace-rail > .request-panel {
+    margin: 0;
+    padding: 22px 24px;
+    border: 1px solid #e2e5da;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: none;
+}
+body.admin-page[data-order-detail] .order-workspace-main > .workflow-cancel-panel {
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+body.admin-page[data-order-detail] .order-workspace-main > .order-history-card { padding: 0 24px; }
+body.admin-page[data-order-detail] .order-workspace-main > .order-history-card .order-inline-disclosure { border-top: 0; margin-top: 0; }
+
+/* Right rail cards: Customer & delivery + Price breakdown (flat, hairline-divided, no nested boxes). */
+.order-rail-card h2 { margin: 0 0 14px; font-size: 15px; font-weight: 600; color: #242621; }
+.order-rail-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.order-rail-heading h2 { margin: 0; }
+.order-rail-section { padding-top: 14px; margin-top: 14px; border-top: 1px solid #eceee6; }
+.order-rail-section:first-child { padding-top: 0; margin-top: 0; border-top: 0; }
+body.admin-page .order-rail-card .order-rail-section h3,
+.order-rail-section h3 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: #545b4c; }
+.order-rail-person { margin: 0; display: grid; gap: 2px; }
+.order-rail-person strong { font-size: 14px; font-weight: 600; color: #242621; }
+.order-rail-person span { font-size: 12px; color: #6c7164; overflow-wrap: anywhere; }
+.order-rail-meta {
+    display: grid;
+    gap: 12px;
+    margin: 14px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid #eceee6;
+}
+.order-rail-card > h2 + .order-rail-meta { margin-top: 0; padding-top: 0; border-top: 0; }
+.order-rail-meta dt { margin: 0 0 3px; font-size: 11px; font-weight: 500; color: #7e8376; }
+.order-rail-meta dd { margin: 0; font-size: 13px; line-height: 1.55; color: #2a2e25; overflow-wrap: anywhere; }
+body.admin-page[data-order-detail] .order-rail-card .request-pricing { margin: 0; }
+body.admin-page[data-order-detail] .order-rail-card .request-pricing > div { padding: 8px 0; font-size: 13px; }
+body.admin-page[data-order-detail] .order-rail-card .request-pricing > div:last-child { padding-top: 12px; margin-top: 4px; border-top: 1px solid #e6e9df; }
+body.admin-page[data-order-detail] .order-rail-card .request-pricing > div:last-child dd { font-size: 17px; font-weight: 600; color: #22241f; }
+
+/* Flat, de-boxed Order Actions workflow panel. */
+.workflow-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #eceee6;
+}
+body.admin-page[data-order-detail] .workflow-header h2,
+.workflow-header h2 { margin: 0; font-size: 16px; font-weight: 600; color: #242621; }
+.workflow-meta-inline {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+}
+.workflow-assignee { font-size: 12px; color: #666c5f; }
+.workflow-assignee strong { color: #262a22; font-weight: 600; }
+
+/* Completed / closed order concise state (zero nested box clutter). */
+.workflow-closed-summary {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 4px 0;
+}
+body.admin-page .workflow-panel .workflow-closed-summary h3,
+.workflow-closed-summary h3 { margin: 0 0 3px; font-size: 15px; font-weight: 600; color: #242621; line-height: 1.35; }
+body.admin-page .workflow-panel .workflow-closed-summary p,
+.workflow-closed-summary p { margin: 0; font-size: 13px; color: #5b6154; line-height: 1.55; }
+.workflow-done-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 14px 0 0;
+    border-top: 1px solid #eceee6;
+    font-size: 12px;
+    font-weight: 500;
+    color: #3c5433;
+}
+.workflow-done-pills li { display: inline-flex; align-items: center; gap: 6px; }
+.workflow-done-pills .system-icon { width: 12px; height: 12px; font-size: 11px; }
+
+/* Active order guidance strip (quiet left accent, no heavy box borders). */
+.workflow-panel .workflow-next {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    padding: 14px 16px;
+    margin: 0 0 18px;
+    border-left: 3px solid #4d5d3f;
+    border-radius: 6px;
+    background: #f5f8ef;
+}
+.workflow-next-copy { flex: 1 1 240px; min-width: 0; }
+.workflow-panel .workflow-owner {
+    display: block;
+    margin-bottom: 4px;
+    color: #536446;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+body.admin-page .workflow-panel .workflow-next h3,
+.workflow-panel .workflow-next h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; color: #242621; line-height: 1.35; }
+body.admin-page .workflow-panel .workflow-next p,
+.workflow-panel .workflow-next p { margin: 0; font-size: 13px; color: #464c3f; line-height: 1.55; }
+.workflow-next-cta { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; flex-shrink: 0; }
+.workflow-next-cta .system-icon { width: 13px; height: 13px; font-size: 12px; }
+
+.workflow-action-form { margin: 0 0 16px; }
+.workflow-action-form .request-field { margin-bottom: 14px; }
+.workflow-action-form .request-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 4px; }
+.workflow-inline-note {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: #f7f8f3;
+    color: #5e6357;
+    font-size: 12px;
+    line-height: 1.55;
+}
+.workflow-form-error {
+    color: #842029;
+    background: #fdf2f2;
+    border: 1px solid #eccfd2;
+    border-left: 3px solid #a93842;
+    border-radius: 6px;
+    padding: 11px 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    margin: 0 0 16px;
+}
+
+/* Quality checks checklist (clean hairline panel). */
+.workflow-qc-fieldset {
+    margin: 0 0 16px;
+    padding: 14px 16px;
+    border: 1px solid #e4e7dc;
+    border-radius: 8px;
+    background: #fafbf7;
+}
+.workflow-qc-fieldset legend { padding: 0 6px; color: #2f3529; font-size: 13px; font-weight: 600; }
+.workflow-qc-list { display: grid; gap: 4px; margin-top: 6px; }
+body.admin-page .workflow-qc-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    padding: 5px 8px;
+    margin-inline: -8px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #292d25;
+    cursor: pointer;
+    transition: background-color .12s ease;
+}
+body.admin-page .workflow-qc-item:hover { background: #eff2e8; }
+body.admin-page .workflow-qc-item input[type="checkbox"] { width: 17px; height: 17px; margin: 0; accent-color: #36452c; flex-shrink: 0; }
+
+/* Inline shipment tracking line (no extra box). */
+.workflow-tracking-line {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 14px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid #eceee6;
+    font-size: 13px;
+    color: #4f5549;
+}
+.workflow-tracking-line .system-icon { width: 15px; height: 15px; font-size: 14px; color: #67745b; }
+.workflow-tracking-line strong { color: #242621; font-weight: 600; }
+
+/* Flat Completion Requirements checklist (no boxed sub-cards). */
+.workflow-completion {
+    margin: 16px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid #eceee6;
+}
+body.admin-page .workflow-panel .workflow-completion h3,
+.workflow-completion h3 { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: #363c30; }
+.workflow-completion ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 20px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.workflow-completion li { display: flex; gap: 10px; align-items: flex-start; }
+.workflow-completion strong { display: block; font-size: 13px; font-weight: 600; color: #242621; line-height: 1.35; }
+.workflow-completion small { display: block; color: #6c7265; font-size: 12px; line-height: 1.5; margin-top: 2px; }
+.workflow-check {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    border-radius: 50%;
+    border: 1px solid #cfd4c6;
+    background: #fff;
+    color: #8a8f82;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    margin-top: 1px;
+}
+.workflow-check.is-done { border-color: #8fa685; background: #e6f0df; color: #35542d; }
+.workflow-complete-blocked { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; }
+.workflow-panel .workflow-help { margin: 6px 0 0; color: #6e7467; font-size: 12px; line-height: 1.5; }
+.workflow-complete-blocked .workflow-help { margin: 0; }
+.workflow-panel button:disabled { cursor: not-allowed; opacity: .52; }
+
+/* Consistent hairline-divided disclosures (replaces raw browser triangles everywhere). */
+.workflow-secondary-controls { margin-top: 16px; }
+body.admin-page .order-inline-disclosure {
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid #eceee6;
+    background: transparent;
+}
+body.admin-page .workflow-secondary-controls .order-inline-disclosure:first-child { margin-top: 0; }
+body.admin-page .workflow-secondary-controls .order-inline-disclosure + .order-inline-disclosure { margin-top: 0; }
+body.admin-page .order-inline-disclosure > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 46px;
+    margin: 0;
+    padding: 12px 0;
+    color: #343c2e;
+    font-size: 13px;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+    transition: color .15s ease;
+}
+.order-inline-disclosure > summary::-webkit-details-marker { display: none; }
+.order-inline-disclosure > summary:hover { color: #191919; }
+.order-disclosure-chevron { width: 12px; height: 12px; font-size: 11px; color: #7e8476; transition: transform .15s ease; }
+.order-inline-disclosure[open] > summary .order-disclosure-chevron { transform: rotate(90deg); color: #36452c; }
+.order-inline-disclosure-body { padding: 4px 0 14px; }
+body.admin-page[data-order-detail] .order-payment-card > .order-inline-disclosure { margin-top: 0; }
+body.admin-page[data-order-detail] .order-payment-card > .order-inline-disclosure > summary { padding: 14px 0; }
+body.admin-page[data-order-detail] .order-payment-card > .order-inline-disclosure[open] > summary { padding-bottom: 12px; }
+body.admin-page[data-order-detail] .order-payment-card > .request-pricing {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+    margin: 16px 0 18px;
+}
+body.admin-page[data-order-detail] .order-payment-card > .request-pricing > div:last-child { padding-left: 16px; }
+body.admin-page[data-order-detail] .order-payment-card > .request-pricing dd { font-size: 16px; }
+
+/* Design & items card (side-by-side preview + structured specs). */
+.order-design-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+}
+.order-design-media { flex: 0 0 auto; }
+.order-design-thumb { margin: 0 0 10px; }
+.order-design-thumb img { width: 140px; height: 110px; object-fit: contain; border: 1px solid #e7eae0; border-radius: 8px; background: #f6f6f1; }
+body.admin-page[data-order-detail] .order-design-media .request-review-images { gap: 10px; }
+body.admin-page[data-order-detail] .order-design-media .request-review-images a {
+    width: 148px;
+    padding: 8px;
+    gap: 6px;
+    border-radius: 8px;
+    text-align: center;
+}
+body.admin-page[data-order-detail] .order-design-media .request-review-images img { height: 112px; }
+.order-design-info { flex: 1; min-width: 0; }
+.order-design-title { margin: 0; display: grid; gap: 3px; }
+.order-design-title strong { font-size: 15px; font-weight: 600; color: #242621; }
+.order-design-title span { font-size: 13px; color: #676d60; }
+.order-design-estimate { margin: 10px 0 0; font-size: 13px; color: #464c3f; }
+.order-design-notes { margin-top: 14px; padding-top: 14px; border-top: 1px solid #eceee6; }
+body.admin-page .order-items-card .order-design-notes h3,
+.order-design-notes h3 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: #545b4c; }
+.order-design-notes p { margin: 0; }
+
+/* Clean 2-column Design specifications grid & Request history timeline. */
+.order-spec-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 18px;
+    list-style: none;
+    margin: 4px 0 10px;
+    padding: 0;
+}
+.order-spec-grid li {
+    padding: 9px 12px;
+    border: 1px solid #eceee6;
+    border-radius: 6px;
+    background: #fafbf7;
+    font-size: 12px;
+    line-height: 1.45;
+}
+.order-spec-grid strong { display: block; color: #262a22; font-weight: 600; margin-bottom: 2px; }
+.order-spec-grid span { color: #62685b; }
+.order-timeline-list {
+    list-style: none;
+    margin: 4px 0 16px;
+    padding: 0 0 0 16px;
+    border-left: 2px solid #e5e8dd;
+    display: grid;
+    gap: 14px;
+}
+.order-timeline-list li { position: relative; }
+.order-timeline-list li::before {
+    content: '';
+    position: absolute;
+    left: -21px;
+    top: 5px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #768567;
+    border: 2px solid #fff;
+}
+.order-timeline-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.order-timeline-head strong { font-size: 13px; color: #242621; }
+.order-timeline-head time { font-size: 11px; color: #7e8376; }
+.order-timeline-list p { margin: 4px 0 0; font-size: 13px; color: #565c4f; }
+
+.staff-items-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.staff-items-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 11px 14px;
+    border: 1px solid #eceee6;
+    border-radius: 7px;
+    background: #fafbf7;
+    font-size: 13px;
+}
+.staff-items-list li span { color: #666c5f; font-size: 12px; }
+
+/* Cancellation panel (quiet destructive accordion). */
+body.admin-page .workflow-cancel-panel .workflow-disclosure {
+    margin: 0;
+    padding: 0;
+    border: 1px solid #eadbd6;
+    border-radius: 10px;
+    background: #fdfcfb;
+    overflow: hidden;
+}
+body.admin-page .workflow-cancel-panel .workflow-disclosure > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 12px 20px;
+    background: #fcf7f6;
+    color: #84362d;
+    font-size: 13px;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+}
+.workflow-cancel-panel .workflow-disclosure > summary::-webkit-details-marker { display: none; }
+.workflow-cancel-panel .workflow-disclosure > summary:hover { background: #f8efec; }
+.workflow-cancel-panel .workflow-disclosure[open] > summary { border-bottom: 1px solid #f0e1dc; }
+.workflow-disclosure-chevron { width: 12px; height: 12px; font-size: 11px; color: #8c6a63; transition: transform .15s ease; }
+.workflow-disclosure[open] > summary .workflow-disclosure-chevron { transform: rotate(90deg); }
+.workflow-cancel-panel .workflow-disclosure-body { padding: 16px 20px 20px; }
+.workflow-cancel-note { margin: 0 0 14px; color: #6c605c; font-size: 13px; line-height: 1.6; }
+body.admin-page .workflow-cancel-panel button.request-secondary { color: #842029; border-color: #dfbebc; background: #fff; }
+body.admin-page .workflow-cancel-panel button.request-secondary:hover { background: #fdf1f0; border-color: #b77470; color: #6e1a22; }
+
+/* Staff Dashboard / My Tasks list. */
+.staff-tasks-panel .admin-filters { margin-bottom: 18px; }
+.staff-tasks-wrap { border: 1px solid #e3e3da; border-radius: 8px; background: #fff; }
+.staff-tasks-table td { vertical-align: middle; }
+.staff-tasks-table td[data-col="due"] { white-space: nowrap; color: #666b5e; font-variant-numeric: tabular-nums; }
+.staff-tasks-table td[data-col="action"] { text-align: right; white-space: nowrap; }
+
+@media (max-width: 1040px) {
+    .order-workspace-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .order-workspace-rail { position: static; }
+    body.admin-page[data-order-detail] .order-payment-card > .request-pricing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.admin-page[data-order-detail] .order-payment-card > .request-pricing > div:last-child { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 0 0; border-left: 0; border-top: 1px solid #e5e7df; }
+}
+@media (max-width: 720px) {
+    body.admin-page[data-order-detail] .admin-manage-heading { padding: 16px; }
+    body.admin-page[data-order-detail] .admin-manage-heading .flow-manage-next { margin: 16px -16px -16px; padding: 14px 16px; }
+    body.admin-page[data-order-detail] .order-workspace-main > .request-panel,
+    body.admin-page[data-order-detail] .order-workspace-rail > .request-panel { padding: 18px 16px; }
+    body.admin-page[data-order-detail] .order-workspace-main > .order-history-card { padding: 0 16px; }
+    .workflow-completion ul,
+    .order-spec-grid { grid-template-columns: minmax(0, 1fr); }
+    .order-design-body { flex-direction: column; gap: 14px; }
+    .workflow-next-cta { width: 100%; justify-content: center; }
+
+    /* Mobile stacked cards for Staff Dashboard / My Tasks. */
+    .staff-tasks-wrap { border: 0; background: transparent; overflow: visible; }
+    .staff-tasks-table,
+    .staff-tasks-table tbody { display: block; width: 100%; }
+    .staff-tasks-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .staff-tasks-table tbody { display: grid; gap: 10px; }
+    .staff-tasks-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 12px;
+        padding: 15px 16px;
+        border: 1px solid #e3e3da;
+        border-radius: 8px;
+        background: #fff;
+    }
+    body.admin-page .staff-tasks-table tbody td { display: block; min-width: 0; padding: 0; border: 0; }
+    .staff-tasks-table td[data-col="order"] { grid-column: 1; grid-row: 1; }
+    .staff-tasks-table td[data-col="stage"] { grid-column: 2; grid-row: 1; align-self: start; justify-self: end; }
+    .staff-tasks-table td[data-col="next"] { grid-column: 1 / -1; grid-row: 2; font-size: 13px; font-weight: 500; color: #262a22; }
+    .staff-tasks-table td[data-col="next"]::before { content: 'Next step'; display: block; color: #7e8376; font-size: 11px; font-weight: 400; margin-bottom: 2px; }
+    .staff-tasks-table td[data-col="payment"] { grid-column: 1; grid-row: 3; font-size: 12px; color: #666b5e; }
+    .staff-tasks-table td[data-col="due"] { grid-column: 2; grid-row: 3; text-align: right; font-size: 12px; }
+    .staff-tasks-table td[data-col="action"] { grid-column: 1 / -1; grid-row: 4; margin-top: 4px; text-align: left; }
+    .staff-tasks-table td[data-col="action"] .admin-row-link { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .workflow-qc-item,
+    .order-inline-disclosure > summary,
+    .order-disclosure-chevron,
+    .workflow-disclosure-chevron { transition: none !important; }
+}

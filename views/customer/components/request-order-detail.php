@@ -31,6 +31,128 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
     <?php
 };
 ?>
+<?php if ($adminArea): ?>
+<div class="order-workspace-grid">
+    <div class="order-workspace-main">
+        <?php require __DIR__ . '/request-admin-actions.php'; ?>
+        <?php $opDeferWorkspace = true; $opDeferSecondary = true; require __DIR__ . '/order-operations.php'; ?>
+
+        <section class="request-panel order-items-card" id="order-design">
+            <div class="request-summary">
+                <h2><?= $studio ? '3D design details' : 'Design details' ?></h2>
+                <?php render_request_status($status, $order['shoe_source']); ?>
+            </div>
+            <div class="order-design-body">
+                <?php if ($images || ($catalog && !empty($shoe['image']))): ?>
+                <div class="order-design-media">
+                    <?php if ($catalog && !empty($shoe['image'])): ?>
+                        <figure class="order-design-thumb"><img src="<?= request_escape(app_url($shoe['image'])) ?>" alt="<?= request_escape($shoe['name']) ?>"></figure>
+                    <?php endif; ?>
+                    <?php if ($images): ?>
+                    <div class="request-review-images">
+                        <?php foreach ($images as $kind): ?>
+                            <?php $url = request_image_url($kind, $id); ?>
+                            <a href="<?= request_escape($url) ?>" <?= $studio && $kind === 'reference' ? 'data-studio-reference-preview' : '' ?>><img src="<?= request_escape($url) ?>" alt="<?= request_escape(CustomDesignRequests::IMAGES[$kind]) ?>"><span><?= request_escape(CustomDesignRequests::IMAGES[$kind]) ?></span></a>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                <?php endif; ?>
+                <div class="order-design-info">
+                    <?php if ($studio): ?>
+                        <p class="order-design-title"><strong><?= request_escape($shoe['name']) ?></strong><span><?= request_escape($shoe['template_name']) ?> &middot; Size <?= (int) $shoe['eu_size'] ?> &middot; Qty <?= (int) $shoe['quantity'] ?></span></p>
+                        <?php if (!$quote && isset($shoe['pricing'])): ?>
+                            <p class="order-design-estimate"><?= $fixedStudio ? 'Design subtotal' : 'Calculated design price' ?>: <strong><?= request_money((int) $shoe['pricing']['lineCentavos']) ?></strong> <small>(<?= request_money((int) $shoe['pricing']['unitCentavos']) ?> &times; <?= (int) $shoe['quantity'] ?>)</small></p>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <p class="order-design-title"><strong><?= $own ? 'Customer-owned shoes' : request_escape($shoe['name'] ?? 'Custom shoe design') ?></strong><?php if (!$own && !empty($shoe['color'])): ?><span><?= request_escape($shoe['color'] . ' · Size ' . (int) ($shoe['eu_size'] ?? 0)) ?></span><?php endif; ?></p>
+                    <?php endif; ?>
+                    <?php if ($order['notes'] !== ''): ?>
+                        <div class="order-design-notes"><h3>Design notes</h3><p class="request-text"><?= nl2br(request_escape($order['notes'])) ?></p></div>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php if ($studio && !empty($shoe['components'])): ?>
+            <details class="order-inline-disclosure">
+                <summary><span>Design choices (<?= count($shoe['components']) ?> parts)</span><?= customer_icon('chevron', 'order-disclosure-chevron') ?></summary>
+                <ul class="order-spec-grid">
+                    <?php foreach ($shoe['components'] as $part): ?>
+                        <li><strong><?= request_escape($part['component']) ?></strong><span><?= request_escape(($part['color'] ?? $part['colorOptionId']) . ' / ' . ($part['finish'] ?? $part['finishOptionId']) . ' / ' . ($part['pattern'] ?? $part['patternOptionId'])) ?><?php if (isset($part['patternToneMode'])): ?> &middot; <?= request_escape(ucfirst($part['patternToneMode'])) ?> tone<?php endif; ?></span></li>
+                    <?php endforeach; ?>
+                    <?php foreach ($shoe['accessories'] as $accessory): ?><li><strong>Accessory</strong><span><?= request_escape($accessory) ?></span></li><?php endforeach; ?>
+                </ul>
+            </details>
+            <?php endif; ?>
+            <?php if ($studio && isset($shoe['configuration'])): ?>
+                <script type="application/json" data-studio-request-preview><?= json_encode(['config' => $shoe['configuration'], 'version' => $shoe['presentation_version'] ?? null], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+                <script type="module" src="<?= request_escape(app_url('src/js/studio/request-preview.js')) ?>"></script>
+            <?php endif; ?>
+        </section>
+
+        <?php if (isset($opRules)): ?>
+            <?php require __DIR__ . '/order-payment-records.php'; ?>
+            <?php require __DIR__ . '/order-workspace.php'; ?>
+            <?php require __DIR__ . '/delivery-cancellation.php'; ?>
+        <?php endif; ?>
+
+        <section class="request-panel order-history-card" id="order-history">
+            <details class="order-inline-disclosure">
+                <summary><span>Request history (<?= count($events) ?>)</span><?= customer_icon('chevron', 'order-disclosure-chevron') ?></summary>
+                <ol class="order-timeline-list">
+                    <?php foreach ($events as $event): ?>
+                        <li>
+                            <div class="order-timeline-head"><strong><?= request_escape($event['label']) ?></strong><time><?= request_escape(date('M j, Y · g:i a', strtotime($event['created_at']))) ?></time></div>
+                            <?php if ($event['message'] !== ''): ?><p class="request-text"><?= request_escape($event['message']) ?></p><?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+            </details>
+        </section>
+    </div>
+
+    <aside class="order-workspace-rail" aria-label="Customer and pricing summary">
+        <section class="request-panel order-rail-card">
+            <h2>Customer &amp; delivery</h2>
+            <div class="order-rail-section">
+                <p class="order-rail-person"><strong><?= request_escape(trim($order['firstname'] . ' ' . $order['lastname'])) ?></strong><span><?= request_escape($order['email']) ?></span></p>
+            </div>
+            <?php if (!empty($shoe['request_details'])): $requestContact = $shoe['request_details']; ?>
+            <dl class="order-rail-meta">
+                <div><dt>Recipient</dt><dd><?= request_escape($requestContact['contact_name']) ?><br><?= request_escape($requestContact['contact_phone']) ?></dd></div>
+                <div><dt><?= $requestContact['fulfillment'] === 'pickup' ? 'Fulfillment' : 'Delivery address' ?></dt><dd><?= $requestContact['fulfillment'] === 'pickup' ? 'Store pickup' : (!empty($requestContact['delivery_address']) ? nl2br(request_escape($requestContact['delivery_address'])) : 'Delivery') ?></dd></div>
+            </dl>
+            <?php endif; ?>
+            <?php if ($quote && $own && trim((string) $quote['shoe_instructions']) !== ''): ?>
+            <div class="order-rail-section">
+                <h3>Shipping your shoes to VELTRA</h3>
+                <p class="request-text"><?= nl2br(request_escape($quote['shoe_instructions'])) ?></p>
+            </div>
+            <?php endif; ?>
+        </section>
+
+        <?php if ($quote): ?>
+        <section class="request-panel order-rail-card request-quote-panel" id="order-quote">
+            <div class="order-rail-heading">
+                <h2><?= $studio ? 'Price breakdown' : 'Quote summary' ?></h2>
+                <span class="request-status" data-status="<?= $order['payment_verified'] ? 'completed' : (($order['payment_method'] ?? 'card') === 'cod' ? 'cod_pending' : 'awaiting_payment') ?>"><?= $order['payment_verified'] ? 'Payment verified' : (($order['payment_method'] ?? 'card') === 'cod' ? 'COD' : 'Card · Pending') ?></span>
+            </div>
+            <dl class="request-pricing">
+                <div><dt><?= $studio ? 'Shoe &amp; customization (' . (int) $shoe['quantity'] . ((int) $shoe['quantity'] === 1 ? ' pair)' : ' pairs)') : 'Customization' ?></dt><dd><?= request_money((int) $quote['customization_centavos']) ?></dd></div>
+                <?php if ($catalog): ?><div><dt>VELTRA shoe</dt><dd><?= request_money((int) $quote['shoe_centavos']) ?></dd></div><?php endif; ?>
+                <div><dt>Delivery</dt><dd><?= request_money((int) $quote['delivery_centavos']) ?></dd></div>
+                <div><dt>Total</dt><dd><?= request_money((int) $quote['customization_centavos'] + (int) $quote['shoe_centavos'] + (int) $quote['delivery_centavos']) ?></dd></div>
+            </dl>
+            <?php if ($quote['message'] !== '' && $quote['message'] !== 'Fixed 3D catalog price confirmed at checkout.'): ?>
+            <div class="order-rail-section">
+                <h3>Quote note</h3>
+                <p class="request-text"><?= nl2br(request_escape($quote['message'])) ?></p>
+            </div>
+            <?php endif; ?>
+        </section>
+        <?php endif; ?>
+    </aside>
+</div>
+<?php return; endif; ?>
 <div class="request-details-layout">
 <section class="request-panel request-details-overview" id="order-design">
     <div class="request-summary">

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/icon.php';
 $wfOps=new AdminOperations($conn);$wfId=(int)$wfOrder['id'];$wfWork=$wfOps->work($wfKind,$wfOrder);
 $wfAdmin=AdminAccess::allowed($conn,(int)$currentUser['user_id']);$wfStage=$wfWork['fulfillment'];
 $wfClosed=in_array($wfOrder['status'],['cancelled','rejected','completed'],true)||in_array($wfStage,['cancelled','completed'],true);
@@ -32,51 +33,158 @@ if($wfWork['confirmed_at']&&!$wfClosed){
     if($wfStage==='shipped')$wfButtons['deliver']='Record delivery';
     if($wfStage==='delivered'&&$wfOps->totals($wfKind,$wfId)['received']>=(int)$wfOrder['due_centavos'])$wfButtons['complete']='Complete order';
 }
-$wfNext='Confirm and assign';$wfOwner='Admin';$wfHelp='Choose a Staff member below to confirm the order and start fulfillment.';
+$wfNext='Confirm and assign';$wfOwner='Admin';$wfHelp='Choose an active Staff member below to confirm the order and start fulfillment.';
 if($wfClosed){$wfNext=$wfCancelled?'Order closed':'Order completed';$wfHelp=$wfCancelled?'No further fulfillment actions are available.':'Delivery and payment are complete. No further action is needed.';}
 elseif(!$wfWork['confirmed_at']&&!$wfEligible){$wfOwner='Customer';$wfNext='Waiting for customer';$wfHelp=($wfKind==='request'&&$wfOrder['status']!=='accepted')?'The customer must accept the quote before Admin can confirm and assign.':'The customer must finish Card payment before Admin can confirm and assign.';}
 elseif($wfWork['confirmed_at']){
     $wfOwner='Assigned Staff';$wfNext=reset($wfButtons)?:'Review order progress';
-    $wfHelp='Use the action below to record the next completed step.';
-    if($wfStage==='shipped')$wfHelp='After the courier confirms receipt by the customer, record delivery below. Shipping alone does not complete the order.';
+    $wfHelp='Record the next completed step below.';
+    if($wfStage==='shipped')$wfHelp='Record delivery below once the courier confirms receipt by the customer. Shipping alone does not complete the order.';
     if($wfStage==='delivered'){
         if($wfPaid){$wfNext='Complete order';$wfHelp='Delivery is recorded and payment is settled. Complete this order below.';}
         elseif(($wfOrder['payment_method']??'card')==='cod'){
             $wfOwner=$wfPending?'Admin':'Assigned Staff';$wfNext=$wfPending?($wfAdmin?'Verify COD remittance':'Waiting for Admin verification'):'Report COD collection';
-            $wfHelp=$wfPending?($wfAdmin?'Review the pending collection in Payments below and verify the money received. Staff can then complete this order.':'The collection has been reported. Admin must verify the remittance before you can complete this order.'):'Record the actual collection below. Admin must verify the remittance before the order can be completed.';
-        }else{$wfOwner='Customer / Stripe';$wfNext='Waiting for payment confirmation';$wfHelp='Completion will be available after Stripe confirms full payment.';}
+            $wfHelp=$wfPending?($wfAdmin?'Review the pending COD entry in Payments below and verify receipt. Staff can then complete this order.':'The COD collection has been reported. Admin must verify the remittance before this order can be completed.'):'Record the actual COD collection below. Admin verifies the remittance separately before the order can be completed.';
+        }else{$wfOwner='Customer / Stripe';$wfNext='Waiting for payment confirmation';$wfHelp='Completion becomes available once Stripe confirms full payment.';}
     }
 }
+$wfStageTone=match($wfStage){
+    'completed'=>'completed',
+    'cancelled'=>'cancelled',
+    'unconfirmed'=>'under_review',
+    default=>'in_production',
+};
+$wfIsCod=($wfOrder['payment_method']??'card')==='cod';
+$wfPaymentLabel=$wfIsCod
+    ?($wfPaid?'COD · Verified':($wfPending?'COD · Awaiting Admin verification':'COD · Uncollected'))
+    :($wfPaid?'Card · Paid':'Card · Awaiting Stripe payment');
+$wfPaymentTone=$wfPaid?'completed':($wfPending||$wfIsCod?'under_review':'awaiting_payment');
 ?>
 <section class="request-panel workflow-panel" aria-labelledby="workflow-title">
-<div class="admin-section-heading"><h2 id="workflow-title">Order actions</h2><p>Current stage: <strong><?= request_escape(ucfirst(str_replace('_',' ',$wfStage))) ?></strong> · Assigned to <?= request_escape($wfName) ?></p></div>
-<div class="workflow-next" role="status"><span class="workflow-owner"><?= $wfClosed?'Status':request_escape($wfOwner).' · Next action' ?></span><h3><?= request_escape($wfNext) ?></h3><p><?= request_escape($wfHelp) ?></p>
-<?php if(!$wfClosed&&$wfAdmin&&$wfPending&&$wfStage==='delivered'): ?><a class="request-secondary" href="#payment-records-title">Review pending payment →</a><?php endif; ?></div>
+<header class="workflow-header">
+    <h2 id="workflow-title">Order actions</h2>
+    <div class="workflow-meta-inline">
+        <span class="request-status" data-status="<?= request_escape($wfStageTone) ?>"><?= request_escape(ucfirst(str_replace('_',' ',$wfStage))) ?></span>
+        <span class="request-status" data-status="<?= request_escape($wfPaymentTone) ?>"><?= request_escape($wfPaymentLabel) ?></span>
+        <span class="workflow-assignee">Assigned: <strong><?= request_escape($wfName) ?></strong></span>
+    </div>
+</header>
 
-<p><?= ($wfOrder['payment_method']??'card')==='cod'?($wfPaidAmount>=(int)$wfOrder['due_centavos']?'COD collection verified.':($wfPending?'COD collection reported — awaiting Admin verification.':'Cash on Delivery — collection must be verified separately.')):'Card — Stripe confirms successful payments automatically.' ?></p>
-<?php if($wfAdmin&&!$wfClosed): ?>
-<?php if($wfWork['confirmed_at']): ?><details class="request-admin-form"><summary>Change assigned Staff</summary><?php endif; ?>
-<form method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
-<div class="request-field"><label for="assigned-staff">Assigned Staff</label><select id="assigned-staff" name="assignee" required><option value="">Choose Staff</option><?php foreach($wfStaff as $person): ?><option value="<?= (int)$person['user_id'] ?>" <?= (int)$wfWork['assignee']===(int)$person['user_id']?'selected':'' ?>><?= request_escape($person['name']) ?></option><?php endforeach; ?></select></div>
-<?php if($wfWork['confirmed_at']): ?><div class="request-field"><label for="assignment-reason">Reason for reassignment</label><input id="assignment-reason" name="reason" maxlength="500" required></div><?php endif; ?>
-<?php if(!$wfEligible&&!$wfWork['confirmed_at']): ?><p>Confirmation becomes available after quote acceptance or checkout and, for Card, verified payment.</p><?php endif; ?>
-<?php if(!$wfStaff): ?><p role="status">Add an active Staff account in Settings → Staff accounts before confirming.</p><?php endif; ?>
-<button class="request-primary" name="action" value="<?= $wfWork['confirmed_at']?'reassign':'confirm_assign' ?>" <?= !$wfStaff||(!$wfWork['confirmed_at']&&!$wfEligible)?'disabled':'' ?>><?= $wfWork['confirmed_at']?'Reassign order':'Confirm and assign' ?></button></form>
-<?php if($wfWork['confirmed_at']): ?></details><?php endif; ?>
+<?php if($wfClosed): ?>
+<div class="workflow-closed-summary" role="status">
+    <span class="workflow-check <?= !$wfCancelled?'is-done':'' ?>" aria-hidden="true"><?= !$wfCancelled?'✓':'×' ?></span>
+    <div>
+        <h3><?= request_escape($wfNext) ?></h3>
+        <p><?= request_escape($wfHelp) ?></p>
+    </div>
+</div>
+<?php if($wfWork['tracking']): ?>
+<p class="workflow-tracking-line"><?= customer_icon('fulfillment') ?><span>Shipped via <strong><?= request_escape($wfWork['courier']) ?></strong> · Tracking <strong><?= request_escape($wfWork['tracking']) ?></strong></span></p>
 <?php endif; ?>
-<?php if($wfButtons): ?><form method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
-<?php if($wfStage==='quality_check'): ?><fieldset><legend>Quality checks</legend><?php foreach(AdminOperations::QC as $key=>$label): ?><p><label><input type="checkbox" name="checks[]" value="<?= $key ?>"> <?= request_escape($label) ?></label></p><?php endforeach; ?></fieldset><div class="request-field"><label for="qc-notes">Inspection notes</label><textarea id="qc-notes" name="qc_notes" maxlength="1500" required></textarea></div><?php endif; ?>
-<?php if(isset($wfButtons['receive_shoes'])||isset($wfButtons['inspect_shoes'])): ?><div class="request-field"><label for="receipt-notes">Shoe condition and inspection notes</label><textarea id="receipt-notes" name="receipt_notes" maxlength="1500" required><?= request_escape($wfWork['receipt_notes']) ?></textarea></div><?php endif; ?>
-<?php if($wfStage==='packing'): ?><div class="request-two-columns"><div class="request-field"><label for="courier">Courier</label><input id="courier" name="courier" maxlength="100" required></div><div class="request-field"><label for="tracking">Tracking reference</label><input id="tracking" name="tracking" maxlength="160" required></div></div><?php endif; ?>
-<?php if($wfStage==='shipped'): ?><div class="request-field"><label for="delivery-note">Delivery confirmation notes</label><textarea id="delivery-note" name="reason" maxlength="500" required placeholder="Actual delivery date and courier confirmation"></textarea></div><?php endif; ?>
-<div class="request-actions"><?php foreach($wfButtons as $action=>$label): ?><button name="action" value="<?= $action ?>" class="<?= $action==='qc_fail'?'request-secondary':'request-primary' ?>" <?= in_array($action,['qc_fail','complete'],true)?'data-admin-confirm disabled':'' ?>><?= request_escape($label) ?></button><?php endforeach; ?></div></form><?php endif; ?>
-<?php if(!$wfClosed&&!$wfPending&&$wfStage==='delivered'&&($wfOrder['payment_method']??'card')==='cod'&&$wfOps->totals($wfKind,$wfId)['received']<(int)$wfOrder['due_centavos']): ?>
-<details class="request-admin-form" open><summary>Report COD collection</summary><p>Record the actual reported collection. Admin verifies receipt or courier remittance separately.</p><form method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?><?php if(!empty($wfRetry['error'])): ?><p class="workflow-form-error" role="alert"><?= request_escape($wfRetry['error']) ?></p><?php endif; ?><input type="hidden" name="submission_key" value="<?= bin2hex(random_bytes(16)) ?>">
-<div class="request-two-columns"><div class="request-field"><label for="cod-amount">Amount collected (PHP)</label><input id="cod-amount" name="amount" type="number" min=".01" step=".01" max="<?= number_format(((int)$wfOrder['due_centavos']-$wfPaidAmount)/100,2,'.','') ?>" value="<?= request_escape($wfCollectionAmount) ?>" required></div><div class="request-field"><label for="cod-date">Collection date</label><input id="cod-date" name="payment_date" type="date" max="<?= date('Y-m-d') ?>" value="<?= request_escape($wfCollection['payment_date']??date('Y-m-d')) ?>" required></div></div>
-<div class="request-field"><label for="cod-reference">Courier collection reference</label><input id="cod-reference" name="reference" maxlength="120" value="<?= request_escape($wfCollection['reference']??'') ?>" aria-describedby="cod-reference-help" required><small id="cod-reference-help">Use the unique reference for this courier collection. A submitted reference cannot be reused.</small></div><div class="request-field"><label for="cod-notes">Collection notes</label><textarea id="cod-notes" name="reason" maxlength="1500" rows="3" required><?= request_escape($wfCollection['reason']??'') ?></textarea></div><button class="request-primary" name="action" value="cod_report">Submit for Admin verification</button></form></details><?php endif; ?>
-<?php if(!$wfCancelled): ?><div class="workflow-completion" aria-labelledby="completion-title"><h3 id="completion-title">Completion requirements</h3><ul><li><span class="workflow-check <?= $wfDelivered?'is-done':'' ?>" aria-hidden="true"><?= $wfDelivered?'✓':'○' ?></span><span><strong><?= $wfDelivered?'Delivery recorded':'Delivery not yet recorded' ?></strong><small><?= $wfDelivered?'Customer receipt has been recorded.':'Staff records delivery after courier confirmation.' ?></small></span></li><li><span class="workflow-check <?= $wfPaid?'is-done':'' ?>" aria-hidden="true"><?= $wfPaid?'✓':'○' ?></span><span><strong><?= $wfPaid?'Payment settled':($wfPending?'Payment awaiting Admin verification':'Payment not yet settled') ?></strong><small><?= $wfPaid?'The full order amount is verified.':(($wfOrder['payment_method']??'card')==='cod'?'Staff reports COD collection; Admin verifies remittance.':'Stripe confirms successful Card payment.') ?></small></span></li></ul>
-<?php if(!$wfClosed&&!isset($wfButtons['complete'])): ?><button type="button" class="request-primary" disabled aria-describedby="completion-help">Complete order</button><p id="completion-help" class="workflow-help">Available after delivery is recorded and full payment is verified.</p><?php endif; ?></div><?php endif; ?>
-<?php if(!$wfClosed&&$wfWork['confirmed_at']): ?><details class="request-admin-form"><summary>Workshop notes and target date</summary><form method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?><div class="request-field"><label for="target-date">Target completion date</label><input id="target-date" type="date" name="due_date" value="<?= request_escape($wfWork['due_date']??'') ?>"></div><div class="request-field"><label for="internal-notes">Internal notes</label><textarea id="internal-notes" name="internal_notes" maxlength="3000"><?= request_escape($wfWork['internal_notes']) ?></textarea></div><button class="request-secondary" name="action" value="work_notes">Save notes</button></form></details><?php endif; ?>
+<?php if(!$wfCancelled): ?>
+<ul class="workflow-done-pills" aria-label="Completed milestones">
+    <li><?= customer_icon('check') ?> Delivery recorded</li>
+    <li><?= customer_icon('check') ?> Payment settled</li>
+</ul>
+<?php endif; ?>
+<?php else: ?>
+<div class="workflow-next" role="status">
+    <div class="workflow-next-copy">
+        <span class="workflow-owner"><?= request_escape($wfOwner) ?> · Next action</span>
+        <h3><?= request_escape($wfNext) ?></h3>
+        <p><?= request_escape($wfHelp) ?></p>
+    </div>
+    <?php if($wfAdmin&&$wfPending&&$wfStage==='delivered'): ?><a class="request-secondary workflow-next-cta" href="#payment-records-title">Review pending payment <?= customer_icon('arrow') ?></a><?php endif; ?>
+</div>
 
-<?php if($wfWork['tracking']): ?><p><strong><?= request_escape($wfWork['courier']) ?></strong> · <?= request_escape($wfWork['tracking']) ?></p><?php endif; ?>
+<?php if($wfAdmin&&!$wfWork['confirmed_at']): ?>
+<form class="workflow-action-form" method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
+    <div class="request-field"><label for="assigned-staff">Assigned Staff</label><select id="assigned-staff" name="assignee" required><option value="">Choose Staff</option><?php foreach($wfStaff as $person): ?><option value="<?= (int)$person['user_id'] ?>" <?= (int)$wfWork['assignee']===(int)$person['user_id']?'selected':'' ?>><?= request_escape($person['name']) ?></option><?php endforeach; ?></select></div>
+    <?php if(!$wfStaff): ?><p class="workflow-inline-note" role="status">Add an active Staff account in Settings → Staff accounts before confirming.</p><?php endif; ?>
+    <div class="request-actions"><button class="request-primary" name="action" value="confirm_assign" <?= !$wfStaff||!$wfEligible?'disabled aria-describedby="confirm-assign-help"':'' ?>>Confirm and assign</button></div>
+    <?php if(!$wfEligible&&$wfStaff): ?><p id="confirm-assign-help" class="workflow-help">Disabled until the customer completes the required step above.</p><?php endif; ?>
+</form>
+<?php endif; ?>
+
+<?php if($wfButtons): ?>
+<form class="workflow-action-form" method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
+    <?php if($wfStage==='quality_check'): ?>
+    <fieldset class="workflow-qc-fieldset">
+        <legend>Quality checks</legend>
+        <div class="workflow-qc-list">
+            <?php foreach(AdminOperations::QC as $key=>$label): ?>
+            <label class="workflow-qc-item"><input type="checkbox" name="checks[]" value="<?= $key ?>"><span><?= request_escape($label) ?></span></label>
+            <?php endforeach; ?>
+        </div>
+    </fieldset>
+    <div class="request-field"><label for="qc-notes">Inspection notes</label><textarea id="qc-notes" name="qc_notes" maxlength="1500" rows="3" required placeholder="Summarize findings or rework instructions"></textarea></div>
+    <?php endif; ?>
+    <?php if(isset($wfButtons['receive_shoes'])||isset($wfButtons['inspect_shoes'])): ?><div class="request-field"><label for="receipt-notes">Shoe condition and inspection notes</label><textarea id="receipt-notes" name="receipt_notes" maxlength="1500" rows="3" required><?= request_escape($wfWork['receipt_notes']) ?></textarea></div><?php endif; ?>
+    <?php if($wfStage==='packing'): ?><div class="request-two-columns"><div class="request-field"><label for="courier">Courier</label><input id="courier" name="courier" maxlength="100" required placeholder="e.g. LBC Express"></div><div class="request-field"><label for="tracking">Tracking reference</label><input id="tracking" name="tracking" maxlength="160" required placeholder="Waybill or tracking number"></div></div><?php endif; ?>
+    <?php if($wfStage==='shipped'): ?><div class="request-field"><label for="delivery-note">Delivery confirmation notes</label><textarea id="delivery-note" name="reason" maxlength="500" rows="3" required placeholder="Actual delivery date and courier confirmation"></textarea></div><?php endif; ?>
+    <div class="request-actions"><?php foreach($wfButtons as $action=>$label): ?><button name="action" value="<?= $action ?>" class="<?= $action==='qc_fail'?'request-secondary':'request-primary' ?>" <?= in_array($action,['qc_fail','complete'],true)?'data-admin-confirm disabled':'' ?>><?= request_escape($label) ?></button><?php endforeach; ?></div>
+</form>
+<?php endif; ?>
+
+<?php if(!$wfPending&&$wfStage==='delivered'&&$wfIsCod&&$wfPaidAmount<(int)$wfOrder['due_centavos']): ?>
+<form class="workflow-action-form workflow-cod-form" method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
+    <?php if(!empty($wfRetry['error'])): ?><p class="workflow-form-error" role="alert"><?= request_escape($wfRetry['error']) ?></p><?php endif; ?>
+    <input type="hidden" name="submission_key" value="<?= bin2hex(random_bytes(16)) ?>">
+    <div class="request-two-columns">
+        <div class="request-field"><label for="cod-amount">Amount collected (PHP)</label><input id="cod-amount" name="amount" type="number" min=".01" step=".01" max="<?= number_format(((int)$wfOrder['due_centavos']-$wfPaidAmount)/100,2,'.','') ?>" value="<?= request_escape($wfCollectionAmount) ?>" required></div>
+        <div class="request-field"><label for="cod-date">Collection date</label><input id="cod-date" name="payment_date" type="date" max="<?= date('Y-m-d') ?>" value="<?= request_escape($wfCollection['payment_date']??date('Y-m-d')) ?>" required></div>
+    </div>
+    <div class="request-field"><label for="cod-reference">Courier collection reference</label><input id="cod-reference" name="reference" maxlength="120" value="<?= request_escape($wfCollection['reference']??'') ?>" aria-describedby="cod-reference-help" required placeholder="Unique remittance or receipt reference"><small id="cod-reference-help">Use the unique reference for this courier collection. Submitted references cannot be reused.</small></div>
+    <div class="request-field"><label for="cod-notes">Collection notes</label><textarea id="cod-notes" name="reason" maxlength="1500" rows="3" required placeholder="Who collected payment and any handover notes"><?= request_escape($wfCollection['reason']??'') ?></textarea></div>
+    <div class="request-actions"><button class="request-primary" name="action" value="cod_report">Submit for Admin verification</button></div>
+</form>
+<?php endif; ?>
+
+<?php if($wfWork['tracking']): ?>
+<p class="workflow-tracking-line"><?= customer_icon('fulfillment') ?><span>Shipped via <strong><?= request_escape($wfWork['courier']) ?></strong> · Tracking <strong><?= request_escape($wfWork['tracking']) ?></strong></span></p>
+<?php endif; ?>
+
+<div class="workflow-completion" aria-labelledby="completion-title">
+    <h3 id="completion-title">Completion requirements</h3>
+    <ul>
+        <li class="<?= $wfDelivered?'is-done':'' ?>"><span class="workflow-check <?= $wfDelivered?'is-done':'' ?>" aria-hidden="true"><?= $wfDelivered?'✓':'○' ?></span><span><strong><?= $wfDelivered?'Delivery recorded':'Delivery not yet recorded' ?></strong><small><?= $wfDelivered?'Customer receipt has been recorded.':'Staff records delivery after courier confirmation.' ?></small></span></li>
+        <li class="<?= $wfPaid?'is-done':'' ?>"><span class="workflow-check <?= $wfPaid?'is-done':'' ?>" aria-hidden="true"><?= $wfPaid?'✓':'○' ?></span><span><strong><?= $wfPaid?'Payment settled':($wfPending?'Payment awaiting Admin verification':'Payment not yet settled') ?></strong><small><?= $wfPaid?'Full order amount is verified.':($wfIsCod?'Staff reports COD collection; Admin verifies remittance.':'Stripe confirms successful Card payment.') ?></small></span></li>
+    </ul>
+    <?php if(!isset($wfButtons['complete'])): ?>
+    <div class="workflow-complete-blocked">
+        <button type="button" class="request-primary" disabled aria-describedby="completion-help">Complete order</button>
+        <p id="completion-help" class="workflow-help">Available after delivery is recorded and full payment is verified.</p>
+    </div>
+    <?php endif; ?>
+</div>
+
+<?php if($wfWork['confirmed_at']): ?>
+<div class="workflow-secondary-controls">
+    <?php if($wfAdmin): ?>
+    <details class="order-inline-disclosure">
+        <summary><span>Change assigned Staff</span><?= customer_icon('chevron','order-disclosure-chevron') ?></summary>
+        <div class="order-inline-disclosure-body">
+            <form method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
+                <div class="request-two-columns">
+                    <div class="request-field"><label for="assigned-staff">Assigned Staff</label><select id="assigned-staff" name="assignee" required><option value="">Choose Staff</option><?php foreach($wfStaff as $person): ?><option value="<?= (int)$person['user_id'] ?>" <?= (int)$wfWork['assignee']===(int)$person['user_id']?'selected':'' ?>><?= request_escape($person['name']) ?></option><?php endforeach; ?></select></div>
+                    <div class="request-field"><label for="assignment-reason">Reason for reassignment</label><input id="assignment-reason" name="reason" maxlength="500" required placeholder="e.g. Shift handover"></div>
+                </div>
+                <button class="request-secondary" name="action" value="reassign" <?= !$wfStaff?'disabled':'' ?> data-admin-confirm>Reassign order</button>
+            </form>
+        </div>
+    </details>
+    <?php endif; ?>
+    <details class="order-inline-disclosure">
+        <summary><span>Workshop notes and target date</span><?= customer_icon('chevron','order-disclosure-chevron') ?></summary>
+        <div class="order-inline-disclosure-body">
+            <form method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
+                <div class="request-field"><label for="target-date">Target completion date</label><input id="target-date" type="date" name="due_date" value="<?= request_escape($wfWork['due_date']??'') ?>"></div>
+                <div class="request-field"><label for="internal-notes">Internal notes</label><textarea id="internal-notes" name="internal_notes" maxlength="3000" rows="3" placeholder="Private notes for Admin and assigned Staff"><?= request_escape($wfWork['internal_notes']) ?></textarea></div>
+                <button class="request-secondary" name="action" value="work_notes">Save notes</button>
+            </form>
+        </div>
+    </details>
+</div>
+<?php endif; ?>
+<?php endif; ?>
 </section>
