@@ -900,7 +900,7 @@ body.admin-page :is(.ui-badge--success, .request-status[data-status="completed"]
   color: var(--ui-success);
 }
 
-body.admin-page :is(.ui-badge--warning, .request-status[data-status="under_review"], .request-status[data-status="quoted"], .request-status[data-status="awaiting_payment"], .request-status[data-status="changes_requested"]) {
+body.admin-page :is(.ui-badge--warning, .request-status[data-status="under_review"], .request-status[data-status="quoted"], .request-status[data-status="awaiting_payment"], .request-status[data-status="changes_requested"], .request-status[data-status="cod_pending"]) {
   background: var(--ui-warning-bg);
   color: var(--ui-warning);
 }
@@ -1180,6 +1180,741 @@ body.admin-page .notification-panel {
   border-radius: var(--ui-radius-md);
   background: var(--ui-white);
   box-shadow: var(--ui-shadow);
+}
+
+/* ==========================================================================
+   9. Dashboard & Unified Workspace Components
+   ========================================================================== */
+
+body.admin-page .ui-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-6);
+  min-width: 0;
+}
+
+body.admin-page .ui-notice {
+  margin: 0;
+  padding: var(--ui-space-3) var(--ui-space-4);
+  background: var(--ui-white);
+  border: var(--ui-border);
+  border-left: 3px solid var(--ui-accent);
+  border-radius: var(--ui-radius-sm);
+  font-size: var(--ui-text-sm);
+  color: var(--ui-gray-900);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+}
+
+body.admin-page .ui-link {
+  color: var(--ui-accent);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+}
+
+body.admin-page .ui-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+body.admin-page .ui-count {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-gray-500);
+  font-variant-numeric: tabular-nums;
+}
+
+/* KPI Summary Row (Plain white cards; emphasis on Needs action only) */
+body.admin-page .ui-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ui-space-4);
+}
+
+body.admin-page .ui-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+  padding: var(--ui-space-4);
+  background: var(--ui-white);
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  color: var(--ui-gray-900);
+  text-decoration: none;
+  box-shadow: none;
+  transform: none;
+  transition: border-color var(--ui-transition), background-color var(--ui-transition);
+}
+
+body.admin-page .ui-kpi:hover {
+  border-color: var(--ui-gray-500);
+  background: var(--ui-white);
+  transform: none;
+}
+
+body.admin-page .ui-kpi--priority[data-active="true"] {
+  border-left: 3px solid var(--ui-accent);
+}
+
+body.admin-page .ui-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+}
+
+body.admin-page .ui-kpi-label {
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-regular);
+  color: var(--ui-gray-500);
+}
+
+body.admin-page .ui-kpi-head .system-icon {
+  width: 12px;
+  height: 12px;
+  font-size: 12px;
+  color: var(--ui-gray-500);
+}
+
+body.admin-page .ui-kpi-value {
+  font-size: var(--ui-text-xl);
+  font-weight: var(--ui-weight-semibold);
+  line-height: 1.2;
+  color: var(--ui-gray-900);
+  font-variant-numeric: tabular-nums;
+}
+
+body.admin-page .ui-kpi--priority[data-active="true"] .ui-kpi-value {
+  color: var(--ui-accent);
+}
+
+body.admin-page .ui-kpi-sub {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-regular);
+  color: var(--ui-gray-500);
+}
+
+/* Single Search + Primary Action Toolbar */
+body.admin-page .ui-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ui-space-3);
+}
+
+body.admin-page .ui-toolbar-search {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  flex: 1;
+  min-width: 240px;
+  max-width: 440px;
+}
+
+body.admin-page .ui-toolbar-search .admin-search {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Card Header Controls & Segmented Filter Tabs */
+body.admin-page .ui-card-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ui-space-2);
+}
+
+body.admin-page .ui-card-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ui-space-3);
+}
+
+body.admin-page .ui-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-1);
+  padding: var(--ui-space-1);
+  background: var(--ui-gray-50);
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+}
+
+body.admin-page .ui-tab {
+  min-height: 28px;
+  padding: 0 var(--ui-space-3);
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: transparent;
+  color: var(--ui-gray-500);
+  font-family: var(--ui-font);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--ui-transition), color var(--ui-transition);
+}
+
+body.admin-page .ui-tab:hover {
+  color: var(--ui-gray-900);
+}
+
+body.admin-page .ui-tab.is-active {
+  background: var(--ui-white);
+  color: var(--ui-accent);
+  box-shadow: var(--ui-shadow);
+}
+
+/* Priority "Needs Attention" List */
+body.admin-page .ui-attention-list {
+  display: flex;
+  flex-direction: column;
+  border-top: var(--ui-border);
+}
+
+body.admin-page .ui-attention-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) auto auto;
+  align-items: center;
+  gap: var(--ui-space-4);
+  padding: var(--ui-space-3) var(--ui-space-2);
+  border-bottom: var(--ui-border);
+  cursor: pointer;
+  transition: background-color var(--ui-transition);
+}
+
+body.admin-page .ui-attention-row:last-child {
+  border-bottom: 0;
+}
+
+body.admin-page .ui-attention-row:hover {
+  background: var(--ui-gray-50);
+}
+
+body.admin-page .ui-attention-main {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  min-width: 0;
+}
+
+body.admin-page .ui-attention-ref {
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-gray-900);
+}
+
+body.admin-page .ui-attention-ref:hover {
+  color: var(--ui-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+body.admin-page .ui-attention-type {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-gray-500);
+}
+
+body.admin-page .ui-attention-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ui-space-2);
+  font-size: var(--ui-text-xs);
+  color: var(--ui-gray-500);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+body.admin-page .ui-attention-meta .system-icon {
+  width: 12px;
+  height: 12px;
+  font-size: 12px;
+}
+
+body.admin-page tr[data-row-href] {
+  cursor: pointer;
+}
+
+body.admin-page .ui-ref-link {
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-gray-900);
+}
+
+body.admin-page .ui-ref-link:hover {
+  color: var(--ui-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Unified Filter Bar (Staff Tasks & Lists) */
+body.admin-page .ui-filter-bar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--ui-space-3);
+  margin-bottom: var(--ui-space-4);
+}
+
+body.admin-page .ui-filter-bar .admin-field {
+  flex: 1 1 200px;
+}
+
+body.admin-page .ui-filter-bar .admin-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+}
+
+body.admin-page .ui-table-card-body {
+  margin-top: var(--ui-space-2);
+}
+
+@media (max-width: 768px) {
+  body.admin-page .ui-stack {
+    gap: var(--ui-space-4);
+  }
+
+  body.admin-page .ui-kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-space-2);
+  }
+
+  body.admin-page .ui-kpi {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--ui-space-3) var(--ui-space-4);
+  }
+
+  body.admin-page .ui-kpi-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--ui-space-1);
+  }
+
+  body.admin-page .ui-kpi-head .system-icon {
+    display: none;
+  }
+
+  body.admin-page .ui-kpi-sub {
+    display: none;
+  }
+
+  body.admin-page .ui-card {
+    padding: var(--ui-space-4);
+  }
+
+  body.admin-page .ui-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.admin-page .ui-toolbar-search {
+    max-width: none;
+    min-width: 0;
+    width: 100%;
+  }
+
+  body.admin-page .ui-toolbar > .ui-btn--primary {
+    width: 100%;
+  }
+
+  body.admin-page .ui-tab {
+    min-height: 36px;
+  }
+
+  body.admin-page .ui-attention-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--ui-space-2);
+  }
+
+  body.admin-page .ui-attention-meta {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+
+  body.admin-page .ui-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.admin-page .ui-filter-bar .admin-field {
+    flex: none;
+    width: 100%;
+  }
+
+  body.admin-page .ui-table-wrap .ui-table {
+    min-width: 580px;
+  }
+}
+
+/* ==========================================================================
+   10. Orders List, Stage Tabs & Order Details (Admin + Staff Shared)
+   ========================================================================== */
+
+body.admin-page .ui-stage-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-4);
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 0 0 var(--ui-space-4);
+  border-bottom: var(--ui-border);
+  overscroll-behavior-x: contain;
+}
+
+body.admin-page .ui-stage-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: var(--ui-space-2) 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ui-gray-500);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-regular);
+  white-space: nowrap;
+  transition: color var(--ui-transition), border-color var(--ui-transition);
+}
+
+body.admin-page .ui-stage-tab:hover {
+  color: var(--ui-gray-900);
+}
+
+body.admin-page .ui-stage-tab[aria-current="page"] {
+  color: var(--ui-accent);
+  border-bottom-color: var(--ui-accent);
+  font-weight: var(--ui-weight-semibold);
+}
+
+body.admin-page .ui-stage-count {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-gray-500);
+  font-variant-numeric: tabular-nums;
+}
+
+body.admin-page .ui-stage-tab[aria-current="page"] .ui-stage-count {
+  color: var(--ui-accent);
+}
+
+body.admin-page .ui-results-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ui-space-2);
+  margin: 0 0 var(--ui-space-3);
+  font-size: var(--ui-text-xs);
+  color: var(--ui-gray-500);
+}
+
+body.admin-page .ui-results-bar p {
+  margin: 0;
+}
+
+body.admin-page .ui-results-bar strong {
+  color: var(--ui-gray-900);
+}
+
+body.admin-page .ui-item-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-width: 0;
+}
+
+body.admin-page .ui-item-thumb {
+  width: 48px;
+  height: 36px;
+  object-fit: contain;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-gray-50);
+  border: var(--ui-border);
+  flex-shrink: 0;
+}
+
+body.admin-page .ui-item-copy {
+  min-width: 0;
+}
+
+body.admin-page .ui-item-copy strong {
+  display: block;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-gray-900);
+}
+
+body.admin-page .ui-filter-note {
+  margin: 0 0 var(--ui-space-3);
+  font-size: var(--ui-text-xs);
+  color: var(--ui-gray-500);
+}
+
+/* Keep .admin-queue purely a scroll-restore wrapper while .ui-table-wrap owns the border & scroll */
+body.admin-page .admin-queue {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+body.admin-page .ui-table tbody tr.admin-queue-row {
+  display: table-row;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+body.admin-page .ui-table tbody tr.admin-queue-row:hover {
+  background: var(--ui-gray-50);
+}
+
+/* Order Details Workspace (Admin + Staff) */
+body.admin-page .admin-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-height: 40px;
+  margin: 0 0 var(--ui-space-4);
+  padding: 0 var(--ui-space-2);
+  margin-left: calc(var(--ui-space-2) * -1);
+  border-radius: var(--ui-radius-sm);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-gray-500);
+  transition: background-color var(--ui-transition), color var(--ui-transition);
+}
+
+body.admin-page .admin-back:hover {
+  background: var(--ui-white);
+  color: var(--ui-gray-900);
+}
+
+body.admin-page .admin-back :is(svg, .system-icon) {
+  width: 16px;
+  height: 16px;
+  font-size: 14px;
+  transform: rotate(180deg);
+}
+
+body.admin-page[data-order-detail] .admin-manage-heading {
+  margin: 0 0 var(--ui-space-6);
+  padding: var(--ui-space-6);
+  background: var(--ui-white);
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  box-shadow: none;
+}
+
+body.admin-page[data-order-detail] .admin-manage-heading .admin-eyebrow {
+  margin: 0;
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-accent);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+body.admin-page[data-order-detail] .admin-manage-mode {
+  padding: var(--ui-space-1) var(--ui-space-2);
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-gray-50);
+  color: var(--ui-gray-500);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+}
+
+body.admin-page[data-order-detail] .flow-next-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-height: 36px;
+  padding: 0 var(--ui-space-3);
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-white);
+  color: var(--ui-gray-900);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-semibold);
+  transition: background-color var(--ui-transition), border-color var(--ui-transition);
+}
+
+body.admin-page[data-order-detail] .flow-next-link:hover {
+  background: var(--ui-gray-50);
+  border-color: var(--ui-gray-500);
+}
+
+body.admin-page[data-order-detail] .admin-manage-heading .flow-progress {
+  margin: var(--ui-space-4) 0 0;
+  padding: 0;
+  gap: var(--ui-space-3);
+}
+
+body.admin-page[data-order-detail] .flow-progress li {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-gray-500);
+}
+
+body.admin-page[data-order-detail] .flow-progress li[data-state="current"] {
+  color: var(--ui-gray-900);
+  font-weight: var(--ui-weight-semibold);
+}
+
+body.admin-page[data-order-detail] .flow-progress li[data-state="complete"] .flow-progress-marker,
+body.admin-page[data-order-detail] .flow-progress li[data-state="current"] .flow-progress-marker {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--ui-white);
+}
+
+body.admin-page[data-order-detail] .admin-manage-heading .flow-manage-next {
+  margin: var(--ui-space-4) calc(var(--ui-space-6) * -1) calc(var(--ui-space-6) * -1);
+  padding: var(--ui-space-4) var(--ui-space-6);
+  border: 0;
+  border-top: var(--ui-border);
+  border-radius: 0 0 var(--ui-radius-md) var(--ui-radius-md);
+  background: var(--ui-gray-50);
+}
+
+body.admin-page[data-order-detail] .flow-owner {
+  display: inline-block;
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+body.admin-page[data-order-detail] .flow-manage-next p {
+  margin: var(--ui-space-1) 0 0;
+  font-size: var(--ui-text-sm);
+  color: var(--ui-gray-900);
+}
+
+body.admin-page[data-order-detail] .order-workspace-grid {
+  gap: var(--ui-space-6);
+}
+
+body.admin-page[data-order-detail] .order-workspace-main,
+body.admin-page[data-order-detail] .order-workspace-rail {
+  gap: var(--ui-space-6);
+}
+
+body.admin-page[data-order-detail] .order-workspace-main > .request-panel,
+body.admin-page[data-order-detail] .order-workspace-rail > .request-panel {
+  padding: var(--ui-space-6);
+  border: var(--ui-border);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-white);
+  box-shadow: none;
+}
+
+body.admin-page[data-order-detail] .order-workspace-main > .workflow-cancel-panel {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+body.admin-page[data-order-detail] .order-workspace-main > .order-history-card {
+  padding: 0 var(--ui-space-6);
+}
+
+body.admin-page[data-order-detail] .workflow-header h2,
+body.admin-page[data-order-detail] .order-items-card h2,
+body.admin-page[data-order-detail] .order-rail-card h2 {
+  font-size: var(--ui-text-md);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-gray-900);
+}
+
+body.admin-page[data-order-detail] .workflow-panel .workflow-next {
+  padding: var(--ui-space-4);
+  margin: 0 0 var(--ui-space-4);
+  border: var(--ui-border);
+  border-left: 3px solid var(--ui-accent);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-gray-50);
+}
+
+body.admin-page[data-order-detail] .workflow-owner {
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-accent);
+}
+
+body.admin-page[data-order-detail] .workflow-next h3,
+body.admin-page[data-order-detail] .workflow-closed-summary h3 {
+  font-size: var(--ui-text-md);
+  color: var(--ui-gray-900);
+}
+
+body.admin-page[data-order-detail] .workflow-next p,
+body.admin-page[data-order-detail] .workflow-closed-summary p {
+  font-size: var(--ui-text-sm);
+  color: var(--ui-gray-500);
+}
+
+body.admin-page[data-order-detail] .order-rail-meta dt,
+body.admin-page[data-order-detail] .order-rail-person span {
+  font-size: var(--ui-text-xs);
+  color: var(--ui-gray-500);
+}
+
+body.admin-page[data-order-detail] .order-rail-meta dd,
+body.admin-page[data-order-detail] .order-rail-person strong,
+body.admin-page[data-order-detail] .order-rail-card .request-pricing > div {
+  font-size: var(--ui-text-sm);
+  color: var(--ui-gray-900);
+}
+
+body.admin-page[data-order-detail] .order-rail-card .request-pricing dd {
+  font-variant-numeric: tabular-nums;
+}
+
+body.admin-page[data-order-detail] .order-rail-card .request-pricing > div:last-child dd {
+  font-size: var(--ui-text-md);
+  font-weight: var(--ui-weight-semibold);
+  color: var(--ui-gray-900);
+}
+
+@media (max-width: 768px) {
+  body.admin-page[data-order-detail] .admin-manage-heading,
+  body.admin-page[data-order-detail] .order-workspace-main > .request-panel,
+  body.admin-page[data-order-detail] .order-workspace-rail > .request-panel {
+    padding: var(--ui-space-4);
+  }
+
+  body.admin-page[data-order-detail] .admin-manage-heading .flow-manage-next {
+    margin: var(--ui-space-4) calc(var(--ui-space-4) * -1) calc(var(--ui-space-4) * -1);
+    padding: var(--ui-space-4);
+  }
+
+  body.admin-page[data-order-detail] .order-workspace-main > .order-history-card {
+    padding: 0 var(--ui-space-4);
+  }
+
+  body.admin-page[data-order-detail] .order-workspace-grid,
+  body.admin-page[data-order-detail] .order-workspace-main,
+  body.admin-page[data-order-detail] .order-workspace-rail {
+    gap: var(--ui-space-4);
+  }
+
+  body.admin-page[data-order-detail] .order-workspace-rail {
+    position: static;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

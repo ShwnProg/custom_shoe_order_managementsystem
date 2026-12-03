@@ -10,7 +10,7 @@ $stageTone=static function(array $card,string $label):string{
 $stageCounts=$paged?($orderPage['counts']??null):null;
 $quickStages=[
     ['key'=>'all','label'=>'All','count'=>$stageCounts['all_count']??null],
-    ['key'=>'admin','label'=>'Needs admin action','count'=>$stageCounts['admin_count']??null,'attention'=>true],
+    ['key'=>'admin','label'=>'Needs action','count'=>$stageCounts['admin_count']??null],
     ['key'=>'action','label'=>'Waiting for customer','count'=>$stageCounts['action_count']??null],
     ['key'=>'progress','label'=>'In progress','count'=>$stageCounts['progress_all']??null],
     ['key'=>'completed','label'=>'Completed','count'=>$stageCounts['completed_count']??null],
@@ -19,45 +19,58 @@ $quickStages=[
 ?>
 <section aria-label="All orders">
  <?php if($stageCounts): ?>
- <nav class="orders-stage-tabs" aria-label="Filter orders by stage">
+ <nav class="ui-stage-tabs" aria-label="Filter orders by stage">
   <?php foreach($quickStages as $tab): $isCurrent=$stageFilter===$tab['key']; ?>
-   <a class="orders-stage-tab<?= $isCurrent?' is-active':'' ?><?= !empty($tab['attention'])&&($tab['count']??0)>0?' has-attention':'' ?>" href="<?= request_escape($listUrl(['stage'=>$tab['key'],'p'=>1])) ?>"<?= $isCurrent?' aria-current="page"':'' ?>>
+   <a class="ui-stage-tab" href="<?= request_escape($listUrl(['stage'=>$tab['key'],'p'=>1])) ?>"<?= $isCurrent?' aria-current="page"':'' ?>>
     <span><?= request_escape($tab['label']) ?></span>
-    <?php if($tab['count']!==null): ?><span class="orders-stage-count"><?= (int)$tab['count'] ?></span><?php endif; ?>
+    <?php if($tab['count']!==null): ?><span class="ui-stage-count"><?= (int)$tab['count'] ?></span><?php endif; ?>
    </a>
   <?php endforeach; ?>
  </nav>
  <?php endif; ?>
- <form class="admin-filters" method="get"><input type="hidden" name="view" value="orders">
-  <div class="admin-field"><label for="order-search">Search orders</label><div class="admin-search"><?= customer_icon('search') ?><input id="order-search" type="search" name="q" value="<?= request_escape($search) ?>" placeholder="Order number, customer or shoe" maxlength="100"></div></div>
+ <form class="ui-filter-bar" method="get"><input type="hidden" name="view" value="orders">
+  <div class="admin-field"><label for="order-search">Search orders</label><div class="admin-search"><?= customer_icon('search') ?><input id="order-search" type="search" name="q" value="<?= request_escape($search) ?>" placeholder="Order #, customer, or shoe" maxlength="100"></div></div>
   <div class="admin-field"><label for="order-stage">Stage</label><select id="order-stage" name="stage"><?php foreach($stageChoices as $value=>$label): ?><option value="<?= $value ?>" <?= $stageFilter===$value?'selected':'' ?>><?= request_escape($label) ?></option><?php endforeach; ?></select></div>
   <div class="admin-field"><label for="order-type">Type</label><select id="order-type" name="type"><?php foreach($typeChoices as $value=>$label): ?><option value="<?= $value ?>" <?= $typeFilter===$value?'selected':'' ?>><?= request_escape($label) ?></option><?php endforeach; ?></select></div>
-  <div class="admin-filter-actions"><button class="request-primary">Apply</button><?php if($search!==''||$stageFilter!=='all'||$typeFilter!=='all'): ?><a class="admin-text-link" href="<?= request_escape($base) ?>">Clear filters</a><?php endif; ?></div>
+  <div class="admin-filter-actions"><button class="ui-btn--primary" type="submit">Apply</button><?php if($search!==''||$stageFilter!=='all'||$typeFilter!=='all'): ?><a class="ui-link" href="<?= request_escape($base) ?>">Clear filters</a><?php endif; ?></div>
  </form>
- <div class="admin-results-bar"><p><strong><?= $orderTotal ?></strong> <?= $orderTotal===1?'order':'orders' ?></p><p>Page <?= $listPage ?> of <?= $pages ?></p></div>
- <?php if(!$filtered): ?><div class="admin-empty"><h2>No matching orders</h2><p><?= $orderCards?'Try another search or clear the filters.':'New purchases and design requests will appear here.' ?></p></div><?php else: ?>
- <div class="admin-order-table-shell">
-  <div class="admin-order-table-head" aria-hidden="true">
-   <span>Order &amp; item</span><span>Customer</span><span>Status</span><span class="admin-number">Total</span><span></span>
+ <div class="ui-results-bar"><p><strong><?= $orderTotal ?></strong> <?= $orderTotal===1?'order':'orders' ?></p><p>Page <?= $listPage ?> of <?= $pages ?></p></div>
+ <?php if(!$filtered): ?>
+ <p class="ui-empty"><?= $orderCards?'No orders match these filters.':'No orders yet.' ?></p>
+ <?php else: ?>
+ <div class="admin-queue">
+  <div class="ui-table-wrap ops-table-wrap">
+  <table class="ui-table ops-table">
+   <caption class="sr-only">All orders across ready-to-wear, 3D design, and customization requests</caption>
+   <thead>
+    <tr>
+     <th scope="col">Order</th>
+     <th scope="col">Customer</th>
+     <th scope="col">Status</th>
+     <th scope="col" class="ui-num">Total</th>
+     <th scope="col" class="ui-num"><span class="sr-only">Action</span></th>
+    </tr>
+   </thead>
+   <tbody>
+   <?php foreach($paged?$filtered:array_slice($filtered,($listPage-1)*$pageSize,$pageSize) as $card):
+    $target=admin_request_url(['view'=>$card['kind']==='ready'?'ready':($card['source']==='studio'?'studio':'requests'),'from'=>'orders'],(int)$card['id']);
+    $estimate=$card['shoe']['pricing']['lineCentavos']??null;
+    $label=$card['kind']==='ready'||$card['source']==='studio'?$card['stage']['label']:($statusLabels[$card['status']]??$card['stage']['label']);
+    $tone=$stageTone($card,$label);
+    $itemName=$card['shoe']['name']??($card['source']==='own'?'Customer-owned shoes':'Custom shoe design');
+   ?>
+    <tr data-order-number="<?= request_escape($card['number']) ?>" data-row-href="<?= request_escape($target) ?>">
+     <td><a class="ui-ref-link admin-order-reference" href="<?= request_escape($target) ?>"><?= request_escape($card['number']) ?></a><small><?= request_escape($itemName.' · '.$card['type']) ?></small></td>
+     <td><?= request_escape($card['customer_name']) ?><small><?= date('M j, Y',strtotime($card['created_at'])) ?></small></td>
+     <td><span class="request-status" data-status="<?= request_escape($tone) ?>"><?= request_escape($label) ?></span></td>
+     <td class="ui-num"><?= $card['total_centavos']!==null?request_money((int)$card['total_centavos']):($estimate!==null?request_money((int)$estimate):'Awaiting quote') ?><?php if($card['total_centavos']===null&&$estimate!==null): ?><small>Estimate</small><?php endif; ?></td>
+     <td class="ui-num"><a class="ui-btn--secondary" href="<?= request_escape($target) ?>" aria-label="Manage order <?= request_escape($card['number']) ?>">Manage</a></td>
+    </tr>
+   <?php endforeach; ?>
+   </tbody>
+  </table>
   </div>
-  <ul class="admin-order-list">
-  <?php foreach($paged?$filtered:array_slice($filtered,($listPage-1)*$pageSize,$pageSize) as $card):
-   $target=admin_request_url(['view'=>$card['kind']==='ready'?'ready':($card['source']==='studio'?'studio':'requests'),'from'=>'orders'],(int)$card['id']);
-   $estimate=$card['shoe']['pricing']['lineCentavos']??null;
-   $label=$card['kind']==='ready'||$card['source']==='studio'?$card['stage']['label']:($statusLabels[$card['status']]??$card['stage']['label']);
-   $tone=$stageTone($card,$label);
-  ?>
-  <li class="admin-order-record flow-order" data-order-number="<?= request_escape($card['number']) ?>" data-row-href="<?= request_escape($target) ?>">
-   <div class="admin-order-main">
-    <div class="admin-order-refline"><a class="admin-order-reference" href="<?= request_escape($target) ?>"><?= request_escape($card['number']) ?></a><span class="admin-type-chip"><?= request_escape($card['type']) ?></span></div>
-    <strong class="admin-order-shoe"><?= request_escape($card['shoe']['name']??($card['source']==='own'?'Customer-owned shoes':'Custom shoe design')) ?></strong>
-   </div>
-   <div class="admin-order-customer"><span class="admin-record-label">Customer</span><span><?= request_escape($card['customer_name']) ?></span><small><?= date('M j, Y',strtotime($card['created_at'])) ?></small></div>
-   <div class="admin-order-status-cell"><span class="request-status" data-status="<?= request_escape($tone) ?>"><?= request_escape($label) ?></span></div>
-   <div class="admin-number admin-order-total-cell"><span class="admin-record-label"><?= $card['total_centavos']!==null?'Order total':'Design estimate' ?></span><strong><?= $card['total_centavos']!==null?request_money((int)$card['total_centavos']):($estimate!==null?request_money((int)$estimate):'Awaiting quote') ?></strong></div>
-   <a class="admin-row-link" href="<?= request_escape($target) ?>" aria-label="Manage order <?= request_escape($card['number']) ?>">Manage <?= customer_icon('chevron') ?></a>
-  </li>
-  <?php endforeach; ?></ul>
- </div><?php endif; ?>
- <?php if($pages>1): ?><nav class="admin-pagination" aria-label="Order pages"><?php if($listPage>1): ?><a class="request-secondary" href="<?= request_escape($listUrl(['p'=>$listPage-1])) ?>">Previous</a><?php endif; ?><span>Page <?= $listPage ?> of <?= $pages ?></span><?php if($listPage<$pages): ?><a class="request-secondary" href="<?= request_escape($listUrl(['p'=>$listPage+1])) ?>">Next</a><?php endif; ?></nav><?php endif; ?>
+ </div>
+ <?php endif; ?>
+ <?php if($pages>1): ?><nav class="admin-pagination" aria-label="Order pages"><?php if($listPage>1): ?><a class="ui-btn--secondary" href="<?= request_escape($listUrl(['p'=>$listPage-1])) ?>">Previous</a><?php endif; ?><span>Page <?= $listPage ?> of <?= $pages ?></span><?php if($listPage<$pages): ?><a class="ui-btn--secondary" href="<?= request_escape($listUrl(['p'=>$listPage+1])) ?>">Next</a><?php endif; ?></nav><?php endif; ?>
 </section>

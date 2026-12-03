@@ -38,7 +38,7 @@ $topbarTrail=$isStaffRole
     <?php require __DIR__ . '/components/icons.php'; ?>
 <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/delivery-workflow.css?v=6'),ENT_QUOTES,'UTF-8') ?>">
 <?php if($section==='profile'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/profile.css?v=2')) ?>"><script src="<?= request_escape(app_url('src/js/profile.js?v=1')) ?>" defer></script><?php endif; ?>
-<link rel="stylesheet" href="<?= request_escape(app_url('src/css/ui.css?v=3')) ?>">
+<link rel="stylesheet" href="<?= request_escape(app_url('src/css/ui.css?v=5')) ?>">
 </head>
 <body class="customer-page admin-page<?= $isStaffRole?' is-staff-role':'' ?>" data-admin-id="<?= (int) $currentUser['user_id'] ?>" data-admin-section="<?= request_escape($section) ?>" <?= !empty($order)||!empty($readyOrder)||!empty($orderId)?'data-order-detail':'' ?>>
     <a class="skip-link" href="#main-content">Skip to content</a>

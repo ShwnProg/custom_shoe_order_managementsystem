@@ -103,44 +103,47 @@ else:
         $staffPct=$staffTotal>0?(int)round(($staffMetrics['completed_count']/$staffTotal)*100):0;
     }
 ?>
+<div class="ui-stack">
 <?php if($staffMetrics!==null): ?>
-<nav class="flow-workload dash-workload" aria-label="Task summary">
-    <a class="dash-kpi dash-kpi--priority" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks')) ?>"<?= $staffMetrics['action_now']>0?' data-attention="true"':'' ?>>
-        <span class="flow-workload-head"><span class="dash-kpi-label"><span class="dash-dot" aria-hidden="true"></span>Needs your update</span><?= customer_icon('chevron') ?></span>
-        <strong class="dash-kpi-value"><?= $staffMetrics['action_now'] ?></strong>
-        <span class="dash-kpi-sub"><?= $staffMetrics['action_now']>0?'Assigned orders ready for progress':'No pending task steps' ?></span>
+<nav class="ui-kpi-grid" aria-label="Task summary">
+    <a class="ui-kpi ui-kpi--priority" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks')) ?>"<?= $staffMetrics['action_now']>0?' data-active="true"':'' ?>>
+        <span class="ui-kpi-head"><span class="ui-kpi-label">Needs your update</span><?= customer_icon('chevron') ?></span>
+        <strong class="ui-kpi-value"><?= $staffMetrics['action_now'] ?></strong>
+        <span class="ui-kpi-sub"><?= $staffMetrics['action_now']>0?'Assigned orders ready for progress':'No pending task steps' ?></span>
     </a>
-    <a class="dash-kpi" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks&stage=delivered')) ?>"<?= $staffMetrics['awaiting_admin']>0?' data-waiting="true"':'' ?>>
-        <span class="flow-workload-head"><span class="dash-kpi-label"><span class="dash-dot" aria-hidden="true"></span>Awaiting Admin</span><?= customer_icon('chevron') ?></span>
-        <strong class="dash-kpi-value"><?= $staffMetrics['awaiting_admin'] ?></strong>
-        <span class="dash-kpi-sub"><?= $staffMetrics['awaiting_admin']>0?'COD collections pending verification':'No pending verifications' ?></span>
+    <a class="ui-kpi" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks&stage=delivered')) ?>">
+        <span class="ui-kpi-head"><span class="ui-kpi-label">Awaiting Admin</span><?= customer_icon('chevron') ?></span>
+        <strong class="ui-kpi-value"><?= $staffMetrics['awaiting_admin'] ?></strong>
+        <span class="ui-kpi-sub"><?= $staffMetrics['awaiting_admin']>0?'COD collections pending verification':'None waiting' ?></span>
     </a>
-    <a class="dash-kpi dash-kpi--active" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks&stage=completed')) ?>">
-        <span class="flow-workload-head"><span class="dash-kpi-label"><span class="dash-dot" aria-hidden="true"></span>Completed tasks</span><?= customer_icon('chevron') ?></span>
-        <strong class="dash-kpi-value"><?= $staffMetrics['completed_count'] ?></strong>
-        <span class="dash-kpi-meter">
-            <span class="dash-kpi-sub"><?= $staffMetrics['active_count'] ?> active · <?= $staffTotal ?> assigned</span>
-            <?php if($staffTotal>0): ?><span class="dash-progress-track" aria-hidden="true"><span class="dash-progress-fill" style="width:<?= $staffPct ?>%"></span></span><?php endif; ?>
-        </span>
+    <a class="ui-kpi" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks&stage=completed')) ?>">
+        <span class="ui-kpi-head"><span class="ui-kpi-label">Completed tasks</span><?= customer_icon('chevron') ?></span>
+        <strong class="ui-kpi-value"><?= $staffMetrics['completed_count'] ?></strong>
+        <span class="ui-kpi-sub"><?= $staffMetrics['active_count'] ?> active · <?= $staffTotal ?> assigned</span>
     </a>
 </nav>
 <?php endif; ?>
-<section class="request-panel staff-tasks-panel">
-    <div class="admin-section-heading">
-        <h2><?= $section==='dashboard'?'Your active work':'Assigned orders' ?></h2>
-        <p><?= $count ?> <?= $count===1?'order':'orders' ?> · Update each order as work progresses.</p>
-    </div>
-    <form method="get" class="admin-filters">
+<section class="ui-card staff-tasks-panel">
+    <header class="ui-card-header">
+        <div class="ui-card-title-group">
+            <h2><?= $section==='dashboard'?'Your active work':'Assigned orders' ?></h2>
+            <span class="ui-count"><?= $count ?> <?= $count===1?'order':'orders' ?></span>
+        </div>
+        <?php if($section==='dashboard'): ?>
+        <a class="ui-link" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks')) ?>">View all tasks</a>
+        <?php endif; ?>
+    </header>
+    <form method="get" class="ui-filter-bar">
         <input type="hidden" name="view" value="<?= request_escape($section) ?>">
-        <div class="admin-field"><label for="task-search">Find an order</label><div class="admin-search"><?= customer_icon('search') ?><input id="task-search" type="search" name="q" value="<?= request_escape($search) ?>" placeholder="Order number or recipient"></div></div>
+        <div class="admin-field"><label for="task-search">Find an order</label><div class="admin-search"><?= customer_icon('search') ?><input id="task-search" type="search" name="q" value="<?= request_escape($search) ?>" placeholder="Order # or recipient"></div></div>
         <div class="admin-field"><label for="task-stage">Stage</label><select id="task-stage" name="stage"><option value="">All stages</option><?php foreach($stages as $value=>$label): ?><option value="<?= $value ?>" <?= $stage===$value?'selected':'' ?>><?= $label ?></option><?php endforeach; ?></select></div>
-        <div class="admin-filter-actions"><button class="request-primary">Apply</button><?php if($search!==''||$stage!==''): ?><a class="admin-text-link" href="<?= request_escape(app_url('views/staff/workspace.php?view='.$section)) ?>">Clear filters</a><?php endif; ?></div>
+        <div class="admin-filter-actions"><button class="ui-btn--primary" type="submit">Apply</button><?php if($search!==''||$stage!==''): ?><a class="ui-link" href="<?= request_escape(app_url('views/staff/workspace.php?view='.$section)) ?>">Clear filters</a><?php endif; ?></div>
     </form>
     <?php if(!$tasks): ?>
-    <div class="admin-empty"><h2>No assigned orders</h2><p><?= $search!==''||$stage!==''?'Try another search or clear the filters.':'New assignments will appear in My Tasks.' ?></p></div>
+    <p class="ui-empty"><?= $search!==''||$stage!==''?'No orders match these filters.':'No assigned orders waiting.' ?></p>
     <?php else: ?>
-    <div class="ops-table-wrap staff-tasks-wrap"><table class="ops-table staff-tasks-table">
-        <thead><tr><th scope="col">Order</th><th scope="col">Stage</th><th scope="col">Payment</th><th scope="col">Next step</th><th scope="col">Target date</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+    <div class="ui-table-wrap ops-table-wrap"><table class="ui-table ops-table">
+        <thead><tr><th scope="col">Order</th><th scope="col">Stage</th><th scope="col">Payment</th><th scope="col">Next step</th><th scope="col" class="ui-num">Target date</th><th scope="col" class="ui-num"><span class="sr-only">Action</span></th></tr></thead>
         <tbody><?php foreach($tasks as $task):
             $taskNumber=($task['order_kind']==='ready'?'VP-':'VR-').str_pad((string)$task['order_id'],5,'0',STR_PAD_LEFT);
             $taskUrl=app_url('views/staff/workspace.php?kind='.$task['order_kind'].'&order='.$task['order_id']);
@@ -152,16 +155,17 @@ else:
             $stageTone=$stageTones[$task['fulfillment']]??'under_review';
         ?>
         <tr data-row-href="<?= request_escape($taskUrl) ?>">
-            <td data-col="order"><a class="admin-order-reference" href="<?= request_escape($taskUrl) ?>"><?= request_escape($taskNumber) ?></a><small><?= $task['order_kind']==='ready'?'Ready-to-wear':'Custom order' ?></small></td>
+            <td data-col="order"><a class="ui-ref-link admin-order-reference" href="<?= request_escape($taskUrl) ?>"><?= request_escape($taskNumber) ?></a><small><?= $task['order_kind']==='ready'?'Ready-to-wear':'Custom order' ?></small></td>
             <td data-col="stage"><span class="request-status" data-status="<?= request_escape($stageTone) ?>"><?= request_escape(ucfirst(str_replace('_',' ',$task['fulfillment']))) ?></span></td>
             <td data-col="payment"><?= request_escape($payLabel) ?></td>
             <td data-col="next"><?= request_escape($taskNext) ?></td>
-            <td data-col="due"><?= request_escape($task['due_date']?date('M j, Y',strtotime($task['due_date'])):'Not set') ?></td>
-            <td data-col="action"><a class="admin-row-link" href="<?= request_escape($taskUrl) ?>">Open order <?= customer_icon('chevron') ?></a></td>
+            <td data-col="due" class="ui-num"><?= request_escape($task['due_date']?date('M j, Y',strtotime($task['due_date'])):'Not set') ?></td>
+            <td data-col="action" class="ui-num"><a class="ui-btn--secondary" href="<?= request_escape($taskUrl) ?>">Open order</a></td>
         </tr>
         <?php endforeach; ?></tbody>
     </table></div>
     <?php endif; ?>
-    <?php if($pages>1): ?><nav class="admin-pagination" aria-label="Task pages"><?php if($page>1): ?><a class="request-secondary" href="?<?= request_escape(http_build_query(['view'=>$section,'q'=>$search,'stage'=>$stage,'p'=>$page-1])) ?>">Previous</a><?php endif; ?><span>Page <?= $page ?> of <?= $pages ?></span><?php if($page<$pages): ?><a class="request-secondary" href="?<?= request_escape(http_build_query(['view'=>$section,'q'=>$search,'stage'=>$stage,'p'=>$page+1])) ?>">Next</a><?php endif; ?></nav><?php endif; ?>
+    <?php if($pages>1): ?><nav class="admin-pagination" aria-label="Task pages"><?php if($page>1): ?><a class="ui-btn--secondary" href="?<?= request_escape(http_build_query(['view'=>$section,'q'=>$search,'stage'=>$stage,'p'=>$page-1])) ?>">Previous</a><?php endif; ?><span>Page <?= $page ?> of <?= $pages ?></span><?php if($page<$pages): ?><a class="ui-btn--secondary" href="?<?= request_escape(http_build_query(['view'=>$section,'q'=>$search,'stage'=>$stage,'p'=>$page+1])) ?>">Next</a><?php endif; ?></nav><?php endif; ?>
 </section>
+</div>
 <?php endif;$content=ob_get_clean();require __DIR__.'/../layouts/admin.php';
