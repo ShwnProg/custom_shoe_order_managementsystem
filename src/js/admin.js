@@ -1,7 +1,7 @@
 const sidebar = document.getElementById("admin-sidebar");
 const sidebarToggle = document.querySelector("[data-sidebar-toggle]");
 const workspace = document.querySelector(".admin-workspace");
-const mobile = window.matchMedia("(max-width: 850px)");
+const mobile = window.matchMedia("(max-width: 768px)");
 const account = document.querySelector(".admin-account");
 const notificationToggle = document.querySelector('[data-admin-notification-toggle]');
 const notificationPanel = document.querySelector('[data-admin-notification-panel]');

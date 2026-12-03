@@ -10,7 +10,7 @@ $operationsAvailable=AdminOperations::enabled($conn);
 $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->query('SELECT COUNT(*) FROM admin_notifications WHERE user_id=? AND read_at IS NULL',[(int)$currentUser['user_id']])->fetchColumn():0;
 $topbarTrail=$isStaffRole
     ? (!empty($orderId)?'My Tasks':(['dashboard'=>'Workspace','tasks'=>'Workspace','inventory'=>'Workspace','profile'=>'Account'][$section]??'Staff'))
-    : (!empty($readyOrder)||!empty($order)?'Orders':(in_array($section,['orders','requests','studio','ready','payments'],true)?'Order Management':(in_array($section,['products','inventory'],true)?'Catalog':(in_array($section,['settings','templates','accounts','audit'],true)?'Settings':($section==='reports'?'Administration':'Overview')))));
+    : (!empty($readyOrder)||!empty($order)?'Orders':(in_array($section,['orders','requests','studio','ready','payments'],true)?'Orders':(in_array($section,['products','inventory'],true)?'Catalog':(in_array($section,['settings','templates','accounts','audit'],true)?'Settings':($section==='reports'?'Administration':'Overview')))));
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -38,6 +38,7 @@ $topbarTrail=$isStaffRole
     <?php require __DIR__ . '/components/icons.php'; ?>
 <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/delivery-workflow.css?v=6'),ENT_QUOTES,'UTF-8') ?>">
 <?php if($section==='profile'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/profile.css?v=2')) ?>"><script src="<?= request_escape(app_url('src/js/profile.js?v=1')) ?>" defer></script><?php endif; ?>
+<link rel="stylesheet" href="<?= request_escape(app_url('src/css/ui.css?v=3')) ?>">
 </head>
 <body class="customer-page admin-page<?= $isStaffRole?' is-staff-role':'' ?>" data-admin-id="<?= (int) $currentUser['user_id'] ?>" data-admin-section="<?= request_escape($section) ?>" <?= !empty($order)||!empty($readyOrder)||!empty($orderId)?'data-order-detail':'' ?>>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -68,12 +69,11 @@ $topbarTrail=$isStaffRole
                         <?= customer_icon('menu') ?>
                     </button>
                     <div class="admin-page-identity">
-                        <p class="admin-topbar-crumb"><?= $isStaffRole?'Staff':'Admin' ?> · <?= request_escape($topbarTrail) ?></p>
+                        <p class="admin-topbar-crumb"><?= $isStaffRole?'Staff':'Admin' ?> / <?= request_escape($topbarTrail) ?></p>
                         <h1><?= request_escape($title) ?></h1>
                     </div>
                 </div>
                 <div class="admin-topbar-actions">
-                <?= $pageHeaderActions??'' ?>
                 <?php if($operationsAvailable): ?><div class="admin-notification-menu"><button class="admin-notifications<?= $unreadNotifications?' has-unread':'' ?>" type="button" aria-label="Notifications, <?= $unreadNotifications ?> unread" aria-expanded="false" aria-controls="admin-notification-panel" data-admin-notification-toggle><?= customer_icon('bell') ?><?php if($unreadNotifications): ?><span class="admin-unread-count" aria-hidden="true"><?= $unreadNotifications>99?'99+':$unreadNotifications ?></span><?php endif; ?></button><div class="notification-panel" id="admin-notification-panel" role="region" aria-labelledby="admin-notification-title" data-admin-notification-panel data-refresh-url="<?= request_escape(app_url('controllers/notifications.php?audience=admin')) ?>" hidden><?php $notificationAudience='admin'; $notificationLimit=10; $notificationHeadingId='admin-notification-title'; require __DIR__.'/../customer/components/operation-notifications.php'; ?></div></div><?php endif; ?>
                 <details class="admin-account">
                     <summary aria-label="Account: <?= request_escape($adminName) ?>"><span class="admin-account-icon<?= $isStaffRole?' is-staff':'' ?>" aria-hidden="true"><?= request_escape($adminInitials) ?></span><span class="admin-account-identity"><strong><?= request_escape($adminName) ?></strong><small><?= $isStaffRole?'Staff account':'Admin account' ?></small></span><?= customer_icon('chevron', 'admin-account-chevron') ?></summary>
@@ -99,7 +99,7 @@ $topbarTrail=$isStaffRole
                 </details>
                 </div>
             </header>
-            <main id="main-content" class="admin-content" tabindex="-1"><?= $content ?></main>
+            <main id="main-content" class="admin-content" tabindex="-1"><?php if(!empty($pageHeaderActions)): ?><div class="ui-page-actions"><?= $pageHeaderActions ?></div><?php endif; ?><?= $content ?></main>
         </div>
     </div>
     <dialog class="admin-confirm" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-copy">

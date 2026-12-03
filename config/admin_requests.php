@@ -30,7 +30,7 @@ function admin_sidebar_groups(): array
 {
     return [
         'Overview'=>['dashboard'=>null],
-        'Order management'=>[
+        'Orders'=>[
             'orders'=>['orders','requests','studio','ready'],
             'payments'=>null,
         ],
