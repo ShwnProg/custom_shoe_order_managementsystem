@@ -24,7 +24,7 @@ $topbarTrail=$isStaffRole
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-polish.css?v=11')) ?>">
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/notifications.css?v=1')) ?>">
-    <script src="<?= request_escape(app_url('src/js/admin.js?v=delivery-workflow-5')) ?>" defer></script>
+    <script src="<?= request_escape(app_url('src/js/admin.js?v=delivery-workflow-8')) ?>" defer></script>
     <script src="<?= request_escape(app_url('src/js/notifications-live.js?v=1')) ?>" defer></script>
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/journey.css?v=1')) ?>">
     <script src="<?= request_escape(app_url('src/js/journey.js?v=2')) ?>" defer></script>
@@ -38,14 +38,15 @@ $topbarTrail=$isStaffRole
     <?php require __DIR__ . '/components/icons.php'; ?>
 <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/delivery-workflow.css?v=6'),ENT_QUOTES,'UTF-8') ?>">
 <?php if($section==='profile'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/profile.css?v=2')) ?>"><script src="<?= request_escape(app_url('src/js/profile.js?v=1')) ?>" defer></script><?php endif; ?>
-<link rel="stylesheet" href="<?= request_escape(app_url('src/css/ui.css?v=5')) ?>">
+<link rel="stylesheet" href="<?= request_escape(app_url('src/css/ui.css?v=14')) ?>">
+<?php if(!empty($order)||!empty($readyOrder)||!empty($orderId)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/order-tracker.css?v=1')) ?>"><?php endif; ?>
 </head>
 <body class="customer-page admin-page<?= $isStaffRole?' is-staff-role':'' ?>" data-admin-id="<?= (int) $currentUser['user_id'] ?>" data-admin-section="<?= request_escape($section) ?>" <?= !empty($order)||!empty($readyOrder)||!empty($orderId)?'data-order-detail':'' ?>>
     <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="admin-shell">
         <aside class="admin-sidebar" id="admin-sidebar">
             <div class="admin-brand">
-                <a href="<?= request_escape($isStaffRole?app_url('views/staff/workspace.php'):admin_request_url(['view' => 'dashboard'])) ?>" aria-label="VELTRA dashboard"><img src="<?= request_escape(app_url('assets/brand/veltra-logo.png')) ?>" width="154" height="25" alt="VELTRA"></a>
+                <a class="admin-brand-link" href="<?= request_escape($isStaffRole?app_url('views/staff/workspace.php'):admin_request_url(['view' => 'dashboard'])) ?>" aria-label="VELTRA dashboard"><img class="admin-brand-logo" src="<?= request_escape(app_url('assets/brand/veltra-logo.png')) ?>" width="154" height="25" alt="VELTRA"></a>
                 <button class="admin-icon-button admin-close" type="button" data-sidebar-close aria-label="Close navigation"><?= customer_icon('x') ?></button>
             </div>
             <nav class="admin-navigation" aria-label="<?= $isStaffRole?'Staff navigation':'Admin navigation' ?>">

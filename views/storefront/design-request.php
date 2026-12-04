@@ -73,6 +73,15 @@ if ($draft && $state === 'form') {
 if (!$draft && $draftKey !== '' && $state === 'form') {
     $flash = ['error' => true, 'message' => 'This draft has expired. You can start a new request here.'];
 }
+// Product-page handoff is only a selection hint; availability and ownership of the
+// variant are checked against the live catalog. Drafts/revisions take precedence.
+if (!$draft && !$revision && !$submitted && $state === 'form' && isset($_GET['variant'])) {
+    $handoffId=filter_var($_GET['variant'],FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+    $handoff=null;
+    foreach($catalog as $candidate)if((int)$candidate['id']===$handoffId&&($product===''||$candidate['slug']===$product)){$handoff=$candidate;break;}
+    if($handoff){$shoe=$handoff;$source='catalog';}
+    else $flash=['error'=>true,'message'=>'That shoe option is no longer available. Please select an available color and size.'];
+}
 $product = $shoe['slug'] ?? $product;
 $products = [];
 foreach ($catalog as $variant) {
@@ -211,7 +220,7 @@ ob_start();
                 <p class="reference-assurance"><span aria-hidden="true">✓</span> A quote first. Your approval before payment.</p>
             </form>
             <p class="request-alternate">Want to try colors and materials? <a href="<?= request_escape($studioUrl) ?>">Design in 3D</a></p>
-            <script defer src="<?= request_escape(app_url('src/js/custom-request.js?v=journey-3')) ?>"></script>
+            <script defer src="<?= request_escape(app_url('src/js/custom-request.js?v=selection-4')) ?>"></script>
         <?php endif; ?>
     </div>
 </main>

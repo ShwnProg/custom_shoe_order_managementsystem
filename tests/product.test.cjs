@@ -206,7 +206,7 @@ test("cart merges same variant, limits stock, and separates colors", async () =>
     assert.match(t.$("selection-error").textContent, /already have 2/);
     await t.click(t.$("colors").children[1]);
     assert.equal(t.$("quantity").value, "1");
-    assert.equal(t.$("sizes").querySelector('[aria-pressed="true"]'), null);
+    assert.equal(t.$("sizes").querySelector('[aria-pressed="true"]')?.textContent, first.textContent);
     assert.match(t.$("gallery-caption").textContent, /sample imagery/);
     assert.equal(t.$("thumbnails").children.length, 3);
     assert.equal(t.$("main-image").style.top, "-100%");
@@ -295,4 +295,20 @@ test("PHP entries share the product body and every Shop product URL resolves", a
     );
     assert(slugs.length >= 9);
     for (const slug of slugs) assert(await data.getProductBySlug(slug));
+});
+
+test('color prices, size overrides and customization handoff stay on the selected variant', async () => {
+ const t=await boot('form-one-low','[]',false,catalog=>{const p=catalog.products.find(p=>p.slug==='form-one-low');for(const v of p.variants)v.price=v.colorId===p.colors[0].id?5000:v.sizeId===37?6500:6000;});
+ assert.match(t.$('product-price').textContent,/5,000/);
+ await t.click(t.$('colors').children[1]);assert.match(t.$('product-price').textContent,/6,000.*6,500/);assert.match(t.$('price-help').textContent,/exact price/);
+ await t.click(t.$('sizes').children[0]);assert.match(t.$('product-price').textContent,/6,000/);
+ await t.click(t.$('colors').children[0]);assert.equal(t.$('sizes').querySelector('[aria-pressed="true"]')?.textContent,'36');assert.match(t.$('product-price').textContent,/5,000/);
+ await t.click(t.$('colors').children[1]);await t.click(t.$('sizes').children[1]);assert.match(t.$('product-price').textContent,/6,500/);
+ await t.click(t.$('add-cart'));assert.equal(t.cart()[0].price,6500);
+ await t.click(t.$('request-customization'));const target=new URL(t.location.href);assert.equal(target.searchParams.get('page'),'design-request');assert.equal(target.searchParams.get('product'),'form-one-low');assert.equal(Number(target.searchParams.get('variant')),t.cart()[0].variantId);assert.equal(t.cart().length,1);
+});
+test('a size unavailable in the next color clears safely and shows that color price',async()=>{
+ const t=await boot('form-one-low','[]',false,catalog=>{const p=catalog.products.find(p=>p.slug==='form-one-low');for(const v of p.variants)if(v.colorId===p.colors[1].id){v.price=7300;if(v.sizeId===36)v.stock=0;}});
+ await t.click(t.$('sizes').children[0]);await t.click(t.$('colors').children[1]);assert(!t.$('sizes').querySelector('[aria-pressed="true"]'));assert.match(t.$('product-price').textContent,/7,300/);
+ await t.click(t.$('request-customization'));assert(!t.location.href);assert.match(t.$('selection-error').textContent,/Choose your size/);
 });

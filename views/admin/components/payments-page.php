@@ -1,22 +1,103 @@
 <?php
-$paymentState=static function(array $row):string {
- if($row['kind']==='ready'&&$row['status']==='cod_pending')return 'cod';
- if($row['kind']==='ready'?$row['status']==='paid':(bool)$row['payment_verified'])return 'verified';
- return 'awaiting';
+$paymentState = static function (array $row): string {
+    if ($row['kind'] === 'ready' && $row['status'] === 'cod_pending') return 'cod';
+    if ($row['kind'] === 'ready' ? $row['status'] === 'paid' : (bool) $row['payment_verified']) return 'verified';
+    return 'awaiting';
 };
-$search=$context['q']??'';$selected=$context['status']??'';
-$matches=$paymentPage['rows'];$counts=$paymentPage['counts'];$pages=$paymentPage['pages'];$page=$paymentPage['page'];
-$paymentLabels=['awaiting'=>'Awaiting payment','verified'=>'Paid','cod'=>'Cash on delivery'];
+$search = $context['q'] ?? '';
+$selected = $context['status'] ?? '';
+$matches = $paymentPage['rows'];
+$counts = $paymentPage['counts'];
+$pages = $paymentPage['pages'];
+$page = $paymentPage['page'];
+$hasActiveFilters = $search !== '' || $selected !== '';
+$paymentLabels = ['awaiting' => 'Awaiting payment', 'verified' => 'Paid', 'cod' => 'Cash on delivery'];
+$paymentTabs = [
+    ['key' => '', 'label' => 'All payments', 'count' => $counts['all'] ?? 0, 'attention' => false],
+    ['key' => 'awaiting', 'label' => 'Awaiting payment', 'count' => $counts['awaiting'] ?? 0, 'attention' => true],
+    ['key' => 'verified', 'label' => 'Paid', 'count' => $counts['verified'] ?? 0, 'attention' => false],
+    ['key' => 'cod', 'label' => 'Cash on delivery', 'count' => $counts['cod'] ?? 0, 'attention' => false],
+];
 ?>
-<section aria-label="Order payments">
- <?php ob_start(); ?><a class="request-secondary admin-page-action" aria-label="Review submitted entries" href="<?= request_escape(admin_request_url(['view'=>'payments','status'=>'entries'])) ?>"><?= customer_icon('eye') ?><span class="admin-page-action-label">Review entries</span></a><?php $pageHeaderActions=ob_get_clean(); ?>
- <nav class="admin-filter-tabs" aria-label="Payment categories"><?php foreach([''=>'All payments','awaiting'=>'Awaiting payment','verified'=>'Paid','cod'=>'Cash on delivery'] as $key=>$label): ?><a href="<?= request_escape(admin_request_url(['view'=>'payments','status'=>$key,'q'=>$search])) ?>" <?= $selected===$key?'aria-current="page"':'' ?>><?= $label ?><span><?= $counts[$key===''?'all':$key] ?></span></a><?php endforeach; ?></nav>
- <form class="admin-filters" method="get"><input type="hidden" name="view" value="payments"><input type="hidden" name="status" value="<?= request_escape($selected) ?>"><div class="admin-field"><label for="payment-search">Search payments</label><div class="admin-search"><?= customer_icon('search') ?><input type="search" id="payment-search" name="q" maxlength="100" value="<?= request_escape($search) ?>" placeholder="Order number or customer name"></div></div><div class="admin-filter-actions"><button class="request-primary">Apply</button><?php if($search!==''): ?><a class="admin-text-link" href="<?= request_escape(admin_request_url(['view'=>'payments','status'=>$selected])) ?>">Clear search</a><?php endif; ?></div></form>
- <div class="admin-results-bar"><p><strong><?= $paymentPage['total'] ?></strong> orders</p><p>Page <?= $page ?> of <?= $pages ?></p></div>
- <?php if(!$matches): ?><div class="admin-empty"><h2>No matching payments</h2><p>Payment orders appear after checkout or quote acceptance. Try another filter to view existing records.</p></div><?php else: ?>
- <div class="ops-table-wrap admin-payment-table" tabindex="0" aria-label="Payment orders"><table class="ops-table"><thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Payment status</th><th scope="col" class="admin-number">Order total</th><th scope="col">Updated</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>
- <?php foreach($matches as $row): $state=$paymentState($row);$closed=in_array($row['status'],['cancelled','rejected','declined'],true);$url=admin_request_url(['view'=>$row['kind']==='ready'?'ready':($row['source']==='studio'?'studio':'requests')],(int)$row['id']); ?>
- <tr data-payment-order="<?= request_escape($row['number']) ?>"><td><a class="admin-order-reference" href="<?= request_escape($url) ?>"><?= request_escape($row['number']) ?></a><small><?= request_escape($row['type']) ?></small></td><td><?= request_escape($row['customer_name']) ?></td><td><span class="request-status" data-status="<?= $closed?'cancelled':($state==='verified'?'completed':'under_review') ?>"><?= $closed?'Cancelled / closed':($row['pending_payments']>0&&$state==='awaiting'?'Payment under review':$paymentLabels[$state]) ?></span></td><td class="admin-number"><?= $row['total_centavos']===null?'Awaiting quote':request_money((int)$row['total_centavos']) ?></td><td><?= date('M j, Y',strtotime($row['updated_at'])) ?></td><td><a class="admin-row-link" href="<?= request_escape($url) ?>" aria-label="View payment for <?= request_escape($row['number']) ?>">View <?= customer_icon('chevron') ?></a></td></tr>
- <?php endforeach; ?></tbody></table></div><?php endif; ?>
- <?php if($pages>1): ?><nav class="admin-pagination" aria-label="Payment pages"><?php if($page>1): ?><a class="request-secondary" href="<?= request_escape(admin_request_url(['p'=>$page-1]+$context)) ?>">Previous</a><?php endif; ?><span>Page <?= $page ?> of <?= $pages ?></span><?php if($page<$pages): ?><a class="request-secondary" href="<?= request_escape(admin_request_url(['p'=>$page+1]+$context)) ?>">Next</a><?php endif; ?></nav><?php endif; ?>
+<?php ob_start(); ?><a class="ui-btn--secondary admin-page-action" aria-label="Review submitted entries" href="<?= request_escape(admin_request_url(['view' => 'payments', 'status' => 'entries'])) ?>"><?= customer_icon('eye') ?><span class="admin-page-action-label">Review entries</span></a><?php $pageHeaderActions = ob_get_clean(); ?>
+<section class="ui-table-card" aria-label="Order payments">
+    <div class="ui-table-card-head">
+        <nav class="ui-stage-tabs" aria-label="Payment categories">
+            <?php foreach ($paymentTabs as $tab): $isCurrent = $selected === $tab['key']; ?>
+            <a class="ui-stage-tab" href="<?= request_escape(admin_request_url(['view' => 'payments', 'status' => $tab['key'], 'q' => $search])) ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?><?= !empty($tab['attention']) && $tab['count'] > 0 ? ' data-attention="true"' : '' ?>>
+                <span><?= request_escape($tab['label']) ?></span>
+                <span class="ui-stage-count"><?= (int) $tab['count'] ?></span>
+            </a>
+            <?php endforeach; ?>
+        </nav>
+        <div class="ui-table-card-tools">
+            <form class="ui-auto-search" method="get" data-auto-search role="search" aria-label="Search payments">
+                <input type="hidden" name="view" value="payments">
+                <?php if ($selected !== ''): ?><input type="hidden" name="status" value="<?= request_escape($selected) ?>"><?php endif; ?>
+                <label class="sr-only" for="payment-search">Search payments</label>
+                <div class="admin-search">
+                    <?= customer_icon('search') ?>
+                    <input type="search" id="payment-search" name="q" maxlength="100" value="<?= request_escape($search) ?>" placeholder="Search order # or customer..." autocomplete="off">
+                    <button type="button" class="ui-search-clear" data-search-clear aria-label="Clear search" <?= $search === '' ? 'hidden' : '' ?>><?= customer_icon('x') ?></button>
+                </div>
+                <noscript><button class="ui-btn--secondary" type="submit">Search</button></noscript>
+            </form>
+            <?php if ($hasActiveFilters): ?><a class="ui-btn--ghost" href="<?= request_escape(admin_request_url(['view' => 'payments'])) ?>">Clear</a><?php endif; ?>
+        </div>
+    </div>
+
+    <?php if (!$matches): ?>
+    <div class="ui-table-card-empty" role="status">
+        <h2><?= $hasActiveFilters ? 'No matching payments' : 'No payment records yet' ?></h2>
+        <p><?= $hasActiveFilters ? 'Try another search term or clear your active filter.' : 'Payment orders appear after checkout or quote acceptance.' ?></p>
+        <?php if ($hasActiveFilters): ?><a class="ui-btn--secondary" href="<?= request_escape(admin_request_url(['view' => 'payments'])) ?>">Clear filters</a><?php endif; ?>
+    </div>
+    <?php else: ?>
+    <div class="ui-table-wrap ops-table-wrap" tabindex="0" aria-label="Payment orders">
+        <table class="ui-table ops-table">
+            <thead>
+                <tr>
+                    <th scope="col">Order #</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Payment status</th>
+                    <th scope="col" class="ui-num">Order total</th>
+                    <th scope="col">Updated</th>
+                    <th scope="col" class="ui-num"><span class="sr-only">Action</span></th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($matches as $row):
+                $state = $paymentState($row);
+                $closed = in_array($row['status'], ['cancelled', 'rejected', 'declined'], true);
+                $url = admin_request_url(['view' => $row['kind'] === 'ready' ? 'ready' : ($row['source'] === 'studio' ? 'studio' : 'requests')], (int) $row['id']);
+                $needsReview = !$closed && ($row['pending_payments'] > 0 && $state === 'awaiting');
+                $badgeTone = $closed ? 'danger' : ($state === 'verified' ? 'success' : ($needsReview || $state === 'cod' ? 'warning' : 'neutral'));
+                $badgeLabel = $closed ? 'Cancelled' : ($needsReview ? 'Verify payment' : $paymentLabels[$state]);
+                $rowClass = $needsReview ? 'ui-row--attention' : ($closed || $state === 'verified' ? 'ui-row--muted' : '');
+            ?>
+                <tr class="<?= $rowClass ?>" data-payment-order="<?= request_escape($row['number']) ?>" data-row-href="<?= request_escape($url) ?>">
+                    <td class="ui-col-nowrap"><a class="ui-ref-link admin-order-reference" href="<?= request_escape($url) ?>"><?= request_escape($row['number']) ?></a></td>
+                    <td class="ui-col-type"><?= request_escape($row['type']) ?></td>
+                    <td><?= request_escape($row['customer_name']) ?></td>
+                    <td><span class="ui-badge ui-badge--<?= $badgeTone ?>"><?= request_escape($badgeLabel) ?></span></td>
+                    <td class="ui-num"><?= $row['total_centavos'] === null ? '<span class="ui-col-date">Awaiting quote</span>' : request_money((int) $row['total_centavos']) ?></td>
+                    <td class="ui-col-date"><?= date('M j, Y', strtotime($row['updated_at'])) ?></td>
+                    <td class="ui-num"><a class="ui-row-chevron" href="<?= request_escape($url) ?>" aria-label="View payment for <?= request_escape($row['number']) ?>" title="Open order"><?= customer_icon('chevron') ?></a></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($pages > 1): ?>
+    <div class="ui-table-card-footer">
+        <span>Showing page <?= $page ?> of <?= $pages ?> · <?= $paymentPage['total'] ?> total</span>
+        <nav class="admin-pagination" aria-label="Payment pages">
+            <?php if ($page > 1): ?><a class="ui-btn--secondary" href="<?= request_escape(admin_request_url(['p' => $page - 1] + $context)) ?>">Previous</a><?php endif; ?>
+            <?php if ($page < $pages): ?><a class="ui-btn--secondary" href="<?= request_escape(admin_request_url(['p' => $page + 1] + $context)) ?>">Next</a><?php endif; ?>
+        </nav>
+    </div>
+    <?php endif; ?>
 </section>

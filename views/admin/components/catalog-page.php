@@ -1,31 +1,62 @@
 <?php if (!$editing): ?>
-    <?php ob_start(); ?><a class="request-primary admin-page-action" aria-label="Add Product" title="Add Product" href="<?= request_escape($catalogUrl.'&product=new') ?>"><?= customer_icon('plus') ?><span class="admin-page-action-label">Add Product</span></a><?php $pageHeaderActions=ob_get_clean(); ?>
+    <?php ob_start(); ?><a class="ui-btn--primary admin-page-action" aria-label="Add Product" title="Add Product" href="<?= request_escape($catalogUrl.'&product=new') ?>"><?= customer_icon('plus') ?><span class="admin-page-action-label">Add Product</span></a><?php $pageHeaderActions=ob_get_clean(); ?>
     <?php if (!$products): ?>
-        <div class="admin-empty"><h2>No products yet</h2><p>Add a product to start building the shop catalog.</p></div>
+        <div class="ui-empty-card"><h2>No products yet</h2><p>Add a product to start building the shop catalog.</p><a class="ui-btn--primary" href="<?= request_escape($catalogUrl.'&product=new') ?>"><?= customer_icon('plus') ?><span>Add Product</span></a></div>
     <?php else: ?>
-        <div class="admin-filters admin-toolbar">
-            <div class="admin-field"><label for="product-search">Search products</label><div class="admin-search"><?= customer_icon('search') ?><input id="product-search" type="search" placeholder="Search by product or category" data-admin-local-search="product-records" data-empty="product-empty" aria-describedby="product-count"></div></div>
-            <div class="admin-filter-actions"><button class="request-secondary" type="button" data-search-reset="product-search">Reset search</button></div>
-        </div>
-        <p class="admin-results-bar" id="product-count" role="status"><?= count($products) ?> records</p>
-        <ul class="admin-product-list" id="product-records">
-            <?php foreach ($products as $item): ?>
-                <li class="admin-product-row" data-search-row>
-                    <img src="<?= request_escape(app_url(Catalog::coverPath($item))) ?>" alt="" width="72" height="54">
-                    <div><strong><?= request_escape($item['name']) ?></strong><small><?= request_escape($item['category']) ?></small></div>
-                    <div class="admin-number"><?= request_money((int) round((float) $item['base_price'] * 100)) ?><small><?= (int) $item['total_stock'] ?> in stock</small></div>
-                    <div class="admin-product-actions">
-                        <a class="admin-row-link" href="<?= request_escape($catalogUrl . '&product=' . $item['id']) ?>" aria-label="Edit <?= request_escape($item['name']) ?>"><?= customer_icon('edit') ?>Edit</a>
-                        <form method="post" action="<?= request_escape($catalogUrl) ?>">
-                            <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
-                            <input type="hidden" name="product_id" value="<?= (int)$item['id'] ?>">
-                            <button type="submit" class="admin-product-delete" name="action" value="delete_product" data-admin-confirm data-product-name="<?= request_escape($item['name']) ?>" aria-label="Delete <?= request_escape($item['name']) ?>"><i class="system-icon fa-regular fa-trash-can" aria-hidden="true"></i>Delete</button>
-                        </form>
-                    </div>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-        <div class="admin-empty" id="product-empty" hidden><h2>No matching products</h2><p>Try another product name or category, or reset the search.</p></div>
+        <section class="ui-table-card" aria-label="Products catalog">
+            <div class="ui-table-card-search">
+                <div class="ui-auto-search">
+                    <label class="sr-only" for="product-search">Search products</label>
+                    <div class="admin-search"><?= customer_icon('search') ?><input id="product-search" type="search" placeholder="Search by product or category..." data-admin-local-search="product-records" data-empty="product-empty" aria-describedby="product-count" autocomplete="off"></div>
+                    <button class="ui-btn--ghost" type="button" data-search-reset="product-search">Reset search</button>
+                </div>
+                <p class="ui-table-card-meta" id="product-count" role="status"><strong><?= count($products) ?></strong> records</p>
+            </div>
+            <div class="admin-product-list ui-table-wrap ops-table-wrap">
+                <table class="ui-table ops-table" id="product-records">
+                    <caption class="sr-only">Catalog products</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col">Category</th>
+                            <th scope="col" class="ui-num">Base price</th>
+                            <th scope="col">Stock</th>
+                            <th scope="col" class="ui-num"><span class="sr-only">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($products as $item):
+                        $stockQty = (int) $item['total_stock'];
+                        $stockTone = $stockQty === 0 ? 'danger' : ($stockQty <= 5 ? 'warning' : 'success');
+                        $editUrl = $catalogUrl . '&product=' . $item['id'];
+                    ?>
+                        <tr data-search-row data-row-href="<?= request_escape($editUrl) ?>">
+                            <td>
+                                <div class="ui-item-cell">
+                                    <img class="ui-item-thumb" src="<?= request_escape(app_url(Catalog::coverPath($item))) ?>" alt="" width="48" height="36" loading="lazy">
+                                    <div class="ui-item-copy"><a class="ui-ref-link" href="<?= request_escape($editUrl) ?>"><?= request_escape($item['name']) ?></a></div>
+                                </div>
+                            </td>
+                            <td class="ui-col-type"><?= request_escape($item['category']) ?></td>
+                            <td class="ui-num"><?= request_money((int) round((float) $item['base_price'] * 100)) ?></td>
+                            <td><span class="ui-badge ui-badge--<?= $stockTone ?>"><?= $stockQty ?> in stock</span></td>
+                            <td class="ui-num">
+                                <div class="ui-row-actions">
+                                    <a class="ui-btn--secondary" href="<?= request_escape($editUrl) ?>" aria-label="Edit <?= request_escape($item['name']) ?>"><?= customer_icon('edit') ?><span>Edit</span></a>
+                                    <form method="post" action="<?= request_escape($catalogUrl) ?>">
+                                        <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
+                                        <input type="hidden" name="product_id" value="<?= (int) $item['id'] ?>">
+                                        <button type="submit" class="ui-btn--danger admin-product-delete" name="action" value="delete_product" data-admin-confirm data-product-name="<?= request_escape($item['name']) ?>" aria-label="Delete <?= request_escape($item['name']) ?>"><i class="system-icon fa-regular fa-trash-can" aria-hidden="true"></i><span>Delete</span></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <div class="ui-table-card-empty" id="product-empty" hidden><h2>No matching products</h2><p>Try another product name or category, or reset the search.</p></div>
+        </section>
     <?php endif; ?>
 <?php else:
     $formValue = static function (string $field, string $default = '') use ($productFormError): string {

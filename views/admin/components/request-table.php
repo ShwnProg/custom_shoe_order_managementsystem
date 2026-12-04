@@ -1,54 +1,82 @@
-<?php require_once __DIR__ . '/../../customer/components/request-status.php'; ?>
-<section class="admin-queue" aria-label="Request results">
+<?php
+require_once __DIR__ . '/order-status-helper.php';
+
+// When viewing unfiltered requests/studio lists, surface needs-action rows first on this page.
+$tableRows = $rows;
+if (($context['status'] ?? '') === '' && count($tableRows) > 1) {
+    $urgent = [];
+    $rest = [];
+    foreach ($tableRows as $r) {
+        $b = admin_order_status_badge(['kind' => 'request'] + $r);
+        if (!empty($b['needs_action'])) {
+            $urgent[] = $r;
+        } else {
+            $rest[] = $r;
+        }
+    }
+    $tableRows = array_merge($urgent, $rest);
+}
+?>
+<section class="admin-queue" aria-label="<?= request_escape($section === 'studio' ? '3D design orders' : 'Reference requests') ?>">
     <div class="ui-table-wrap ops-table-wrap">
         <table class="ui-table ops-table">
+            <caption class="sr-only"><?= request_escape($sectionTitle) ?></caption>
             <thead>
                 <tr>
-                    <th scope="col"><?= $section === 'studio' ? 'Order' : 'Request' ?></th>
+                    <th scope="col">Order #</th>
+                    <th scope="col">Product</th>
+                    <th scope="col">Type</th>
                     <th scope="col">Customer</th>
-                    <th scope="col"><?= $section === 'studio' ? 'Design &amp; model' : 'Shoe &amp; source' ?></th>
-                    <th scope="col"><?= ['payments'=>'Payment status','production'=>'Production stage','fulfillment'=>'Fulfillment stage'][$section]??'Status' ?></th>
-                    <th scope="col" class="ui-num">Updated</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="ui-num">Total</th>
                     <th scope="col" class="ui-num"><span class="sr-only">Action</span></th>
                 </tr>
             </thead>
             <tbody>
-                <?php foreach ($rows as $row):
+                <?php foreach ($tableRows as $row):
                     $requestId = (int) $row['id'];
                     $requestNumber = request_number($requestId);
-                    $rowContext = $section === 'dashboard' ? ['view'=>$row['shoe_source'] === 'studio' ? 'studio' : 'requests'] : $context;
+                    $rowContext = $section === 'dashboard' ? ['view' => $row['shoe_source'] === 'studio' ? 'studio' : 'requests'] : $context;
                     $requestUrl = admin_request_url($rowContext, $requestId);
                     $name = trim($row['firstname'] . ' ' . $row['lastname']) ?: $row['email'];
-                    $shoe = json_decode($row['shoe_snapshot'] ?? 'null', true);
-                    $updated = new DateTimeImmutable($row['updated_at']);
-                    $sourceLabel = ['own' => 'Customer-owned', 'catalog' => 'Catalog customization', 'studio' => '3D Design Order'][$row['shoe_source']] ?? 'Unclassified source';
-                    $shoeTitle = !empty($shoe['name']) ? (string)$shoe['name'] : $sourceLabel;
-                    $shoeSub = !empty($shoe['template_name']) && $shoe['template_name'] !== $shoeTitle ? ($shoe['template_name'] . ' · ' . $sourceLabel) : (!empty($shoe['name']) ? $sourceLabel : '');
+                    $shoe = json_decode($row['shoe_snapshot'] ?? 'null', true) ?: [];
+                    $dateValue = $row['created_at'] ?? $row['updated_at'];
+                    $dateObj = new DateTimeImmutable($dateValue);
+                    $typeLabel = $row['shoe_source'] === 'studio' ? '3D design' : ($row['shoe_source'] === 'own' ? 'Own shoe' : 'Reference');
+                    $shoeTitle = !empty($shoe['name']) ? (string) $shoe['name'] : ($row['shoe_source'] === 'own' ? 'Customer-owned shoes' : 'Custom shoe design');
+                    $quoteTotal = isset($row['quote_total']) && $row['quote_total'] !== null ? (int) $row['quote_total'] : null;
+                    $estimate = isset($shoe['pricing']['lineCentavos']) ? (int) $shoe['pricing']['lineCentavos'] : null;
+                    $badge = $section === 'payments'
+                        ? ['label' => !empty($row['payment_verified']) ? 'Completed' : 'Verify payment', 'tone' => !empty($row['payment_verified']) ? 'success' : 'warning', 'needs_action' => empty($row['payment_verified'])]
+                        : admin_order_status_badge(['kind' => 'request'] + $row);
+                    $rowClass = !empty($badge['needs_action']) ? 'ui-row--attention' : (in_array($badge['tone'], ['success', 'danger'], true) ? 'ui-row--muted' : '');
                 ?>
-                <tr class="admin-queue-row" data-row-href="<?= request_escape($requestUrl) ?>">
-                    <td>
-                        <a class="ui-ref-link" href="<?= request_escape($requestUrl) ?>"><?= request_escape($requestNumber) ?></a>
-                        <?php if ($section === 'payments' && $row['quote_total'] !== null): ?><small><?= request_money((int) $row['quote_total']) ?></small><?php endif; ?>
-                    </td>
-                    <td><?= request_escape($name) ?></td>
+                <tr class="admin-queue-row <?= $rowClass ?>" data-row-href="<?= request_escape($requestUrl) ?>">
+                    <td class="ui-col-nowrap"><a class="ui-ref-link" href="<?= request_escape($requestUrl) ?>"><?= request_escape($requestNumber) ?></a></td>
                     <td>
                         <div class="ui-item-cell">
-                            <?php if ($row['shoe_source'] === 'studio'): ?><img class="ui-item-thumb" src="<?= request_escape(request_image_url('reference',$requestId)) ?>" alt="Submitted 3D design preview" loading="lazy"><?php endif; ?>
+                            <?php if ($row['shoe_source'] === 'studio'): ?><img class="ui-item-thumb" src="<?= request_escape(request_image_url('reference', $requestId)) ?>" alt="" loading="lazy"><?php endif; ?>
                             <div class="ui-item-copy">
                                 <strong><?= request_escape($shoeTitle) ?></strong>
-                                <?php if ($shoeSub !== ''): ?><small><?= request_escape($shoeSub) ?></small><?php endif; ?>
+                                <?php if (!empty($shoe['template_name']) && $shoe['template_name'] !== $shoeTitle): ?><small><?= request_escape($shoe['template_name']) ?></small><?php endif; ?>
                             </div>
                         </div>
                     </td>
-                    <td>
-                        <?php if ($section === 'payments'): ?>
-                            <span class="request-status" data-status="<?= $row['payment_verified'] ? 'completed' : 'under_review' ?>"><?= $row['payment_verified'] ? 'Verified' : 'Awaiting verification' ?></span>
+                    <td class="ui-col-type"><?= request_escape($typeLabel) ?></td>
+                    <td><?= request_escape($name) ?></td>
+                    <td class="ui-col-date"><time datetime="<?= request_escape($dateObj->format('Y-m-d')) ?>"><?= request_escape($dateObj->format('M j, Y')) ?></time></td>
+                    <td><?php admin_render_status_badge($badge); ?></td>
+                    <td class="ui-num">
+                        <?php if ($quoteTotal !== null): ?>
+                            <?= request_money($quoteTotal) ?>
+                        <?php elseif ($estimate !== null): ?>
+                            <?= request_money($estimate) ?><small>Estimate</small>
                         <?php else: ?>
-                            <?php render_request_status($row['status'],$row['shoe_source']); ?>
+                            <span class="ui-col-date">Pending quote</span>
                         <?php endif; ?>
                     </td>
-                    <td class="ui-num"><time datetime="<?= request_escape($updated->format(DateTimeInterface::ATOM)) ?>"><?= request_escape($updated->format('M j, Y')) ?></time></td>
-                    <td class="ui-num"><a class="ui-btn--secondary" href="<?= request_escape($requestUrl) ?>" aria-label="View <?= $section === 'studio' ? 'order' : 'request' ?> <?= request_escape($requestNumber) ?>">Manage</a></td>
+                    <td class="ui-num"><a class="ui-row-chevron" href="<?= request_escape($requestUrl) ?>" aria-label="Open order <?= request_escape($requestNumber) ?>" title="Open order"><?= customer_icon('chevron') ?></a></td>
                 </tr>
                 <?php endforeach; ?>
             </tbody>

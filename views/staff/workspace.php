@@ -14,28 +14,42 @@ if($orderId):
     $details=$kind==='ready'?$wfOrder:($snapshot['request_details']??[]);
     $staffWork=$ops->work($kind,$wfOrder);
     $flowProgress=OrderPresentation::progress($kind,$wfOrder,$staffWork);
-    $staffOrderLabel=$kind==='ready'?'Ready-to-wear':($wfOrder['shoe_source']==='studio'?'3D Design':'Reference customization');
-    $staffOrderMode=$kind==='ready'?'Stock & fulfillment':($wfOrder['shoe_source']==='studio'?'Calculated pricing':'Reference & quote');
+    $staffOrderLabel=$kind==='ready'?'Ready-to-wear':($wfOrder['shoe_source']==='studio'?'3D design':'Reference customization');
     $specParts=array_values(array_filter([
         $snapshot['template_name']??$snapshot['color']??($wfOrder['shoe_source']==='own'?'Customer-owned shoes':''),
         !empty($snapshot['eu_size'])?'Size '.(int)$snapshot['eu_size']:'',
         'Qty '.(int)($snapshot['quantity']??1),
     ],static fn($v)=>$v!==''));
     $staffInstructions=$kind==='request'&&$wfOrder['shoe_source']!=='studio'?(new CustomDesignRequests($conn))->quote($orderId):null;
+    $staffStage = (string) ($staffWork['fulfillment'] ?? 'confirmed');
+    $staffStagePaid = $ops->totals($kind, $orderId)['received'] >= (int) ($wfOrder['due_centavos'] ?? 0) && (int) ($wfOrder['due_centavos'] ?? 0) > 0;
+    $staffStagePending = (bool) $ops->query("SELECT 1 FROM admin_payments WHERE order_kind=? AND order_id=? AND status='pending' AND entry_kind='payment'", [$kind, $orderId])->fetchColumn();
+    $staffBadgeTone = $flowProgress['closed'] ? 'danger' : ($flowProgress['completed'] ? 'success' : ($staffStagePending ? 'warning' : 'info'));
+    $staffBadgeLabel = $flowProgress['closed'] ? 'Cancelled' : ($flowProgress['completed'] ? 'Completed' : ucfirst(str_replace('_', ' ', $staffStage)));
+    $staffNextSummary = match ($staffStage) {
+        'confirmed' => $kind === 'ready' ? 'Assigned to you · Start packing items for shipment.' : 'Assigned to you · Prepare production requirements.',
+        'production' => 'Assigned to you · Complete production and move to quality check.',
+        'quality_check' => 'Assigned to you · Complete the quality inspection checklist.',
+        'packing' => 'Assigned to you · Pack order and record shipment tracking.',
+        'shipped' => 'Assigned to you · Record delivery once customer receipt is confirmed.',
+        'delivered' => $staffStagePaid ? 'Assigned to you · Ready to complete order.' : ($staffStagePending ? 'Waiting for Admin · COD remittance verification pending.' : (($wfOrder['payment_method'] ?? 'card') === 'cod' ? 'Assigned to you · Report COD collection.' : 'Waiting for payment confirmation.')),
+        'completed' => 'Delivery and payment are complete.',
+        default => 'Assigned order.',
+    };
+    $tracker = [
+        'eyebrow' => $staffOrderLabel,
+        'summary' => $flowProgress['closed'] ? '' : $staffNextSummary,
+        'badge' => ['label' => $staffBadgeLabel, 'tone' => $staffBadgeTone],
+        'progress' => $flowProgress,
+        'closedTitle' => 'Order closed',
+        'closedCopy' => 'No further fulfillment steps are required.',
+        'ariaLabel' => 'Order progress',
+    ];
 ?>
 <a class="admin-back" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks')) ?>"><?= customer_icon('arrow') ?>Back to My Tasks</a>
-<section class="admin-manage-heading is-closed" aria-label="Order workflow">
-    <div class="admin-manage-heading__title">
-        <div class="admin-manage-heading__meta">
-            <p class="admin-eyebrow"><?= request_escape($staffOrderLabel) ?></p>
-            <span class="admin-manage-mode"><?= request_escape($staffOrderMode) ?></span>
-        </div>
-    </div>
-    <?php require __DIR__.'/../customer/components/flow-progress.php'; ?>
-</section>
+<?php require __DIR__.'/../customer/components/order-tracker.php'; ?>
 <div class="order-workspace-grid">
     <div class="order-workspace-main">
-        <?php require __DIR__.'/../customer/components/delivery-workflow-panel.php'; ?>
         <section class="request-panel order-items-card">
             <div class="request-summary">
                 <h2><?= request_escape($kind==='ready'?'Ordered items':($wfOrder['shoe_source']==='studio'?'3D design details':'Design details')) ?></h2>
@@ -65,7 +79,8 @@ if($orderId):
             <?php endif; ?>
         </section>
     </div>
-    <aside class="order-workspace-rail" aria-label="Recipient and delivery details">
+    <aside class="order-workspace-rail" aria-label="Order actions and recipient details">
+        <?php require __DIR__.'/../customer/components/delivery-workflow-panel.php'; ?>
         <section class="request-panel order-rail-card">
             <h2>Recipient &amp; delivery</h2>
             <dl class="order-rail-meta">

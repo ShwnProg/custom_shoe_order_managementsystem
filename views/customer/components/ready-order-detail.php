@@ -1,14 +1,28 @@
 <?php
 $status = $readyOrder['status'];
 if(empty($adminArea)&&AdminOperations::enabled($conn)){require __DIR__.'/customer-ready-order.php';return;}
-if (!empty($adminArea)): ?>
+if (!empty($adminArea)):
+    require_once __DIR__ . '/../../admin/components/order-status-helper.php';
+    ob_start();
+    $opDeferWorkspace = true;
+    $opDeferSecondary = true;
+    require __DIR__ . '/order-operations.php';
+    $adminActionPanel = ob_get_clean();
+    $readyBadge = admin_order_status_badge([
+        'kind' => 'ready',
+        'source' => 'ready',
+        'status' => $status,
+        'fulfillment_status' => $opWork['fulfillment'] ?? 'unconfirmed',
+        'payment_method' => $readyOrder['payment_method'] ?? 'card',
+        'workflow_version' => $readyOrder['workflow_version'] ?? 0,
+        'pending_payments' => $opPending ?? 0,
+    ]);
+?>
 <div class="order-workspace-grid">
     <div class="order-workspace-main">
-        <?php $opDeferWorkspace = true; $opDeferSecondary = true; require __DIR__ . '/order-operations.php'; ?>
         <section class="request-panel order-items-card">
             <div class="request-summary">
                 <h2>Ordered items</h2>
-                <span class="request-status" data-status="<?= ReadyPairOrders::canCancel($status) ? 'quoted' : ($status === 'paid' ? 'completed' : 'declined') ?>"><?= request_escape($customerStage['label'] ?? ReadyPairOrders::STATUSES[$status]) ?></span>
             </div>
             <ul class="staff-items-list">
                 <?php foreach ($readyItems as $item): $pair = json_decode($item['product_snapshot'], true, flags: JSON_THROW_ON_ERROR); ?>
@@ -22,7 +36,8 @@ if (!empty($adminArea)): ?>
             <?php require __DIR__ . '/delivery-cancellation.php'; ?>
         <?php endif; ?>
     </div>
-    <aside class="order-workspace-rail" aria-label="Customer and payment summary">
+    <aside class="order-workspace-rail" aria-label="Order action, customer, and payment summary">
+        <?= $adminActionPanel ?>
         <section class="request-panel order-rail-card">
             <h2>Customer &amp; delivery</h2>
             <div class="order-rail-section">
@@ -35,8 +50,8 @@ if (!empty($adminArea)): ?>
         </section>
         <section class="request-panel order-rail-card">
             <div class="order-rail-heading">
-                <h2>Price breakdown</h2>
-                <span class="request-status" data-status="<?= $status === 'paid' ? 'completed' : ($status === 'cod_pending' ? 'cod_pending' : 'awaiting_payment') ?>"><?= request_escape($readyOrder['payment_method'] === 'cod' ? ($status === 'paid' ? 'COD · Paid' : 'COD') : ($status === 'paid' ? 'Card · Paid' : 'Card · Pending')) ?></span>
+                <h2>Payment summary</h2>
+                <span class="ui-badge ui-badge--<?= $status === 'paid' ? 'success' : ($status === 'cod_pending' ? 'warning' : 'neutral') ?>"><?= request_escape($readyOrder['payment_method'] === 'cod' ? ($status === 'paid' ? 'COD · Paid' : 'COD') : ($status === 'paid' ? 'Card · Paid' : 'Card · Pending')) ?></span>
             </div>
             <dl class="request-pricing">
                 <div><dt>Subtotal</dt><dd><?= request_money((int) $readyOrder['subtotal_centavos']) ?></dd></div>

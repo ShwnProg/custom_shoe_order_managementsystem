@@ -1,18 +1,54 @@
-<section aria-label="Ready-to-Wear Orders">
-    <form class="ui-filter-bar" action="<?= request_escape(admin_request_url()) ?>" method="get">
-        <input type="hidden" name="view" value="ready">
-        <div class="admin-field"><label for="admin-search">Search orders</label><div class="admin-search"><?= customer_icon('search') ?><input id="admin-search" type="search" name="q" maxlength="100" value="<?= request_escape($context['q'] ?? '') ?>" placeholder="Order # or customer name"></div></div>
-        <div class="admin-field"><label for="admin-status">Payment / fulfillment status</label><select id="admin-status" name="status">
-            <?php foreach (admin_request_filters('ready') as $key=>[$label]): ?><option value="<?= request_escape($key) ?>" <?= ($context['status']??'')===$key?'selected':'' ?>><?= request_escape($label) ?></option><?php endforeach; ?>
-        </select></div>
-        <div class="admin-filter-actions"><button class="ui-btn--primary" type="submit">Apply</button><?php if(isset($context['q'])||isset($context['status'])): ?><a class="ui-link" href="<?= request_escape(admin_request_url(['view'=>'ready'])) ?>">Clear filters</a><?php endif; ?></div>
-    </form>
-    <?php if(isset($context['q'])||isset($context['status'])): ?><p class="ui-filter-note">Filtered by <?= isset($context['q'])?'&ldquo;'.request_escape($context['q']).'&rdquo;':'' ?><?= isset($context['q'],$context['status'])?' · ':'' ?><?= isset($context['status'])?request_escape(admin_request_filters('ready')[$context['status']][0]):'' ?></p><?php endif; ?>
-    <?php if($rows): ?><div class="ui-results-bar"><p><strong><?= count($rows) ?></strong> records on this page</p><p>Page <?= (int)$page ?></p></div><?php endif; ?>
+<?php
+$readyFilters = admin_request_filters('ready');
+$activeStatus = (string) ($context['status'] ?? '');
+$searchQuery = (string) ($context['q'] ?? '');
+$hasActiveFilters = $searchQuery !== '' || $activeStatus !== '';
+
+$readyTabs = [
+    ['key' => '', 'label' => 'All', 'attention' => false],
+    ['key' => isset($readyFilters['stage_unconfirmed']) ? 'stage_unconfirmed' : 'cod_pending', 'label' => 'Needs action', 'attention' => true],
+    ['key' => 'awaiting_payment', 'label' => 'Awaiting payment', 'attention' => false],
+    ['key' => isset($readyFilters['stage_packing']) ? 'stage_packing' : 'paid', 'label' => 'Preparing', 'attention' => false],
+    ['key' => 'stage_shipped', 'label' => 'Shipped', 'attention' => false],
+    ['key' => 'stage_completed', 'label' => 'Completed', 'attention' => false],
+    ['key' => 'cancelled', 'label' => 'Cancelled', 'attention' => false],
+];
+$readyTabs = array_values(array_filter($readyTabs, static fn(array $tab): bool => $tab['key'] === '' || isset($readyFilters[$tab['key']])));
+?>
+<section class="ui-table-card" aria-label="Ready-to-wear orders">
+    <div class="ui-table-card-head">
+        <nav class="ui-stage-tabs" aria-label="Filter ready-to-wear orders by status">
+            <?php foreach ($readyTabs as $tab): $isCurrent = $activeStatus === $tab['key']; $tabCtx = ['view' => 'ready']; if ($tab['key'] !== '') $tabCtx['status'] = $tab['key']; if ($searchQuery !== '') $tabCtx['q'] = $searchQuery; ?>
+            <a class="ui-stage-tab" href="<?= request_escape(admin_request_url($tabCtx)) ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?><?= !empty($tab['attention']) ? ' data-attention="true"' : '' ?>>
+                <span><?= request_escape($tab['label']) ?></span>
+            </a>
+            <?php endforeach; ?>
+        </nav>
+        <div class="ui-table-card-tools">
+            <form class="ui-auto-search" action="<?= request_escape(admin_request_url()) ?>" method="get" data-auto-search role="search" aria-label="Search ready-to-wear orders">
+                <input type="hidden" name="view" value="ready">
+                <?php if ($activeStatus !== ''): ?><input type="hidden" name="status" value="<?= request_escape($activeStatus) ?>"><?php endif; ?>
+                <label class="sr-only" for="admin-search">Search orders</label>
+                <div class="admin-search">
+                    <?= customer_icon('search') ?>
+                    <input id="admin-search" type="search" name="q" maxlength="100" value="<?= request_escape($searchQuery) ?>" placeholder="Search orders..." autocomplete="off">
+                    <button type="button" class="ui-search-clear" data-search-clear aria-label="Clear search" <?= $searchQuery === '' ? 'hidden' : '' ?>><?= customer_icon('x') ?></button>
+                </div>
+                <noscript><button class="ui-btn--secondary" type="submit">Search</button></noscript>
+            </form>
+            <?php if ($hasActiveFilters): ?><a class="ui-btn--ghost" href="<?= request_escape(admin_request_url(['view' => 'ready'])) ?>">Clear</a><?php endif; ?>
+        </div>
+    </div>
+
     <?php require __DIR__ . '/ready-table.php'; ?>
-    <?php if($page>1||$hasNext): ?><nav class="admin-pagination" aria-label="Ready-to-wear order pages">
-        <?php if($page>1): ?><a class="ui-btn--secondary" href="<?= request_escape(admin_request_url(['p'=>$page>2?$page-1:null]+$context)) ?>">Previous</a><?php endif; ?>
-        <span>Page <?= (int)$page ?></span>
-        <?php if($hasNext): ?><a class="ui-btn--secondary" href="<?= request_escape(admin_request_url(['p'=>$page+1]+$context)) ?>">Next</a><?php endif; ?>
-    </nav><?php endif; ?>
+
+    <?php if ($page > 1 || $hasNext): ?>
+    <div class="ui-table-card-footer">
+        <span>Page <?= (int) $page ?></span>
+        <nav class="admin-pagination" aria-label="Ready-to-wear order pages">
+            <?php if ($page > 1): ?><a class="ui-btn--secondary" href="<?= request_escape(admin_request_url(['p' => $page > 2 ? $page - 1 : null] + $context)) ?>">Previous</a><?php endif; ?>
+            <?php if ($hasNext): ?><a class="ui-btn--secondary" href="<?= request_escape(admin_request_url(['p' => $page + 1] + $context)) ?>">Next</a><?php endif; ?>
+        </nav>
+    </div>
+    <?php endif; ?>
 </section>

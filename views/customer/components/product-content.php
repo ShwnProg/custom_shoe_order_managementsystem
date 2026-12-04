@@ -37,7 +37,7 @@
             <div class="product-info">
                 <p id="product-category" class="eyebrow"></p>
                 <h1 id="product-name"></h1>
-                <p id="product-price" class="detail-price"></p>
+                <p id="product-price" class="detail-price" aria-live="polite" aria-atomic="true"></p><p id="price-help" class="field-help"></p>
                 <p id="product-description" class="product-description"></p>
                 <p class="ready-note">Ready-to-wear shoes · Order as shown</p>
                 <fieldset class="color-field">
@@ -83,7 +83,7 @@
                     ><button type="button" class="buy-now" id="buy-now">Buy Now</button>
                 </div>
                 <p id="cart-feedback" class="cart-feedback" role="status" aria-live="polite"></p>
-                <p><a href="<?= htmlspecialchars(storefront_url('design-request', ['product' => is_string($_GET['slug'] ?? null) ? $_GET['slug'] : 'form-one-low']), ENT_QUOTES, 'UTF-8') ?>">Customize This Pair</a></p>
+                <p class="product-customization-note"><a id="request-customization" href="<?= htmlspecialchars(storefront_url('design-request', ['product' => is_string($_GET['slug'] ?? null) ? $_GET['slug'] : 'form-one-low']), ENT_QUOTES, 'UTF-8') ?>">Request customization ↗</a><small>Upload a reference for this pair. VELTRA will send a quote before payment.</small></p>
             </div>
         </section>
         <section

@@ -8,5 +8,5 @@
                     <p id="catalog-cover-status" class="product-editor__file-status" role="status" data-product-file-status><?= $productFormError?'Select your photo again if you uploaded one.':($product?'Choose a new photo to replace the cover.':'No cover selected. The product color photo will be used.') ?></p>
                     <button class="product-editor__undo" type="button" data-product-photo-undo hidden>Undo photo change</button>
                     <p class="admin-field-error" role="alert" data-product-photo-error hidden></p>
-                    <p class="product-editor__photo-note"><?= $isNew?'Upload a separate cover, or leave this blank to use the product color’s photo.':'Color-specific photos are managed with product variants.' ?></p>
+                    <p class="product-editor__photo-note"><?= $isNew?'Upload a separate cover, or leave this blank to use the product color’s photo.':'Color-specific photos are managed in Colors & sizes → Edit color.' ?></p>
                 </aside>

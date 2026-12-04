@@ -30,37 +30,31 @@ $variantGroups=[];foreach($variants as $variant)$variantGroups[(int)$variant['co
         <div class="admin-form-actions variant-add-modal__footer"><a class="request-secondary" data-close-variant-add href="<?= request_escape($variantBase.'#product-variants') ?>">Cancel</a><button class="request-primary" type="submit">Add variants</button></div>
     </form>
     </div>
+    <?php require __DIR__.'/product-color-editor.php'; ?>
     <?php if ($variantEditing&&$selectedVariant): ?>
-    <form method="post" enctype="multipart/form-data" action="<?= request_escape($variantBase.'&variant='.$variantKey.'#variant-editor') ?>" class="admin-variant-editor" id="variant-editor" data-variant-editor>
-        <div class="admin-section-heading"><h3><?= $selectedVariant ? 'Edit variant' : 'Add a variant' ?></h3><p>Update the color, size, price or photo. Stock is managed in Inventory.</p></div>
+    <form method="post" enctype="multipart/form-data" action="<?= request_escape($variantBase.'&variant='.$variantKey.'#variant-editor') ?>" class="admin-variant-editor" id="variant-editor">
+        <div class="admin-section-heading"><h3>Edit size</h3><p>Update this size and its price. Use Inventory for stock adjustments.</p></div>
         <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
         <input type="hidden" name="action" value="save_variant">
         <input type="hidden" name="variant_id" value="<?= (int)($selectedVariant['id']??0) ?>">
         <input type="hidden" name="variant_version" value="<?= $variantValue('variant_version',$selectedVariant['version']??1) ?>">
         <input type="hidden" name="original_stock" value="<?= $variantValue('original_stock',$selectedVariant['stock_quantity']??0) ?>">
-        <div class="admin-variant-editor__layout">
+        <div>
             <div>
                 <div class="request-two-columns">
-                    <div class="request-field"><label for="variant-color">Color</label><select id="variant-color" name="color_id" required data-variant-color><option value="">Select a color</option><?php foreach ($variantColors as $colorRow): ?><option value="<?= (int)$colorRow['id'] ?>" data-photo="<?= request_escape($colorPhotos[(int)$colorRow['id']]) ?>" data-photo-style="<?= request_escape($colorPhotoStyles[(int)$colorRow['id']]) ?>" <?= $variantValue('color_id',$selectedVariant['color_id']??'')===(string)$colorRow['id']?'selected':'' ?>><?= request_escape($colorRow['name']) ?></option><?php endforeach; ?><option value="new" <?= $variantValue('color_id')==='new'?'selected':'' ?>>+ Add a new color</option></select></div>
+                    <input type="hidden" name="color_id" value="<?= (int)$selectedVariant['color_id'] ?>"><div class="request-field"><label>Color</label><p><?= request_escape($selectedVariant['color']) ?></p><small>Shared photo and color settings are managed in Edit color.</small></div>
                     <div class="request-field"><label for="variant-size">Size</label><input id="variant-size" type="number" name="size_value" min="1" max="99" step="1" required placeholder="e.g. 38" value="<?= $variantValue('size_value',$selectedVariant['eu_size']??'') ?>"><small>Enter the size shown by your supplier. New sizes are saved automatically.</small></div>
                 </div>
-                <fieldset class="admin-variant-new-color" data-new-color><legend>New color</legend><div class="request-two-columns"><div class="request-field"><label for="variant-color-name">Color name</label><input id="variant-color-name" name="new_color_name" maxlength="80" value="<?= $variantValue('new_color_name') ?>" placeholder="e.g. Brown"></div><div class="request-field"><label for="variant-swatch">Color swatch</label><input type="color" id="variant-swatch" name="new_color_swatch" value="<?= $variantValue('new_color_swatch','#8c6c51') ?>"></div></div></fieldset>
+
                 <div class="request-two-columns"><div class="request-field"><label for="variant-price">Price (PHP)</label><input id="variant-price" name="variant_price" type="number" min="0" max="99999999.99" step="0.01" required value="<?= $variantValue('variant_price',$selectedVariant['price']??$product['base_price']) ?>"><small>Applies only to this color and size.</small></div><div class="request-field"><label>Available stock</label><p><strong><?= (int)($selectedVariant['stock_quantity']??0) ?> pairs</strong> · <a class="request-link" href="<?= request_escape(admin_request_url(['view'=>'inventory','variant'=>(int)($selectedVariant['id']??0),'direction'=>'in'])) ?>">Adjust in Inventory</a></p></div></div>
-            </div>
-            <div class="admin-variant-photo">
-                <label for="variant-photo">Color photo</label>
-                <div class="admin-variant-photo__preview"><img data-variant-photo-preview alt="Selected color photo" hidden><span data-variant-photo-empty><?= customer_icon('products') ?><span>No uploaded color photo</span></span></div>
-                <input type="file" id="variant-photo" name="variant_photo" accept="image/jpeg,image/png,image/webp" data-variant-photo aria-describedby="variant-photo-help">
-                <small id="variant-photo-help">JPG, PNG or WebP · Up to 2 MB.<br>This photo is shared by all sizes of this color. Upload a new photo to replace it.</small>
-                <?php if ($variantFormError): ?><small>Please select your photo again after a failed save.</small><?php endif; ?>
             </div>
         </div>
         <p class="admin-variant-local-error" role="alert" data-variant-photo-error hidden></p>
-        <div class="admin-form-actions"><button class="request-primary" type="submit"><?= $selectedVariant ? 'Save variant' : 'Add variant' ?></button><a class="request-secondary" href="<?= request_escape($variantBase.'#product-variants') ?>">Cancel</a></div>
+        <div class="admin-form-actions"><button class="request-primary" type="submit">Save size</button><a class="request-secondary" href="<?= request_escape($variantBase.'#product-variants') ?>">Cancel</a></div>
     </form>
     <?php endif; ?>
     <?php if (!$variants): ?><div class="admin-empty"><h3>No variants yet</h3><p>Add your first color and size so customers can choose this product.</p></div><?php else: ?>
     <?php require __DIR__.'/product-color-list.php'; ?>
     <?php endif; ?>
 </section>
-<script src="<?= request_escape(app_url('src/js/admin-variants.js?v=2')) ?>" defer></script>
+<script src="<?= request_escape(app_url('src/js/admin-variants.js?v=3')) ?>" defer></script>

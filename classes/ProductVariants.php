@@ -11,11 +11,31 @@ final class ProductVariants
     }
     public function colors(int $product): array {
         return $this->query("SELECT c.*, EXISTS(SELECT 1 FROM product_color_photos cp WHERE cp.color_id=c.id) AS has_photo,
-            i.image_url AS original_image, i.sprite_column, i.sprite_row
+            i.image_url AS original_image, i.sprite_column, i.sprite_row,(SELECT SHA2(content,256) FROM product_color_photos WHERE color_id=c.id) AS photo_hash
             FROM product_colors c LEFT JOIN product_images i ON i.id=(SELECT photo.id FROM product_images photo WHERE photo.color_id=c.id AND photo.photography_available=1 ORDER BY (photo.view_key='side') DESC,photo.sort_order,photo.id LIMIT 1)
             WHERE c.product_id=? ORDER BY c.name", [$product])->fetchAll(PDO::FETCH_ASSOC);
     }
     public function sizes(): array { return $this->query('SELECT * FROM sizes ORDER BY eu_size')->fetchAll(PDO::FETCH_ASSOC); }
+    public static function colorVersion(array $color): string {
+        return hash('sha256',json_encode([$color['name'],$color['swatch_hex'],$color['photo_hash']??null]));
+    }
+    public function saveColor(int $product,int $color,int $actor,array $input,?array $file): void {
+        $ops=$this->authorize($actor);
+        $name=AdminOperations::text($input,'color_name',80,true);$swatch=$input['color_swatch']??'';
+        if(!is_string($swatch)||!preg_match('/^#[a-f0-9]{6}$/iD',$swatch))throw new DomainException('Choose a valid color swatch.');
+        $photo=self::readPhoto($file);$this->db->beginTransaction();
+        try {
+            if(!$this->query('SELECT id FROM products WHERE id=? AND deleted_at IS NULL FOR UPDATE',[$product])->fetchColumn())throw new DomainException('Product not found.');
+            $old=$this->query('SELECT c.*,(SELECT SHA2(content,256) FROM product_color_photos WHERE color_id=c.id) AS photo_hash FROM product_colors c WHERE c.id=? AND c.product_id=? FOR UPDATE',[$color,$product])->fetch(PDO::FETCH_ASSOC);
+            if(!$old)throw new DomainException('Color not found for this product.');
+            if(!hash_equals(self::colorVersion($old),(string)($input['color_version']??'')))throw new DomainException('This color changed while you were editing. Reload before saving.');
+            if($this->query('SELECT id FROM product_colors WHERE product_id=? AND name=? AND id<>?',[$product,$name,$color])->fetchColumn())throw new DomainException('This product already has that color name.');
+            $this->query('UPDATE product_colors SET name=?,swatch_hex=? WHERE id=?',[$name,$swatch,$color]);
+            if($photo)$this->query('REPLACE INTO product_color_photos(color_id,mime,content) VALUES(?,?,?)',[$color,$photo['mime'],$photo['content']]);
+            if($ops)$ops->audit($actor,'inventory',$color,'Product color updated',['product'=>$product,'name'=>$old['name'],'swatch'=>$old['swatch_hex']],['product'=>$product,'name'=>$name,'swatch'=>$swatch,'photo_updated'=>(bool)$photo]);
+            $this->db->commit();
+        } catch(Throwable $e){if($this->db->inTransaction())$this->db->rollBack();throw $e;}
+    }
     /** Resolve a typed catalog size without creating a variant for other products. */
     private function resolveSize(array $input): int {
         if(!array_key_exists('size_value',$input)){
@@ -49,13 +69,16 @@ final class ProductVariants
         $price = AdminOperations::money($input['variant_price'] ?? null);
         $stock = filter_var($input['variant_stock'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>0,'max_range'=>99999]]);
         if ($id===0&&$stock === false) throw new DomainException('Enter a valid stock quantity.');
+        if($id&&$file&&($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_NO_FILE)throw new DomainException('Use Edit color to change the shared color photo.');
         $photo = self::readPhoto($file);
+        if($photo&&($input['color_id']??'')!=='new')throw new DomainException('Use Edit color to change the shared color photo.');
         $own = !$this->db->inTransaction(); if ($own) $this->db->beginTransaction();
         try {
             if (!$this->query('SELECT id FROM products WHERE id=? AND deleted_at IS NULL FOR UPDATE', [$product])->fetchColumn()) throw new DomainException('Product not found.');
             $old = $id ? $this->query('SELECT * FROM product_variants WHERE id=? AND product_id=? AND deleted_at IS NULL FOR UPDATE', [$id,$product])->fetch(PDO::FETCH_ASSOC) : null;
             if ($id && !$old) throw new DomainException('This variant is no longer available.');
             if ($old && ((string)$old['version'] !== (string)($input['variant_version'] ?? ''))) throw new DomainException('This variant changed while you were editing. Reload before saving.');
+            if($old&&(string)$old['color_id']!==(string)($input['color_id']??''))throw new DomainException('A size stays with its color. Use Add color / size to create another option.');
             $size=$this->resolveSize($input);
             $color = filter_var($input['color_id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
             if (!$color) {
@@ -69,7 +92,7 @@ final class ProductVariants
             } elseif (!$this->query('SELECT id FROM product_colors WHERE id=? AND product_id=?', [$color,$product])->fetchColumn()) throw new DomainException('Choose a color belonging to this product.');
             if ($old && ((int)$old['color_id'] !== (int)$color || (int)$old['size_id'] !== (int)$size)) {
                 $used = $this->query('SELECT (EXISTS(SELECT 1 FROM ready_pair_orders WHERE variant_id=?) OR EXISTS(SELECT 1 FROM ready_pair_order_items WHERE variant_id=?) OR EXISTS(SELECT 1 FROM custom_design_requests WHERE variant_id=?))', [$id,$id,$id])->fetchColumn();
-                if ($used) throw new DomainException('This variant belongs to existing orders. Add a new variant for a different color or size; its price, stock and photo can still be edited.');
+                if ($used) throw new DomainException('This variant belongs to existing orders. Add a new variant for a different color or size; use Edit size for its price, Edit color for its shared photo, and Inventory for stock.');
             }
             $duplicate = $this->query('SELECT * FROM product_variants WHERE product_id=? AND color_id=? AND size_id=? FOR UPDATE', [$product,$color,$size])->fetch(PDO::FETCH_ASSOC);
             if ($duplicate && (int)$duplicate['id'] !== $id && ($id || $duplicate['deleted_at'] === null)) throw new DomainException('This color and size already exists. Use Inventory to add stock, or choose a new size.');

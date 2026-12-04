@@ -384,7 +384,21 @@
         $("availability").style.color = variant?.stock
             ? "var(--success)"
             : "var(--text-secondary)";
-        $("product-price").textContent = money(variant?.price ?? product.price);
+        const colorVariants = product.variants.filter(v => v.colorId === colorId);
+        const availablePrices = colorVariants.filter(v => v.stock > 0);
+        const prices = (availablePrices.length ? availablePrices : colorVariants).map(v => Number(v.price)).filter(Number.isFinite);
+        const low = prices.length ? Math.min(...prices) : null;
+        const high = prices.length ? Math.max(...prices) : null;
+        $("product-price").textContent = variant ? money(variant.price) : low === null ? 'Price unavailable' : low === high ? money(low) : money(low) + ' – ' + money(high);
+        if ($("price-help")) $("price-help").textContent = !variant && low !== high ? 'Select a size for the exact price.' : '';
+        const custom = $("request-customization");
+        if (custom) {
+            const target = new URL('index.php', D.root);
+            target.searchParams.set('page', 'design-request');
+            target.searchParams.set('product', product.slug);
+            if (variant?.stock > 0) target.searchParams.set('variant', variant.id);
+            custom.href = target.href;
+        }
         refreshQuantity();
     }
     async function chooseSize(id) {
@@ -392,7 +406,9 @@
         sizeId = id;
         variant = null;
         availability();
-        const result = await D.getVariant(product.id, colorId, id);
+        let result;
+        try { result = await D.getVariant(product.id, colorId, id); }
+        catch { if (version === selectionVersion) $("selection-error").textContent = 'This selection could not be loaded. Please select your size again.'; return; }
         if (version !== selectionVersion) return;
         variant = result;
         $("selection-error").textContent = "";
@@ -437,8 +453,8 @@
             b.addEventListener("click", () => {
                 selectionVersion++;
                 colorId = c.id;
-                sizeId = null;
-                variant = null;
+                variant = product.variants.find(v => v.colorId === colorId && v.sizeId === sizeId && v.stock > 0) || null;
+                sizeId = variant?.sizeId ?? null;
                 $("quantity").value = 1;
                 $("selection-error").textContent = "";
                 $("cart-feedback").textContent = "";
@@ -556,6 +572,16 @@
         feedbackTimer = setTimeout(() => {
             $("cart-feedback").textContent = "";
         }, 4500);
+    });
+    $("request-customization")?.addEventListener('click', async event => {
+        event.preventDefault();
+        const selection = await validate();
+        if (!selection) return;
+        const target = new URL('index.php', D.root);
+        target.searchParams.set('page', 'design-request');
+        target.searchParams.set('product', product.slug);
+        target.searchParams.set('variant', selection.v.id);
+        location.href = target.href;
     });
     $("buy-now").addEventListener("click", async () => {
         const selection = await validate();

@@ -22,10 +22,10 @@ redirect_signed_in_storefront('product');
         <title>Product | VELTRA</title>
         <link rel="icon" href="assets/brand/veltra-symbol.png" />
         <link rel="stylesheet" href="src/css/storefront.css" />
-        <link rel="stylesheet" href="src/css/product.css" />
+        <link rel="stylesheet" href="src/css/product.css?v=variant-selection-2" />
         <?php require __DIR__ . '/../customer/components/catalog-data.php'; ?>
         <script src="src/js/product-data.js" defer></script>
-        <script src="src/js/product.js" defer></script>
+        <script src="src/js/product.js?v=variant-selection-2" defer></script>
         <?php require __DIR__ . '/../layouts/components/icons.php'; ?>
 </head>
     <body data-request-csrf="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">

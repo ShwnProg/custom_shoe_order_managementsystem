@@ -48,24 +48,25 @@ elseif($wfWork['confirmed_at']){
         }else{$wfOwner='Customer / Stripe';$wfNext='Waiting for payment confirmation';$wfHelp='Completion becomes available once Stripe confirms full payment.';}
     }
 }
-$wfStageTone=match($wfStage){
-    'completed'=>'completed',
-    'cancelled'=>'cancelled',
-    'unconfirmed'=>'under_review',
-    default=>'in_production',
+$wfStageLabel = ucfirst(str_replace('_', ' ', $wfStage));
+$wfStageTone = match ($wfStage) {
+    'completed' => 'success',
+    'cancelled' => 'danger',
+    'unconfirmed' => 'warning',
+    default => 'info',
 };
-$wfIsCod=($wfOrder['payment_method']??'card')==='cod';
-$wfPaymentLabel=$wfIsCod
-    ?($wfPaid?'COD · Verified':($wfPending?'COD · Awaiting Admin verification':'COD · Uncollected'))
-    :($wfPaid?'Card · Paid':'Card · Awaiting Stripe payment');
-$wfPaymentTone=$wfPaid?'completed':($wfPending||$wfIsCod?'under_review':'awaiting_payment');
+$wfIsCod = ($wfOrder['payment_method'] ?? 'card') === 'cod';
+$wfPaymentLabel = $wfIsCod
+    ? ($wfPaid ? 'COD · Paid' : ($wfPending ? 'COD · Awaiting verification' : 'COD · Uncollected'))
+    : ($wfPaid ? 'Card · Paid' : 'Card · Awaiting payment');
+$wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
 ?>
 <section class="request-panel workflow-panel" aria-labelledby="workflow-title">
 <header class="workflow-header">
     <h2 id="workflow-title">Order actions</h2>
     <div class="workflow-meta-inline">
-        <span class="request-status" data-status="<?= request_escape($wfStageTone) ?>"><?= request_escape(ucfirst(str_replace('_',' ',$wfStage))) ?></span>
-        <span class="request-status" data-status="<?= request_escape($wfPaymentTone) ?>"><?= request_escape($wfPaymentLabel) ?></span>
+        <span class="ui-badge ui-badge--<?= request_escape($wfStageTone) ?>">Stage: <?= request_escape($wfStageLabel) ?></span>
+        <span class="ui-badge ui-badge--<?= request_escape($wfPaymentTone) ?>"><?= request_escape($wfPaymentLabel) ?></span>
         <span class="workflow-assignee">Assigned: <strong><?= request_escape($wfName) ?></strong></span>
     </div>
 </header>
@@ -147,8 +148,8 @@ $wfPaymentTone=$wfPaid?'completed':($wfPending||$wfIsCod?'under_review':'awaitin
 <div class="workflow-completion" aria-labelledby="completion-title">
     <h3 id="completion-title">Completion requirements</h3>
     <ul>
-        <li class="<?= $wfDelivered?'is-done':'' ?>"><span class="workflow-check <?= $wfDelivered?'is-done':'' ?>" aria-hidden="true"><?= $wfDelivered?'✓':'○' ?></span><span><strong><?= $wfDelivered?'Delivery recorded':'Delivery not yet recorded' ?></strong><small><?= $wfDelivered?'Customer receipt has been recorded.':'Staff records delivery after courier confirmation.' ?></small></span></li>
-        <li class="<?= $wfPaid?'is-done':'' ?>"><span class="workflow-check <?= $wfPaid?'is-done':'' ?>" aria-hidden="true"><?= $wfPaid?'✓':'○' ?></span><span><strong><?= $wfPaid?'Payment settled':($wfPending?'Payment awaiting Admin verification':'Payment not yet settled') ?></strong><small><?= $wfPaid?'Full order amount is verified.':($wfIsCod?'Staff reports COD collection; Admin verifies remittance.':'Stripe confirms successful Card payment.') ?></small></span></li>
+        <li class="<?= $wfDelivered?'is-done':'' ?>"><span class="workflow-check <?= $wfDelivered?'is-done':'' ?>" aria-hidden="true"><?= $wfDelivered?'✓':'○' ?></span><span><strong><?= $wfDelivered?'Delivery recorded':'Delivery pending' ?></strong><small><?= $wfDelivered?'Customer receipt recorded.':'Recorded once courier confirms delivery.' ?></small></span></li>
+        <li class="<?= $wfPaid?'is-done':'' ?>"><span class="workflow-check <?= $wfPaid?'is-done':'' ?>" aria-hidden="true"><?= $wfPaid?'✓':'○' ?></span><span><strong><?= $wfPaid?'Payment settled':($wfPending?'COD reported':'Payment pending') ?></strong><small><?= $wfPaid?'Full order amount verified.':($wfPending?'Pending Admin remittance check.':($wfIsCod?'Collected at delivery and verified by Admin.':'Confirmed automatically via Stripe.')) ?></small></span></li>
     </ul>
     <?php if(!isset($wfButtons['complete'])): ?>
     <div class="workflow-complete-blocked">

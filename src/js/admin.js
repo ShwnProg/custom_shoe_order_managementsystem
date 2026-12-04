@@ -38,28 +38,47 @@ document.addEventListener('keydown', event => {
         menu.querySelector('summary').focus();
     });
 });
-document.querySelectorAll('[data-nav-group]').forEach(group=>{
-    const toggle=group.querySelector('button'),submenu=group.querySelector('.admin-sidebar-submenu');
-    const key='veltra_admin_nav:'+document.body.dataset.adminId+':'+group.dataset.navGroup;
-    const setOpen=open=>{toggle.setAttribute('aria-expanded',String(open));submenu.hidden=!open;};
-    let open=group.dataset.navActive==='true';
-    try{if(!open)open=sessionStorage.getItem(key)==='true';}catch{}
+document.querySelectorAll('[data-nav-group]').forEach(group => {
+    const toggle = group.querySelector('button');
+    const submenu = group.querySelector('.admin-sidebar-submenu');
+    if (!toggle || !submenu) return;
+    const key = 'veltra_admin_nav:' + document.body.dataset.adminId + ':' + group.dataset.navGroup;
+    const setOpen = open => {
+        toggle.setAttribute('aria-expanded', String(open));
+        submenu.hidden = !open;
+    };
+    let open = group.dataset.navActive === 'true';
+    try { if (!open) open = sessionStorage.getItem(key) === 'true'; } catch {}
     setOpen(open);
-    toggle.addEventListener('click',()=>{const expanded=toggle.getAttribute('aria-expanded')!=='true';setOpen(expanded);try{sessionStorage.setItem(key,String(expanded));}catch{}});
+    toggle.addEventListener('click', () => {
+        const expanded = toggle.getAttribute('aria-expanded') !== 'true';
+        setOpen(expanded);
+        try { sessionStorage.setItem(key, String(expanded)); } catch {}
+    });
 });
-sidebar.querySelectorAll('a[href]').forEach(link=>link.addEventListener('click',()=>{if(mobile.matches)setSidebar(false);}));
-sidebar.inert = mobile.matches;
+if (sidebar) {
+    const activeNavItem = sidebar.querySelector('[aria-current="page"]');
+    if (activeNavItem) {
+        activeNavItem.scrollIntoView({ block: 'nearest' });
+    }
+    sidebar.querySelectorAll('a[href]').forEach(link => link.addEventListener('click', () => {
+        if (mobile.matches) setSidebar(false, false);
+    }));
+    sidebar.inert = mobile.matches;
+}
 
 function setSidebar(open, restoreFocus = true) {
+    if (!sidebar || !sidebarToggle || !workspace) return;
     document.body.classList.toggle("admin-sidebar-open", open);
     sidebarToggle.setAttribute("aria-expanded", String(open));
     workspace.inert = open;
     sidebar.inert = mobile.matches && !open;
     if (open) {
+        const navLabel = sidebar.querySelector('nav')?.getAttribute('aria-label') || 'Navigation';
         sidebar.setAttribute("role", "dialog");
-        sidebar.setAttribute("aria-label", "Admin navigation");
+        sidebar.setAttribute("aria-label", navLabel);
         sidebar.setAttribute("aria-modal", "true");
-        sidebar.querySelector("button").focus();
+        (sidebar.querySelector('[data-sidebar-close]') || sidebar.querySelector('button'))?.focus();
     } else {
         sidebar.removeAttribute("role");
         sidebar.removeAttribute("aria-label");
@@ -68,7 +87,7 @@ function setSidebar(open, restoreFocus = true) {
     }
 }
 
-sidebarToggle.addEventListener("click", () => {
+sidebarToggle?.addEventListener("click", () => {
     if (mobile.matches) setSidebar(true);
 });
 document.querySelectorAll("[data-sidebar-close]").forEach(control => {
@@ -77,15 +96,16 @@ document.querySelectorAll("[data-sidebar-close]").forEach(control => {
 mobile.addEventListener("change", () => setSidebar(false, false));
 
 document.addEventListener("keydown", event => {
-    if (sidebarToggle.getAttribute("aria-expanded") === "true") {
+    if (sidebarToggle?.getAttribute("aria-expanded") === "true") {
         if (event.key === "Escape") setSidebar(false);
         if (event.key === "Tab") {
             const closedGroups = [...sidebar.querySelectorAll('details:not([open])')];
             const links = [...sidebar.querySelectorAll("button, a, summary, [tabindex]")].filter(n =>
-                !n.disabled && n.tabIndex >= 0 && n.getClientRects().length &&
+                !n.disabled && n.tabIndex >= 0 && n.getClientRects().length && !n.closest('[hidden]') &&
                 !closedGroups.some(group => group.contains(n) && group.querySelector(':scope > summary') !== n));
             const first = links[0];
             const last = links[links.length - 1];
+            if (!first) return;
             if (event.shiftKey && document.activeElement === first) {
                 event.preventDefault();
                 last.focus();
@@ -94,7 +114,7 @@ document.addEventListener("keydown", event => {
                 first.focus();
             }
         }
-    } else if (event.key === "Escape" && account.open) {
+    } else if (event.key === "Escape" && account?.open) {
         account.open = false;
         account.querySelector("summary").focus();
     }
@@ -122,7 +142,7 @@ document.querySelectorAll('dialog').forEach(modal => {
 const confirmations = {
     staff_account: "Apply this Staff access change? Active work must be reassigned before deactivation. Existing sessions will be invalidated.",
     reassign: "Reassign this order? The previous Staff member will lose access immediately.",
-    delete_variant: "Remove this color and size from the shop? Existing orders and their history will be preserved. Other sizes and their color photo stay available.",
+    delete_variant: "Remove this size from the selected color? Existing orders and their history will be preserved. Other sizes and their color photo stay available.",
     delete_product: "Remove this product from the catalog and shop? Existing orders and their history will be preserved.",
     cod_collect: "Record cash collected for this delivery? Confirm the amount and date before saving.",
     refund_record: "Record this completed external refund? This action does not transfer money or restock shoes.",
@@ -158,7 +178,7 @@ document.addEventListener("submit", event => {
     const deleting = ['delete_product','delete_variant'].includes(button.value);
     const destructive = deleting || ['cancel','reject','payment_reject','qc_fail'].includes(button.value)
         || (button.value === 'staff_account' && event.target.elements.account_action?.value === 'deactivate');
-    dialog.querySelector('h2').textContent = deleting ? (button.value === 'delete_variant' ? 'Delete variant?' : 'Delete product?') : button.textContent.trim();
+    dialog.querySelector('h2').textContent = deleting ? (button.value === 'delete_variant' ? 'Delete size?' : 'Delete product?') : button.textContent.trim();
     dialog.querySelector('[data-confirm-apply]').textContent = button.textContent.trim();
     dialog.querySelector("p").textContent = deleting ? 'Delete “' + button.dataset.productName + '”? ' + message : message;
     dialog.classList.toggle('admin-confirm--delete', destructive);
@@ -498,6 +518,62 @@ document.querySelectorAll('[data-row-href]').forEach(row => {
         if (event.metaKey || event.ctrlKey) window.open(href, '_blank', 'noopener');
         else window.location.href = href;
     });
+});
+
+// Auto-submit Orders search on debounced typing or Enter (no Apply button needed).
+document.querySelectorAll('form[data-auto-search]').forEach(form => {
+    const input = form.querySelector('input[type="search"]');
+    const clearBtn = form.querySelector('[data-search-clear]');
+    if (!input) return;
+    let timer = null;
+    let lastSubmitted = input.value.trim();
+    const focusKey = 'veltra_search_focus:' + (input.id || location.pathname);
+
+    try {
+        if (sessionStorage.getItem(focusKey) === '1') {
+            sessionStorage.removeItem(focusKey);
+            input.focus();
+            const len = input.value.length;
+            input.setSelectionRange(len, len);
+        }
+    } catch {}
+
+    const syncClear = () => {
+        if (clearBtn) clearBtn.hidden = input.value === '';
+    };
+    const submitNow = (restoreFocus) => {
+        const current = input.value.trim();
+        if (current === lastSubmitted) return;
+        lastSubmitted = current;
+        if (restoreFocus) {
+            try { sessionStorage.setItem(focusKey, '1'); } catch {}
+        }
+        form.setAttribute('aria-busy', 'true');
+        form.submit();
+    };
+
+    syncClear();
+    input.addEventListener('input', () => {
+        syncClear();
+        clearTimeout(timer);
+        timer = setTimeout(() => submitNow(true), 350);
+    });
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            clearTimeout(timer);
+            lastSubmitted = null;
+            form.setAttribute('aria-busy', 'true');
+        }
+    });
+    if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+            clearTimeout(timer);
+            input.value = '';
+            syncClear();
+            lastSubmitted = null;
+            submitNow(true);
+        });
+    }
 });
 
 

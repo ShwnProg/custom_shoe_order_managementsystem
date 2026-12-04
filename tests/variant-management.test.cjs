@@ -58,10 +58,23 @@ test('variants: add, edit, photo replacement, validation, authorization, deletio
         query(`(new Inventory($conn))->move((int)$conn->query("SELECT user_id FROM users WHERE role='admin' LIMIT 1")->fetchColumn(),['variant_id'=>'${variant.id}','quantity'=>'2','expected_stock'=>'5','direction'=>'in','reason'=>'New delivery','submission_key'=>str_repeat('b',32)]);`);variant=row();edit.variant_version=variant.version;edit.original_stock=7;
         response=await save(edit,null);assert.equal(response.status,303);variant=row();assert.equal(Number(variant.stock_quantity),7);assert.equal(Number(variant.price),2050);
         response=await save(edit,null);assert.equal(response.status,200);assert((await response.text()).includes('changed while you were editing'));
-        response=await save({...edit,variant_version:variant.version,original_stock:7},Buffer.from('invalid image'));assert.equal(response.status,200);assert((await response.text()).includes('JPG, PNG or WebP'));
+        response=await save({...edit,variant_version:variant.version,original_stock:7},image);assert.equal(response.status,200);assert((await response.text()).includes('Use Edit color'));
+        let colorPage=await (await admin(base+'&panel=variants&color='+variant.color_id)).text();
+        assert(colorPage.includes('Shared color photo'));assert(colorPage.includes('Save color'));
+        const colorVersion=colorPage.match(/name="color_version" value="([^"]+)"/)[1];
         const replacement=Buffer.concat([image,Buffer.from('\n')]);
-        response=await save({...edit,variant_version:variant.version,original_stock:7},replacement);assert.equal(response.status,303);variant=row();
+        async function editColor(photo,overrides={}){const body=new FormData();for(const [key,value] of Object.entries({csrf_token:token,action:'save_color',color_id:variant.color_id,color_version:colorVersion,color_name:'Test Brown',color_swatch:'#775533',...overrides}))body.set(key,String(value));if(photo)body.set('color_photo',new Blob([photo],{type:'image/png'}),'color.png');return admin(base+'&panel=variants&color='+variant.color_id,{method:'POST',body});}
+        response=await editColor(Buffer.from('invalid'));assert.equal(response.status,200);assert((await response.text()).includes('JPG, PNG or WebP'));
+        response=await customer(base,{method:'POST',body:new URLSearchParams({csrf_token:token,action:'save_color',color_id:variant.color_id})});assert.equal(response.status,403);
+        response=await editColor(replacement,{csrf_token:'invalid'});assert.equal(response.status,200);assert((await response.text()).includes('form expired'));
+        response=await save({color_id:variant.color_id,size_id:37,variant_stock:3},null);assert.equal(response.status,303);
+        const sibling=query(`echo $conn->query('SELECT COUNT(*) FROM product_variants WHERE color_id=${variant.color_id} AND deleted_at IS NULL')->fetchColumn();`);assert.equal(sibling,'2');
+        const beforeColorEdit=row();response=await editColor(replacement);assert.equal(response.status,303);variant=row();assert.equal(variant.price,beforeColorEdit.price);assert.equal(variant.stock_quantity,beforeColorEdit.stock_quantity);
+        response=await editColor(null);assert.equal(response.status,200);assert((await response.text()).includes('color changed'));
         response=await customer(photoPath);assert.deepEqual(Buffer.from(await response.arrayBuffer()),replacement);
+        const sizeHtml=await (await admin(base+'&panel=variants&variant='+variant.id)).text();assert(sizeHtml.includes('Edit size'));assert(!sizeHtml.includes('name="variant_photo"'));assert(!sizeHtml.includes('name="color_photo"'));
+        assert.equal(query(`echo $conn->query('SELECT COUNT(*) FROM product_color_photos WHERE color_id=${variant.color_id}')->fetchColumn();`),'1','both sizes use one color photo');
+        assert.equal(query(`echo $conn->query('SELECT stock_quantity FROM product_variants WHERE color_id=${variant.color_id} AND size_id=37')->fetchColumn();`),'3','color edits preserve sibling stock');
         const invalidCsrf=new URLSearchParams({csrf_token:'invalid',action:'delete_variant',variant_id:variant.id,variant_version:variant.version,original_stock:7});
         response=await admin(base,{method:'POST',body:invalidCsrf});assert.equal(response.status,200);assert((await response.text()).includes('form expired'));assert.equal(row().deleted_at,null);
         response=await customer(base,{method:'POST',body:invalidCsrf});assert.equal(response.status,403);

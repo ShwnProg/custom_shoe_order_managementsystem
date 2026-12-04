@@ -32,3 +32,9 @@
 @media(max-width:600px) {
  .admin-page .product-color-card .admin-product-actions > a,.admin-page .product-color-card .admin-product-actions > form { grid-column:auto; grid-row:auto; }
 }
+.product-color-card__actions { display:flex; flex-wrap:wrap; gap:8px; }
+.product-color-card__actions > a { min-height:40px; font-size:.75rem; border-radius:7px; }
+@media(max-width:600px) { .product-color-card__actions { flex-basis:100%; justify-content:flex-end; } }
+#color-editor .request-two-columns { grid-template-columns:minmax(0,1fr) minmax(180px,260px); align-items:start; }
+#color-editor { scroll-margin-top:90px; }
+@media(max-width:600px) { #color-editor .request-two-columns { grid-template-columns:minmax(0,1fr); } }

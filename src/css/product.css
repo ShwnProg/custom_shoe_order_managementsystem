@@ -663,3 +663,7 @@ dialog button:focus-visible {
 .viewer-image {
     position: relative;
 }
+.product-customization-note { margin-top:20px; padding-top:16px; border-top:1px solid var(--line,#e2e5df); }
+.product-customization-note a { display:inline-block; font-weight:600; text-underline-offset:4px; }
+.product-customization-note small { display:block; margin-top:7px; color:var(--text-secondary,#636960); line-height:1.6; }
+#price-help:empty { display:none; }

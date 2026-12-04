@@ -32,7 +32,7 @@ foreach(admin_sidebar_groups() as $groupLabel=>$groupItems):
 <?php foreach($children as $destination): if(!admin_section_allowed($conn,(int)$currentUser['user_id'],$destination))continue;
     $childLabel=$destination==='orders'?'All orders':($destination==='settings'?'General':$sections[$destination][0]);
 ?>
-<a href="<?= request_escape(admin_request_url(['view'=>$destination])) ?>" <?= $activeDestination===$destination?'aria-current="page"':'' ?>><?= request_escape($childLabel) ?></a>
+<a href="<?= request_escape(admin_request_url(['view'=>$destination])) ?>" <?= $activeDestination===$destination?'aria-current="page"':'' ?>><span><?= request_escape($childLabel) ?></span></a>
 <?php endforeach; ?></div></div>
 <?php else: ?>
 <a href="<?= request_escape(admin_request_url(['view'=>$key])) ?>" <?= $activeDestination===$key?'aria-current="page"':'' ?>><?= customer_icon($icon) ?><span><?= request_escape($label) ?></span></a>

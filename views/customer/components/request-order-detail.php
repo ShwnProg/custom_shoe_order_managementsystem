@@ -31,16 +31,32 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
     <?php
 };
 ?>
-<?php if ($adminArea): ?>
+<?php if ($adminArea):
+    require_once __DIR__ . '/../../admin/components/order-status-helper.php';
+    ob_start();
+    require __DIR__ . '/request-admin-actions.php';
+    $opDeferWorkspace = true;
+    $opDeferSecondary = true;
+    require __DIR__ . '/order-operations.php';
+    $adminActionPanel = ob_get_clean();
+    $requestBadge = admin_order_status_badge([
+        'kind' => 'request',
+        'source' => $order['shoe_source'],
+        'status' => $status,
+        'fulfillment_status' => $opWork['fulfillment'] ?? 'unconfirmed',
+        'payment_method' => $order['payment_method'] ?? 'card',
+        'payment_verified' => $order['payment_verified'] ?? 0,
+        'shoes_received' => $order['shoes_received'] ?? 0,
+        'shoes_inspected' => $order['shoes_inspected'] ?? 0,
+        'workflow_version' => $order['workflow_version'] ?? 0,
+        'pending_payments' => $opPending ?? 0,
+    ]);
+?>
 <div class="order-workspace-grid">
     <div class="order-workspace-main">
-        <?php require __DIR__ . '/request-admin-actions.php'; ?>
-        <?php $opDeferWorkspace = true; $opDeferSecondary = true; require __DIR__ . '/order-operations.php'; ?>
-
         <section class="request-panel order-items-card" id="order-design">
             <div class="request-summary">
                 <h2><?= $studio ? '3D design details' : 'Design details' ?></h2>
-                <?php render_request_status($status, $order['shoe_source']); ?>
             </div>
             <div class="order-design-body">
                 <?php if ($images || ($catalog && !empty($shoe['image']))): ?>
@@ -96,8 +112,8 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <?php endif; ?>
 
         <section class="request-panel order-history-card" id="order-history">
-            <details class="order-inline-disclosure">
-                <summary><span>Request history (<?= count($events) ?>)</span><?= customer_icon('chevron', 'order-disclosure-chevron') ?></summary>
+            <details class="order-inline-disclosure" open>
+                <summary><span>Status timeline (<?= count($events) ?>)</span><?= customer_icon('chevron', 'order-disclosure-chevron') ?></summary>
                 <ol class="order-timeline-list">
                     <?php foreach ($events as $event): ?>
                         <li>
@@ -110,7 +126,8 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         </section>
     </div>
 
-    <aside class="order-workspace-rail" aria-label="Customer and pricing summary">
+    <aside class="order-workspace-rail" aria-label="Order action, customer, and payment summary">
+        <?= $adminActionPanel ?>
         <section class="request-panel order-rail-card">
             <h2>Customer &amp; delivery</h2>
             <div class="order-rail-section">
@@ -133,8 +150,8 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <?php if ($quote): ?>
         <section class="request-panel order-rail-card request-quote-panel" id="order-quote">
             <div class="order-rail-heading">
-                <h2><?= $studio ? 'Price breakdown' : 'Quote summary' ?></h2>
-                <span class="request-status" data-status="<?= $order['payment_verified'] ? 'completed' : (($order['payment_method'] ?? 'card') === 'cod' ? 'cod_pending' : 'awaiting_payment') ?>"><?= $order['payment_verified'] ? 'Payment verified' : (($order['payment_method'] ?? 'card') === 'cod' ? 'COD' : 'Card · Pending') ?></span>
+                <h2><?= $studio ? 'Payment summary' : 'Quote summary' ?></h2>
+                <span class="ui-badge ui-badge--<?= $order['payment_verified'] ? 'success' : (($order['payment_method'] ?? 'card') === 'cod' ? 'warning' : 'neutral') ?>"><?= $order['payment_verified'] ? 'Paid' : (($order['payment_method'] ?? 'card') === 'cod' ? 'COD' : 'Awaiting payment') ?></span>
             </div>
             <dl class="request-pricing">
                 <div><dt><?= $studio ? 'Shoe &amp; customization (' . (int) $shoe['quantity'] . ((int) $shoe['quantity'] === 1 ? ' pair)' : ' pairs)') : 'Customization' ?></dt><dd><?= request_money((int) $quote['customization_centavos']) ?></dd></div>
