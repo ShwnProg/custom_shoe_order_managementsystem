@@ -15,7 +15,7 @@ unset($_SESSION['cart_checkout_receipt']);
 $id = filter_var($_GET['request'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 $readyId = filter_var($_GET['ready'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 $activePage = 'orders';
-$additionalStyles = ['src/css/custom-request.css', 'src/css/my-orders.css', 'src/css/flow.css'];
+$additionalStyles = ['src/css/custom-request.css', 'src/css/my-orders.css?v=2', 'src/css/flow.css'];
 $title = 'My Orders';
 $flash = request_take_flash();
 $missing = $unavailable = false;
@@ -60,7 +60,7 @@ try {
 
 ob_start();
 $isOrderDetail=(!$missing&&!$unavailable&&($readyOrder||$order));
-if($isOrderDetail){$title='Order '.($readyOrder?ready_order_number((int)$readyOrder['id']):request_number((int)$order['id']));$additionalFinalStyles=['src/css/order-detail.css?v=2'];}
+if($isOrderDetail){$title='Order '.($readyOrder?ready_order_number((int)$readyOrder['id']):request_number((int)$order['id']));$additionalFinalStyles=['src/css/order-detail.css?v=7'];}
 else $additionalStyles[]='src/css/orders-overview.css?v=1';
 ?>
 <main id="main-content" class="inner-page orders-page my-orders<?= $isOrderDetail?' order-detail-page':' orders-overview' ?>">

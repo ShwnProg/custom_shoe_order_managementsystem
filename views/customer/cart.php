@@ -51,4 +51,11 @@ ob_start();
         </div>
     </section>
 </main>
+<?php
+$activeCartVariantsJson = json_encode(
+    (new Catalog($conn))->activeCartVariants(),
+    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR
+);
+?>
+<script type="application/json" id="veltra-cart-variants"><?= $activeCartVariantsJson ?></script>
 <?php $content = ob_get_clean(); require __DIR__ . '/../layouts/customer.php'; ?>

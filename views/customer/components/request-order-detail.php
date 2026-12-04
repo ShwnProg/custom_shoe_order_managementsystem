@@ -108,7 +108,6 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <?php if (isset($opRules)): ?>
             <?php require __DIR__ . '/order-payment-records.php'; ?>
             <?php require __DIR__ . '/order-workspace.php'; ?>
-            <?php require __DIR__ . '/delivery-cancellation.php'; ?>
         <?php endif; ?>
 
         <section class="request-panel order-history-card" id="order-history">
@@ -124,6 +123,10 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
                 </ol>
             </details>
         </section>
+
+        <?php if (isset($opRules)): ?>
+            <?php require __DIR__ . '/delivery-cancellation.php'; ?>
+        <?php endif; ?>
     </div>
 
     <aside class="order-workspace-rail" aria-label="Order action, customer, and payment summary">
@@ -178,11 +181,8 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
     </div>
     <?php if(!$adminArea): ?><div class="customer-design-body"><div class="customer-design-copy"><?php endif; ?>
     <?php if ($adminArea): ?><p class="request-text"><strong><?= request_escape(trim($order['firstname'] . ' ' . $order['lastname'])) ?></strong><br><?= request_escape($order['email']) ?></p><?php endif; ?>
-    <?php if (!empty($shoe['request_details'])&&($adminArea||!AdminOperations::enabled($conn)||in_array($status,['under_review','changes_requested','quoted','declined','cancelled','rejected'],true))): $requestContact=$shoe['request_details']; ?>
-        <dl class="order-info-grid"><div><dt>Contact</dt><dd><?= request_escape($requestContact['contact_name']) ?><br><?= request_escape($requestContact['contact_phone']) ?></dd></div><div><dt>Fulfillment</dt><dd><?= request_escape($requestContact['fulfillment']==='pickup'?'Store pickup':'Delivery') ?><?php if(!empty($requestContact['delivery_address'])): ?><br><?= request_escape($requestContact['delivery_address']) ?><?php endif; ?></dd></div></dl>
-    <?php endif; ?>
     <?php if ($studio): ?>
-        <p><strong><?= request_escape($shoe['name']) ?></strong><br><?= request_escape($shoe['template_name']) ?> &middot; Size <?= (int) $shoe['eu_size'] ?> &middot; Qty <?= (int) $shoe['quantity'] ?></p>
+        <p class="customer-design-heading"><strong><?= request_escape($shoe['name']) ?></strong><span><?= request_escape($shoe['template_name']) ?> &middot; Size <?= (int) $shoe['eu_size'] ?> &middot; Qty <?= (int) $shoe['quantity'] ?></span></p>
         <details>
             <summary>Design choices</summary>
             <ul class="request-list">
@@ -196,7 +196,20 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
             <p class="request-text"><?= $fixedStudio?'Design subtotal':'Calculated design price' ?>: <strong><?= request_money((int) $shoe['pricing']['lineCentavos']) ?></strong><br><small><?= request_money((int) $shoe['pricing']['unitCentavos']) ?> per pair &times; <?= (int) $shoe['quantity'] ?>. <?= $fixedStudio?'Confirmed at checkout.':'Review the current price at checkout.' ?></small></p>
         <?php elseif(isset($shoe['pricing'])&&$fixedStudio): ?><p class="order-design-unit-note"><?= request_money((int)$shoe['pricing']['unitCentavos']) ?> per pair &middot; Price confirmed at checkout.</p><?php endif; ?>
     <?php else: ?>
-        <p><?= $own ? 'Customer-owned shoes' : request_escape($shoe['name'] . ' · ' . $shoe['color'] . ' · Size ' . $shoe['eu_size']) ?></p>
+        <div class="customer-design-source">
+            <span class="customer-design-source__label">Shoe source</span>
+            <strong><?= $own ? 'Customer-owned shoes' : request_escape($shoe['name'] ?? 'VELTRA shoe') ?></strong>
+            <?php if (!$own && !empty($shoe['color'])): ?><span class="customer-design-source__meta"><?= request_escape($shoe['color'] . ' · Size ' . (int) ($shoe['eu_size'] ?? 0)) ?></span><?php endif; ?>
+        </div>
+    <?php endif; ?>
+    <?php if (!empty($shoe['request_details'])&&($adminArea||!AdminOperations::enabled($conn)||in_array($status,['under_review','changes_requested','quoted','declined','cancelled','rejected'],true))): $requestContact=$shoe['request_details']; ?>
+        <dl class="order-info-grid"><div><dt>Contact</dt><dd><strong><?= request_escape($requestContact['contact_name']) ?></strong><span><?= request_escape($requestContact['contact_phone']) ?></span></dd></div><div><dt>Fulfillment</dt><dd><strong><?= request_escape($requestContact['fulfillment']==='pickup'?'Store pickup':'Delivery') ?></strong><?php if(!empty($requestContact['delivery_address'])): ?><span><?= request_escape($requestContact['delivery_address']) ?></span><?php endif; ?></dd></div></dl>
+    <?php endif; ?>
+    <?php if ($order['notes'] !== ''): ?>
+        <div class="customer-design-notes">
+            <h3>Design notes</h3>
+            <p class="request-text"><?= request_escape($order['notes']) ?></p>
+        </div>
     <?php endif; ?>
     <?php if(!$adminArea): ?></div><div class="customer-design-visuals"><?php endif; ?>
     <?php if ($catalog && !empty($shoe['image'])): ?>
@@ -206,7 +219,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
     <div class="request-review-images">
         <?php foreach ($images as $kind): ?>
             <?php $url = request_image_url($kind, $id); ?>
-            <a href="<?= request_escape($url) ?>" <?= $studio && $kind === 'reference' ? 'data-studio-reference-preview' : '' ?>><img src="<?= request_escape($url) ?>" alt="<?= request_escape(CustomDesignRequests::IMAGES[$kind]) ?>"><?= request_escape(CustomDesignRequests::IMAGES[$kind]) ?></a>
+            <a href="<?= request_escape($url) ?>" <?= $studio && $kind === 'reference' ? 'data-studio-reference-preview' : '' ?>><span class="customer-design-thumb"><img src="<?= request_escape($url) ?>" alt="<?= request_escape(CustomDesignRequests::IMAGES[$kind]) ?>"></span><span class="customer-design-thumb-label"><?= request_escape(CustomDesignRequests::IMAGES[$kind]) ?></span></a>
         <?php endforeach; ?>
     </div>
     <?php if ($studio && isset($shoe['configuration'])): ?>
@@ -214,10 +227,6 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <script type="module" src="<?= request_escape(app_url('src/js/studio/request-preview.js')) ?>"></script>
     <?php endif; ?>
     <?php if(!$adminArea): ?></div></div><?php endif; ?>
-    <?php if ($order['notes'] !== ''): ?>
-        <h3 class="my-orders-files-heading">Design notes</h3>
-        <p class="request-text"><?= request_escape($order['notes']) ?></p>
-    <?php endif; ?>
     <?php if (!$adminArea && $status === 'changes_requested'): ?>
         <?php $revisionFeedback = $events[0]['message'] ?? ''; if ($revisionFeedback !== ''): ?><div class="request-notice" data-revision-feedback><strong>Changes requested</strong><p><?= request_escape($revisionFeedback) ?></p></div><?php endif; ?>
         <?php if ($studio && AdminOperations::enabled($conn)): ?>
@@ -239,17 +248,40 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
 <?php if ($quote&&($adminArea||!$fixedStudio||!AdminOperations::enabled($conn))): ?>
 <section class="request-panel request-quote-panel">
     <h2 id="order-quote"><?= $studio?'Price breakdown':(!$adminArea&&$status==='quoted'?'Your quote is ready':(!$adminArea&&$status==='accepted'?'Accepted quote':'Quote')) ?></h2>
-    <?php if(!$adminArea&&$status==='quoted'): ?><p class="flow-quote-note">Review the breakdown below. Accept the quote to continue to payment, or decline if it doesn’t suit your request.</p><?php endif; ?>
-    <dl class="request-pricing">
-        <div><dt><?= $studio ? 'Shoe and customization ('.(int)$shoe['quantity'].((int)$shoe['quantity']===1?' pair)':' pairs)') : 'Customization' ?></dt><dd><?= request_money((int) $quote['customization_centavos']) ?></dd></div>
-        <?php if ($catalog): ?><div><dt>VELTRA shoe</dt><dd><?= request_money((int) $quote['shoe_centavos']) ?></dd></div><?php endif; ?>
-        <div><dt>Delivery</dt><dd><?= request_money((int) $quote['delivery_centavos']) ?></dd></div>
-        <div><dt>Total</dt><dd><?= request_money((int) $quote['customization_centavos'] + (int) $quote['shoe_centavos'] + (int) $quote['delivery_centavos']) ?></dd></div>
-    </dl>
-    <?php if ($quote['message'] !== ''): ?><p class="request-text flow-quote-note"><strong>Message from VELTRA</strong><br><?= request_escape($quote['message']) ?></p><?php endif; ?>
-    <?php if($own&&!$adminArea&&$status==='quoted'): ?><div class="admin-setting-note"><h3>Shipping your shoes to VELTRA</h3><p><?= nl2br(request_escape($quote['shoe_instructions'])) ?></p></div><?php endif; ?>
+    <?php if(!$adminArea&&$status==='quoted'): ?><p class="quote-lead">Review the breakdown below. Accept the quote to continue to payment, or decline if it doesn’t suit your request.</p><?php endif; ?>
+    <div class="quote-summary-grid">
+        <dl class="request-pricing">
+            <div><dt><?= $studio ? 'Shoe and customization ('.(int)$shoe['quantity'].((int)$shoe['quantity']===1?' pair)':' pairs)') : 'Customization' ?></dt><dd><?= request_money((int) $quote['customization_centavos']) ?></dd></div>
+            <?php if ($catalog): ?><div><dt>VELTRA shoe</dt><dd><?= request_money((int) $quote['shoe_centavos']) ?></dd></div><?php endif; ?>
+            <div><dt>Delivery</dt><dd><?= request_money((int) $quote['delivery_centavos']) ?></dd></div>
+            <div><dt>Total</dt><dd><?= request_money((int) $quote['customization_centavos'] + (int) $quote['shoe_centavos'] + (int) $quote['delivery_centavos']) ?></dd></div>
+        </dl>
+        <?php if ($quote['message'] !== '' || ($own && !$adminArea && $status === 'quoted')): ?>
+        <div class="quote-notes-stack">
+            <?php if ($quote['message'] !== ''): ?><div class="quote-note-box"><strong>Message from VELTRA</strong><p class="request-text"><?= request_escape($quote['message']) ?></p></div><?php endif; ?>
+            <?php if($own&&!$adminArea&&$status==='quoted'): ?><div class="quote-note-box quote-note-box--shipping"><h3>Shipping your shoes to VELTRA</h3><p><?= nl2br(request_escape($quote['shoe_instructions'])) ?></p></div><?php endif; ?>
+        </div>
+        <?php endif; ?>
+    </div>
     <?php if (!$studio && !$adminArea && $status === 'quoted'): ?>
-        <div class="request-actions"><?php $buttonForm('accept', 'Accept Quote', true); $buttonForm('decline', 'Decline Quote'); ?></div>
+        <div class="request-actions quote-response-bar">
+            <form class="quote-accept-form" action="<?= request_escape($actionUrl) ?>" method="post">
+                <?php $fields(); ?>
+                <div class="quote-payment-field">
+                    <label for="quote-payment-method">Payment method</label>
+                    <select id="quote-payment-method" name="payment_method" required>
+                        <?php foreach (ReadyPairOrders::checkoutMethods($GLOBALS['conn']) as $method => $text): ?>
+                            <option value="<?= request_escape($method) ?>"><?= request_escape($text) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <button name="action" value="accept" class="request-primary quote-btn-accept">Accept Quote</button>
+            </form>
+            <form class="quote-decline-form" action="<?= request_escape($actionUrl) ?>" method="post">
+                <?php $fields(); ?>
+                <button name="action" value="decline" class="request-secondary quote-btn-decline">Decline Quote</button>
+            </form>
+        </div>
     <?php endif; ?>
     <?php if ($adminArea || in_array($status, ['accepted', 'in_production', 'quality_check', 'shipped', 'ready_for_pickup', 'completed'], true)): ?>
         <h3><?= $order['payment_verified'] ? 'Payment verified' : (($order['payment_method']??'card')==='cod'?'Cash on Delivery':'Card payment via Stripe') ?></h3>
@@ -262,7 +294,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
     <?php $opDeferWorkspace=$adminArea; require __DIR__ . '/order-operations.php'; ?>
 <?php if($adminArea): ?></div></div><div class="admin-order-secondary"><?php if(isset($opRules)): require __DIR__ . '/order-payment-records.php'; require __DIR__ . '/order-workspace.php'; endif; endif; ?>
 
-<details class="request-panel request-history" id="order-history"><summary>Request history</summary>
+<details class="request-panel request-history" id="order-history"><summary><span>Request history <small>(<?= count($events) ?>)</small></span><?= customer_icon('chevron', 'order-disclosure-chevron') ?></summary>
     <h2>Request history</h2>
     <ol class="request-list">
         <?php foreach ($events as $event): ?>

@@ -23,23 +23,23 @@ $topbarTrail=$isStaffRole
         <link rel="stylesheet" href="<?= request_escape(app_url('src/css/' . $style . '?v=staff-accounts-16')) ?>">
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-polish.css?v=11')) ?>">
-    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/notifications.css?v=1')) ?>">
-    <script src="<?= request_escape(app_url('src/js/admin.js?v=workflow-exceptions-9')) ?>" defer></script>
-    <script src="<?= request_escape(app_url('src/js/notifications-live.js?v=1')) ?>" defer></script>
+    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/notifications.css?v=2')) ?>">
+    <script src="<?= request_escape(app_url('src/js/admin.js?v=products-11')) ?>" defer></script>
+    <script src="<?= request_escape(app_url('src/js/notifications-live.js?v=3')) ?>" defer></script>
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/journey.css?v=1')) ?>">
     <script src="<?= request_escape(app_url('src/js/journey.js?v=2')) ?>" defer></script>
 
     <link rel="stylesheet" href="<?= request_escape(app_url('src/vendor/sweetalert2/sweetalert2.min.css')) ?>">
-    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-messages.css?v=4')) ?>">
+    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-messages.css?v=5')) ?>">
     <script src="<?= request_escape(app_url('src/vendor/sweetalert2/sweetalert2.min.js')) ?>" defer></script>
-    <script src="<?= request_escape(app_url('src/js/admin-messages.js?v=4')) ?>" defer></script>
-    <?php if($section==='products'&&!empty($editing)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-product-editor.css?v=9')) ?>"><?php endif; ?>
+    <script src="<?= request_escape(app_url('src/js/admin-messages.js?v=5')) ?>" defer></script>
+    <?php if($section==='products'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-product-editor.css?v=10')) ?>"><?php endif; ?>
     <?php if(!empty($order)||!empty($readyOrder)||!empty($orderId)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-order-detail.css?v=7')) ?>"><?php endif; ?>
     <?php require __DIR__ . '/components/icons.php'; ?>
 <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/delivery-workflow.css?v=7'),ENT_QUOTES,'UTF-8') ?>">
 <?php if($section==='profile'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/profile.css?v=2')) ?>"><script src="<?= request_escape(app_url('src/js/profile.js?v=1')) ?>" defer></script><?php endif; ?>
-<link rel="stylesheet" href="<?= request_escape(app_url('src/css/ui.css?v=14')) ?>">
-<?php if(!empty($order)||!empty($readyOrder)||!empty($orderId)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/order-tracker.css?v=1')) ?>"><?php endif; ?>
+<link rel="stylesheet" href="<?= request_escape(app_url('src/css/ui.css?v=16')) ?>">
+<?php if(!empty($order)||!empty($readyOrder)||!empty($orderId)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/order-tracker.css?v=2')) ?>"><?php endif; ?>
 </head>
 <body class="customer-page admin-page<?= $isStaffRole?' is-staff-role':'' ?>" data-admin-id="<?= (int) $currentUser['user_id'] ?>" data-admin-section="<?= request_escape($section) ?>" <?= !empty($order)||!empty($readyOrder)||!empty($orderId)?'data-order-detail':'' ?>>
     <a class="skip-link" href="#main-content">Skip to content</a>

@@ -45,9 +45,13 @@ function customer_icon(string $name, string $class = ''): string
         'customize' => 'pen-ruler',
         'bookmark' => 'bookmark',
         'tracking' => 'box-open',
+        'inventory' => 'box',
+        'upload' => 'arrow-up-from-bracket',
+        'trash' => 'trash-can',
+        'check-double' => 'check-double',
     ];
     $icon = $icons[$name] ?? 'circle-question';
-    $style = in_array($name, ['heart', 'user', 'bell', 'save', 'bookmark'], true) ? 'fa-regular' : 'fa-solid';
+    $style = in_array($name, ['heart', 'user', 'bell', 'save', 'bookmark', 'trash'], true) ? 'fa-regular' : 'fa-solid';
     $classes = trim('system-icon ' . $style . ' fa-' . $icon . ' ' . $class);
     return '<i class="' . htmlspecialchars($classes, ENT_QUOTES, 'UTF-8') . '" aria-hidden="true"></i>';
 }

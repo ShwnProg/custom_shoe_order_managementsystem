@@ -430,23 +430,27 @@
 }
 
 .shop-page .stock i {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
     flex: 0 0 auto;
     border-radius: 50%;
-    background: var(--text-muted);
+    background: #8d948a;
 }
 
 .shop-page .stock--in i {
-    background: var(--success);
+    background: #2d6a4f;
 }
 
 .shop-page .stock--low {
-    color: var(--warning);
+    color: inherit;
 }
 
 .shop-page .stock--low i {
-    background: var(--warning);
+    background: #b07d2b;
+}
+
+.shop-page .stock--out i {
+    background: #a6443d;
 }
 
 .shop-page .product-card__title-row {

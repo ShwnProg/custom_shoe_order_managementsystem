@@ -14,7 +14,15 @@ test('main color inherits product price; other colors may override while existin
   r=await post(base+'&product=new',{submission_key:missingBaseKey,base_group_key:'0',name:'Missing original option',category:'Low Top',price:'1200',initial_enabled:'1','groups[8][color_id]':'new','groups[8][name]':'Brown','groups[8][swatch]':'#886644','groups[8][rows][0][size_value]':'38','groups[8][rows][0][quantity]':'1'});assert.equal(r.status,422);assert.equal(f.php('echo $conn->query("SELECT COUNT(*) FROM products")->fetchColumn();'),productsBefore,'Removing the original option never promotes an additional variant');
   const variant=variants.find(v=>v.color==='Cream');r=await post(base+'&product='+product+'&variant='+variant.id,{action:'save_variant',variant_id:String(variant.id),variant_version:String(variant.version),color_id:String(variant.color_id),size_value:String(variant.eu_size),variant_price:'1350'});assert.equal(r.status,303);
   variants=rows();assert.equal(Number(variants.find(v=>v.id===variant.id).price),1350);assert.equal(Number(variants.find(v=>v.color==='Cream'&&v.id!==variant.id).price),1200);
-  r=await post(base+'&product='+product,{name:'Pricing consistency test',category:'Low Top',price:'1500',is_active:'1'});assert.equal(r.status,303);assert.deepEqual(rows().map(v=>Number(v.price)),variants.map(v=>Number(v.price)),'Changing product default never reprices existing variants');
+  r=await post(base+'&product='+product,{name:'Pricing consistency test',category:'Low Top',price:'1500',is_active:'1'});assert.equal(r.status,303);
+  const afterDefaultChange=rows();
+  assert.equal(Number(afterDefaultChange.find(v=>v.id===variant.id).price),1350,'Explicit size override stays unchanged when default price changes');
+  assert.equal(Number(afterDefaultChange.find(v=>v.color==='Brown').price),1600,'Explicit color override stays unchanged when default price changes');
+  assert.equal(Number(afterDefaultChange.find(v=>v.color==='Cream'&&v.id!==variant.id).price),1500,'Inheriting variant follows updated default product price');
+  // Clearing an override restores default product pricing.
+  const brownVariant=afterDefaultChange.find(v=>v.color==='Brown');
+  r=await post(base+'&product='+product+'&variant='+brownVariant.id,{action:'save_variant',variant_id:String(brownVariant.id),variant_version:String(brownVariant.version),color_id:String(brownVariant.color_id),size_value:String(brownVariant.eu_size),price_override:''});assert.equal(r.status,303);
+  assert.equal(Number(rows().find(v=>v.id===brownVariant.id).price),1500,'Clearing override restores default product price');
   const addPage=await(await admin(base+'&product='+product+'&variant=new')).text();assert(addPage.includes('groups[0][price]'),'Existing-product variants offer an optional price');
   const groupKey=addPage.match(/name="submission_key" value="([a-f0-9]+)"/)[1];
   r=await post(base+'&product='+product+'&variant=new',{action:'save_variant_group',submission_key:groupKey,price:'7777','groups[0][color_id]':String(variant.color_id),'groups[0][price]':'8888','groups[0][rows][0][size_value]':'46','groups[0][rows][0][quantity]':'3'});assert.equal(r.status,303);

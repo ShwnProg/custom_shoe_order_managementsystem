@@ -1,55 +1,372 @@
-/* Shared VELTRA notification design for customer and admin. */
-.notification-refresh-status{padding:12px 20px;margin:0;background:#f5f5ef;color:#65655b;font-size:12px;line-height:1.5}
-.notification-button [data-notification-count]:not([hidden]){display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:#242421;color:#fff;font:10px/1 Arial,sans-serif}
+/* Shared VELTRA notification design for customer, staff, and admin. */
+.notification-refresh-status {
+    padding: 10px 18px;
+    margin: 0;
+    background: #f6f7f4;
+    border-bottom: 1px solid #eeede8;
+    color: #5c625b;
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+.notification-button [data-notification-count]:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3px;
+    border-radius: 8px;
+    background: #1b3a2b;
+    color: #fff;
+    font: 600 10px/1 Arial, sans-serif;
+}
 .admin-notification-menu { position: relative; }
 .admin-page .admin-notification-menu > button { cursor: pointer; }
 .admin-topbar .notification-panel { position: absolute; top: calc(100% + 14px); right: 0; z-index: 10; }
+
 :is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel {
-    width: min(390px, calc(100vw - 28px));
-    max-height: min(75dvh, 580px);
+    width: min(396px, calc(100vw - 28px));
+    max-height: min(76dvh, 590px);
     overflow: hidden;
-    border: 1px solid #e4e3dd;
-    border-radius: 10px;
+    border: 1px solid #e4e7e0;
+    border-radius: 12px;
     background: #fff;
-    box-shadow: 0 12px 40px #1919191a;
+    box-shadow: 0 12px 36px rgba(20, 23, 20, 0.1);
 }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel:not([hidden]) { display: flex; flex-direction: column; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__heading { flex-shrink: 0; padding: 20px; gap: 14px; align-items: center; border-bottom: 1px solid #eeede8; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__heading strong { display: block; font-size: 16px; font-weight: 600; letter-spacing: -.025em; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__heading p { margin: 5px 0 0; font-size: 11px; color: #77776f; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__heading .notification-unread-count { flex-shrink: 0; border-radius: 20px; padding: 5px 9px; background: #f0f0ea; color: #55554f; font-size: 10px; font-weight: 500; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__list { overflow-y: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d3d3ca transparent; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 18px 20px; border: 0; border-bottom: 1px solid #eeede8; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification:last-child { border-bottom: 0; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification.is-unread { background: #f8f8f4; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-icon { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border: 1px solid #e6e5de; border-radius: 50%; background: #fff; color: #62625b; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-icon :is(svg, .system-icon) { width: 16px; height: 16px; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-body { min-width: 0; flex: 1; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification a { color: #242421; text-decoration: none; padding: 0; line-height: 1.5; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-body a strong { display: block; font-size: 12px; font-weight: 550; overflow-wrap: anywhere; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .is-unread .notification-item-body a strong { font-weight: 650; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-body .notification-order-label { display: block; margin-top: 4px; color: #77776f; font-size: 11px; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 9px; color: #85857d; font-size: 10px; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-unread { display: inline-flex; align-items: center; gap: 5px; color: #55554f; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-unread::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #292925; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification button { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; margin: 7px 0 -4px; padding: 4px 0; border: 0; background: transparent; color: #62625b; font: inherit; font-size: 10px; cursor: pointer; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification button:hover { color: #191919; text-decoration: underline; text-underline-offset: 3px; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel > .notification-panel__footer { display: flex; flex-shrink: 0; justify-content: center; align-items: center; gap: 10px; padding: 16px 20px; border: 0; border-top: 1px solid #eeede8; color: #34342e; font-size: 12px; font-weight: 500; text-decoration: none; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__footer :is(svg, .system-icon) { width: 16px; height: 16px; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__footer:hover { background: #f6f6f1; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-empty { padding: 36px 24px; text-align: center; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-empty > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; margin: 0 auto 14px; background: #f1f1eb; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-empty > span :is(svg, .system-icon) { width: 20px; height: 20px; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-empty strong { font-size: 14px; font-weight: 600; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-empty p { margin: 8px 0 0; color: #77776f; font-size: 12px; line-height: 1.6; }
-:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel :is(a, button):focus-visible { outline: 2px solid #191919; outline-offset: 3px; }
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 16px 18px;
+    gap: 12px;
+    border-bottom: 1px solid #eeede8;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__heading strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #141714;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__heading p {
+    margin: 3px 0 0;
+    font-size: 11.5px;
+    color: #6d736c;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__heading .notification-unread-count {
+    flex-shrink: 0;
+    border-radius: 999px;
+    padding: 4px 10px;
+    background: #f4f5f1;
+    border: 1px solid #e4e7e0;
+    color: #3c423b;
+    font-size: 11px;
+    font-weight: 550;
+    line-height: 1.3;
+}
+
+/* Bulk actions toolbar (Mark all read / Mark all unread) */
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    flex-shrink: 0;
+    padding: 8px 14px;
+    background: #fafaf8;
+    border-bottom: 1px solid #eeede8;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__toolbar form {
+    margin: 0;
+    display: inline-flex;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .notification-bulk-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    margin: 0;
+    padding: 4px 9px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: #3c423b;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 550;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .notification-bulk-btn:hover:not(:disabled) {
+    background: #eff1ec;
+    border-color: #dfe3da;
+    color: #1b3a2b;
+    text-decoration: none;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .notification-bulk-btn:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .notification-bulk-btn :is(svg, .system-icon) {
+    font-size: 11px;
+    width: 12px;
+    height: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #2d6a4f;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-bulk-dot,
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4b524a;
+    flex-shrink: 0;
+}
+
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__list {
+    overflow-y: auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #d3d6ce transparent;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 15px 18px;
+    border: 0;
+    border-bottom: 1px solid #eeede8;
+    background: #fff;
+    transition: background 0.15s ease;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification:last-child {
+    border-bottom: 0;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification.is-unread {
+    background: #f8f9f6;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border: 1px solid #e4e7e0;
+    border-radius: 50%;
+    background: #fff;
+    color: #5c625b;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-icon :is(svg, .system-icon) {
+    width: 15px;
+    height: 15px;
+    font-size: 14px;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-body {
+    min-width: 0;
+    flex: 1;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification a {
+    color: #141714;
+    text-decoration: none;
+    padding: 0;
+    line-height: 1.45;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification a:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-body a strong {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .is-unread .notification-item-body a strong {
+    font-weight: 650;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-body .notification-order-label {
+    display: block;
+    margin-top: 3px;
+    color: #6d736c;
+    font-size: 11.5px;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 7px;
+    color: #80867e;
+    font-size: 10.5px;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-unread {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #3c423b;
+    font-weight: 500;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-unread::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #2d6a4f;
+}
+
+/* Per-notification actions row (Mark read/unread + Delete) */
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin-top: 8px;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-item-actions form {
+    margin: 0;
+    display: inline-flex;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification .notification-item-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 26px;
+    margin: 0 0 0 -6px;
+    padding: 3px 6px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #5c625b;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification .notification-item-btn :is(svg, .system-icon) {
+    font-size: 11px;
+    width: 12px;
+    height: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification .notification-item-btn:hover:not(:disabled) {
+    background: #eef0eb;
+    color: #141714;
+    text-decoration: none;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification .notification-item-btn.is-delete {
+    margin-left: 0;
+    color: #777d75;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification .notification-item-btn.is-delete:hover:not(:disabled) {
+    background: #f9f1f0;
+    color: #a6443d;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel .ops-notification .notification-item-btn:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel > .notification-panel__footer {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 18px;
+    border: 0;
+    border-top: 1px solid #eeede8;
+    color: #2c322b;
+    font-size: 12px;
+    font-weight: 550;
+    text-decoration: none;
+    transition: background 0.15s ease;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__footer :is(svg, .system-icon) {
+    width: 15px;
+    height: 15px;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel__footer:hover {
+    background: #f6f7f4;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-empty {
+    padding: 36px 24px;
+    text-align: center;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-empty > span {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    background: #f4f5f1;
+    color: #5c625b;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-empty > span :is(svg, .system-icon) {
+    width: 18px;
+    height: 18px;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-empty strong {
+    font-size: 14px;
+    font-weight: 600;
+    color: #141714;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-empty p {
+    margin: 6px 0 0;
+    color: #6d736c;
+    font-size: 12px;
+    line-height: 1.55;
+}
+:is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel :is(a, button):focus-visible {
+    outline: 2px solid #1b3a2b;
+    outline-offset: 2px;
+}
 @media (max-width: 580px) {
-    :is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel { position: fixed; top: 84px; right: 14px; max-height: calc(100dvh - 170px); }
+    :is(.customer-header, .admin-topbar, .admin-notification-center) .notification-panel {
+        position: fixed;
+        top: 84px;
+        right: 14px;
+        max-height: calc(100dvh - 170px);
+    }
 }
-.admin-notification-center { width: 100%; max-width: 760px; margin-inline: auto; }
-.admin-page .admin-notification-center .notification-panel { position: static; display: flex; flex-direction: column; width: 100%; max-height: none; box-shadow: 0 4px 20px #19191905; }
-.admin-page .admin-notification-center .notification-panel__list { overflow: visible; }
-.admin-page .admin-notification-center .notification-panel__heading { display: flex; justify-content: space-between; }
-.admin-page .admin-notification-center .notification-panel__heading p { margin: 5px 0 0; }
-.admin-page .notification-panel[hidden] { display: none !important; }
+.admin-notification-center {
+    width: 100%;
+    max-width: 760px;
+    margin-inline: auto;
+}
+.admin-page .admin-notification-center .notification-panel {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: none;
+    box-shadow: 0 2px 12px rgba(20, 23, 20, 0.04);
+}
+.admin-page .admin-notification-center .notification-panel__list {
+    overflow: visible;
+}
+.admin-page .admin-notification-center .notification-panel__heading {
+    display: flex;
+    justify-content: space-between;
+}
+.admin-page .admin-notification-center .notification-panel__heading p {
+    margin: 3px 0 0;
+}
+.admin-page .notification-panel[hidden] {
+    display: none !important;
+}

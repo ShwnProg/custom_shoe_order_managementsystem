@@ -697,23 +697,27 @@ input:focus-visible {
 }
 
 .stock i {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
     flex: 0 0 auto;
     border-radius: 50%;
-    background: var(--text-muted);
+    background: #8d948a;
 }
 
 .stock--in i {
-    background: var(--success);
+    background: #2d6a4f;
 }
 
 .stock--low {
-    color: var(--warning);
+    color: inherit;
 }
 
 .stock--low i {
-    background: var(--warning);
+    background: #b07d2b;
+}
+
+.stock--out i {
+    background: #a6443d;
 }
 
 .product-card__title-row {

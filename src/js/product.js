@@ -46,22 +46,22 @@
                               i.quantity > 0,
                       )
                       .map((i) => {
+                          if (i.type === "custom_design") return i;
                           const variant = D.products
                               .flatMap((p) => p.variants)
                               .find((v) => v.id === i.variantId);
-                          return variant
-                              ? {
-                                    ...i,
-                                    price: variant.price,
-                                    stock: variant.stock,
-                                    quantity: Math.min(
-                                        i.quantity,
-                                        variant.stock,
-                                    ),
-                                }
-                              : i;
+                          if (!variant) return null;
+                          return {
+                              ...i,
+                              price: variant.price,
+                              stock: variant.stock,
+                              quantity: Math.min(
+                                  i.quantity,
+                                  variant.stock,
+                              ),
+                          };
                       })
-                      .filter((i) => i.quantity > 0)
+                      .filter((i) => i && i.quantity > 0)
                 : [];
         } catch {
             return [];
@@ -373,10 +373,13 @@
         $("qty-minus").disabled = !max || Number(input.value) <= 1;
         $("qty-plus").disabled = !max || Number(input.value) >= max;
     }
+    function sizeLabel(id) {
+        return D.sizes.find((s) => s.id === id)?.eu ?? id;
+    }
     function availability() {
         $("availability").textContent = variant
             ? variant.stock
-                ? variant.stock + " pairs available \u00b7 " + sizeId
+                ? variant.stock + " pairs available \u00b7 " + sizeLabel(sizeId)
                 : "This size is currently unavailable"
             : product.variants.some((v) => v.stock > 0 && v.colorId === colorId)
               ? "Select a size to check stock"
@@ -418,7 +421,9 @@
     }
     function renderSizes() {
         $("sizes").replaceChildren();
-        D.sizes.forEach((size) => {
+        const productSizeIds = new Set(product.variants.map((v) => v.sizeId));
+        const visibleSizes = D.sizes.filter((size) => productSizeIds.has(size.id));
+        visibleSizes.forEach((size) => {
             const v = product.variants.find(
                 (v) => v.colorId === colorId && v.sizeId === size.id,
             );
@@ -479,7 +484,9 @@
     $("guide-open").addEventListener("click", () =>
         openDialog($("size-guide")),
     );
-    D.sizes.forEach((s) => {
+    const productSizeIdsForGuide = new Set(product.variants.map((v) => v.sizeId));
+    const guideSizes = productSizeIdsForGuide.size ? D.sizes.filter((s) => productSizeIdsForGuide.has(s.id)) : D.sizes;
+    guideSizes.forEach((s) => {
         const tr = el("tr");
         const th = el("th", "" + s.eu);
         th.scope = "row";
@@ -675,7 +682,11 @@
             link = el("a", p.name);
         link.href = productUrl(p.slug);
         h.append(link);
-        title.append(h, el("p", money(p.price), "product-card__price"));
+        const relPrices = p.variants.map((v) => Number(v.price)).filter(Number.isFinite);
+        const relLow = relPrices.length ? Math.min(...relPrices) : p.price;
+        const relHigh = relPrices.length ? Math.max(...relPrices) : p.price;
+        const relPriceLabel = relHigh - relLow >= 0.005 ? money(relLow) + " \u2013 " + money(relHigh) : money(relLow);
+        title.append(h, el("p", relPriceLabel, "product-card__price"));
         const actions = el("div", undefined, "product-card__actions"),
             order = el("a", inStock ? "Order now" : "View pair", "btn-primary");
         order.href = productUrl(p.slug);

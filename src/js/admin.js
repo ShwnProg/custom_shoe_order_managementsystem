@@ -149,7 +149,8 @@ const confirmations = {
     staff_account: "Apply this Staff access change? Active work must be reassigned before deactivation. Existing sessions will be invalidated.",
     reassign: "Reassign this order? The previous Staff member will lose access immediately.",
     delete_variant: "Remove this size from the selected color? Existing orders and their history will be preserved. Other sizes and their color photo stay available.",
-    delete_product: "Remove this product from the catalog and shop? Existing orders and their history will be preserved.",
+    delete_color: "Remove this color and all of its sizes from the shop? Existing orders, reservations, and inventory history will be preserved.",
+    delete_product: "Remove this product from the catalog and shop? Existing orders, reservations, and inventory history will be preserved.",
     cod_collect: "Record cash collected for this delivery? Confirm the amount and date before saving.",
     refund_record: "Record this completed external refund? This action does not transfer money or restock shoes.",
     payment_reconcile: "Record this exceptional external payment? Check that Stripe has not already confirmed it.",
@@ -181,16 +182,22 @@ document.addEventListener("submit", event => {
     if (!message || confirmed) return;
     event.preventDefault();
     pending = { form: event.target, button };
-    const deleting = ['delete_product','delete_variant'].includes(button.value);
+    const deleting = ['delete_product','delete_variant','delete_color'].includes(button.value);
     const destructive = deleting || ['cancel','reject','payment_reject','qc_fail'].includes(button.value)
         || (button.value === 'staff_account' && event.target.elements.account_action?.value === 'deactivate');
-    dialog.querySelector('h2').textContent = deleting ? (button.value === 'delete_variant' ? 'Delete size?' : 'Delete product?') : button.textContent.trim();
-    dialog.querySelector('[data-confirm-apply]').textContent = button.textContent.trim();
+    const deleteHeading = button.value === 'delete_variant' ? 'Delete size?' : (button.value === 'delete_color' ? 'Delete color?' : 'Delete product?');
+    dialog.querySelector('h2').textContent = deleting ? deleteHeading : button.textContent.trim();
+    dialog.querySelector('[data-confirm-apply]').textContent = deleting ? 'Delete' : button.textContent.trim();
     dialog.querySelector("p").textContent = deleting ? 'Delete “' + button.dataset.productName + '”? ' + message : message;
     dialog.classList.toggle('admin-confirm--delete', destructive);
     dialog.showModal();
 });
 dialog.querySelector("[data-confirm-cancel]").addEventListener("click", () => dialog.close());
+dialog.addEventListener("click", event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+});
 dialog.querySelector("[data-confirm-apply]").addEventListener("click", () => {
     const { form, button } = pending;
     confirmed = true;
@@ -299,7 +306,7 @@ document.querySelectorAll('form[method="post"]').forEach(form => {
     });
 });
 document.addEventListener('submit', event => {
-    if (event.defaultPrevented || event.target.method.toLowerCase() !== 'post') return;
+    if (event.defaultPrevented || event.target.method.toLowerCase() !== 'post' || event.target.matches('[data-notification-action-form]')) return;
     const form = event.target;
     if (form.getAttribute('aria-busy') === 'true') { event.preventDefault(); return; }
     form.setAttribute('aria-busy', 'true');

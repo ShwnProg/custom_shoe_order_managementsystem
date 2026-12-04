@@ -9,6 +9,7 @@ require_once __DIR__ . '/../../autoload.php';
 require_once __DIR__ . '/../../config/custom_requests.php';
 $catalog = new Catalog($conn);
 $products = $catalog->products();
+$shopCategories = $catalog->categories();
 $publicCatalog = true;
 $searchQuery = is_string($_GET['q'] ?? null) ? $_GET['q'] : '';
 $shopCategory = is_string($_GET['category'] ?? null) ? $_GET['category'] : 'all';
@@ -23,7 +24,7 @@ redirect_signed_in_storefront('collection');
     <meta name="description" content="Customize a shoe template or your own pair, with optional ready-to-wear shoe shopping.">
     <title>Customize &amp; Shop | VELTRA</title>
     <link rel="icon" type="image/png" href="assets/brand/veltra-symbol.png">
-    <link rel="stylesheet" href="src/css/storefront.css?v=8">
+    <link rel="stylesheet" href="src/css/storefront.css?v=9">
 <link rel="stylesheet" href="src/css/product.css">
     <?php require __DIR__ . '/../layouts/components/icons.php'; ?>
 </head>
@@ -107,9 +108,9 @@ redirect_signed_in_storefront('collection');
                 <div class="shop-toolbar">
                     <nav class="category-tabs" aria-label="Shop categories">
                         <a class="is-active" href="<?= htmlspecialchars(storefront_url('shop', ['category' => 'all', 'q' => $searchQuery]), ENT_QUOTES, 'UTF-8') ?>" data-category-filter="all" aria-current="page">All</a>
-                        <a href="<?= htmlspecialchars(storefront_url('shop', ['category' => 'low-top', 'q' => $searchQuery]), ENT_QUOTES, 'UTF-8') ?>" data-category-filter="low-top">Low top</a>
-                        <a href="<?= htmlspecialchars(storefront_url('shop', ['category' => 'high-top', 'q' => $searchQuery]), ENT_QUOTES, 'UTF-8') ?>" data-category-filter="high-top">High top</a>
-                        <a href="<?= htmlspecialchars(storefront_url('shop', ['category' => 'slip-on', 'q' => $searchQuery]), ENT_QUOTES, 'UTF-8') ?>" data-category-filter="slip-on">Slip on</a>
+                        <?php foreach ($shopCategories as $catRow): ?>
+                            <a href="<?= htmlspecialchars(storefront_url('shop', ['category' => $catRow['slug'], 'q' => $searchQuery]), ENT_QUOTES, 'UTF-8') ?>" data-category-filter="<?= htmlspecialchars($catRow['slug'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($catRow['name'], ENT_QUOTES, 'UTF-8') ?></a>
+                        <?php endforeach; ?>
                     </nav>
                     <form class="shop-search" method="get" action="<?= htmlspecialchars(app_url('index.php'), ENT_QUOTES, 'UTF-8') ?>" role="search"><input type="hidden" name="page" value="shop"><input type="hidden" name="category" value="<?= htmlspecialchars($shopCategory, ENT_QUOTES, 'UTF-8') ?>">
                         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>

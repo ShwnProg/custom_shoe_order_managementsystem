@@ -44,7 +44,7 @@ final class ReadyPairOrders
              JOIN products p ON p.id = v.product_id
              JOIN product_colors c ON c.id = v.color_id
              JOIN sizes s ON s.id = v.size_id
-             WHERE v.id = ? AND v.deleted_at IS NULL AND p.is_active = 1' . $suffix,
+             WHERE v.id = ? AND v.deleted_at IS NULL AND p.deleted_at IS NULL AND p.is_active = 1' . $suffix,
             [$variantId]
         )->fetch(PDO::FETCH_ASSOC);
         if (!$row) return null;

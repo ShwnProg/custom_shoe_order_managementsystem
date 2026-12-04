@@ -3,7 +3,9 @@
  * Shared across Customer, Admin, and Staff order detail screens.
  */
 
-.ot-card {
+.ot-card,
+:is(.order-detail-page, .admin-page, .customer-page) .ot-card.flow-status-card {
+  display: block;
   margin: 0 0 24px;
   padding: 20px 24px;
   background: #ffffff;
@@ -69,51 +71,37 @@
   flex-shrink: 0;
 }
 
-/* Status Badge (single semantic vocabulary across all 3 roles) */
+/* Status Badge (minimalist neutral surface + quiet semantic dot across all 3 roles) */
 .ot-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   padding: 4px 10px;
-  border: 1px solid rgba(20, 23, 20, 0.08);
+  border: 1px solid #e4e7e0;
   border-radius: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.3;
   white-space: nowrap;
-  background: #f4f5f2;
-  color: #434a42;
+  background: #f6f7f4;
+  color: #2c322b;
 }
 
-.ot-badge--success {
-  background: #ecfdf3;
-  border-color: rgba(22, 101, 52, 0.16);
-  color: #166534;
+.ot-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8d948a;
+  flex-shrink: 0;
 }
 
-.ot-badge--warning {
-  background: #fefce8;
-  border-color: rgba(133, 77, 14, 0.18);
-  color: #854d0e;
-}
-
-.ot-badge--danger {
-  background: #fef2f2;
-  border-color: rgba(153, 27, 27, 0.16);
-  color: #991b1b;
-}
-
-.ot-badge--info {
-  background: #eff6ff;
-  border-color: rgba(30, 64, 175, 0.16);
-  color: #1e40af;
-}
-
-.ot-badge--neutral {
-  background: #f4f5f2;
-  border-color: rgba(20, 23, 20, 0.08);
-  color: #434a42;
-}
+.ot-badge--success::before { background: #2d6a4f; }
+.ot-badge--warning::before { background: #b07d2b; }
+.ot-badge--danger::before { background: #a6443d; }
+.ot-badge--info::before { background: #47657d; }
+.ot-badge--neutral { color: #5c635a; }
+.ot-badge--neutral::before { background: #8d948a; }
 
 /* Optional supporting jump link (kept outside the step indicators) */
 .ot-card .ot-action {
@@ -374,9 +362,21 @@
   font-size: 11px;
 }
 
+@media (max-width: 700px) {
+  :is(.order-detail-page, .admin-page, .customer-page) .ot-card.flow-status-card {
+    display: block;
+    grid-template-columns: none;
+  }
+
+  :is(.order-detail-page, .admin-page, .customer-page) .ot-card.flow-status-card .flow-next-link.ot-action {
+    margin-left: 0;
+  }
+}
+
 /* Compact Vertical Timeline on Smaller Screens (<= 640px) */
 @media (max-width: 640px) {
-  .ot-card {
+  .ot-card,
+  :is(.order-detail-page, .admin-page, .customer-page) .ot-card.flow-status-card {
     padding: 16px;
     margin-bottom: 16px;
   }

@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="<?= request_escape(app_url('src/css/inventory.css?v=11')) ?>">
+<link rel="stylesheet" href="<?= request_escape(app_url('src/css/inventory.css?v=14')) ?>">
 <template data-stock-modal-template>
 <form method="post" action="<?= request_escape($stockLink()) ?>" class="stock-modal-form">
 <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>"><input type="hidden" name="variant_id"><input type="hidden" name="direction"><input type="hidden" name="expected_stock"><input type="hidden" name="submission_key">
@@ -7,68 +7,310 @@
 <div class="stock-modal-balance"><div><span>Current stock</span><strong data-modal-before></strong></div><span aria-hidden="true">→</span><div><span>After adjustment</span><strong data-modal-after aria-live="polite">—</strong></div></div>
 <div class="stock-modal-field"><label for="stock-modal-quantity" data-modal-quantity-label>Quantity</label><input id="stock-modal-quantity" name="quantity" type="number" min="1" step="1" required placeholder="Enter number of pairs" aria-describedby="stock-modal-quantity-help"><small id="stock-modal-quantity-help" data-modal-help></small></div>
 <div class="stock-modal-field"><label for="stock-modal-reason">Reason for adjustment</label><input id="stock-modal-reason" name="reason" maxlength="1500" required placeholder="e.g. New delivery"><small>Saved in Movement History with your name and date.</small></div>
-<div class="stock-modal-actions"><button class="request-secondary" type="button" data-modal-cancel>Cancel</button><button class="veltra-message-button" type="submit" data-modal-save>Save stock movement</button></div>
+<div class="stock-modal-actions"><button class="ui-btn--secondary request-secondary" type="button" data-modal-cancel>Cancel</button><button class="veltra-message-button" type="submit" data-modal-save>Save stock movement</button></div>
 </form>
 </template>
-<?php if($inventoryError): ?><p hidden data-admin-message="error" class="request-notice" role="alert"><?= request_escape($inventoryError) ?></p><noscript><p class="request-notice"><?= request_escape($inventoryError) ?></p></noscript><?php endif; ?>
-<?php if(!Inventory::installed($conn)): ?><p class="request-notice" role="alert">Inventory setup is pending. Apply the latest database migration before changing stock.</p><?php endif; ?>
-<dl class="catalog-health inventory-summary"><div><dt>Available pairs</dt><dd><?= (int)$stockSummary['quantity'] ?></dd></div><div><dt>Color / size variants</dt><dd><?= (int)$stockSummary['variants'] ?></dd></div><div><dt>Out of stock</dt><dd><?= (int)$stockSummary['empty_count'] ?></dd></div></dl>
-<?php if($selectedStock): ?>
-<section class="request-panel inventory-adjustment" id="stock-adjustment" data-stock-fallback hidden><noscript><style>[data-stock-fallback][hidden]{display:block!important}</style></noscript><header class="admin-section-heading"><p class="admin-eyebrow"><?= $stockDirection==='in'?'STOCK IN':'STOCK OUT' ?></p><h2><?= request_escape($selectedStock['name']) ?></h2><p><?= request_escape($selectedStock['color']) ?> · Size <?= (int)$selectedStock['eu_size'] ?> · <strong><?= (int)$selectedStock['stock_quantity'] ?> pairs available</strong></p></header>
-<form method="post" action="<?= request_escape($stockLink(['variant'=>$selectedId,'direction'=>$stockDirection])) ?>" data-stock-adjustment data-stock="<?= (int)$selectedStock['stock_quantity'] ?>" data-direction="<?= $stockDirection ?>" data-label="<?= request_escape($selectedStock['name'].' · '.$selectedStock['color'].' · Size '.$selectedStock['eu_size']) ?>">
-<input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>"><input type="hidden" name="variant_id" value="<?= $selectedId ?>"><input type="hidden" name="expected_stock" value="<?= (int)$selectedStock['stock_quantity'] ?>"><input type="hidden" name="submission_key" value="<?= request_escape($inventoryError&&is_string($_POST['submission_key']??null)&&preg_match('/^[a-f0-9]{32}$/D',$_POST['submission_key'])?$_POST['submission_key']:bin2hex(random_bytes(16))) ?>">
-<div class="request-field"><label for="stock-fallback-direction">Adjustment type</label><select id="stock-fallback-direction" name="direction"><option value="in" <?= $stockDirection==='in'?'selected':'' ?> <?= (int)$selectedStock['stock_quantity']>=99999?'disabled':'' ?>>Stock In — add pairs</option><option value="out" <?= $stockDirection==='out'?'selected':'' ?> <?= (int)$selectedStock['stock_quantity']===0?'disabled':'' ?>>Stock Out — remove pairs</option></select></div>
-<div class="request-two-columns"><div class="request-field"><label for="stock-quantity">Quantity (pairs)</label><input id="stock-quantity" name="quantity" type="number" min="1" max="99999" step="1" required value="<?= $inventoryError?request_escape(is_scalar($_POST['quantity']??null)?(string)$_POST['quantity']:''):'' ?>"><small data-stock-result role="status">Enter a quantity to see the resulting stock.</small></div><div class="request-field"><label for="stock-reason">Reason</label><input id="stock-reason" name="reason" maxlength="1500" placeholder="<?= $stockDirection==='in'?'e.g. New delivery from supplier':'e.g. Damaged pair removed' ?>" required value="<?= $inventoryError?request_escape(is_string($_POST['reason']??null)?$_POST['reason']:''):'' ?>"><small>Saved with your name and the movement date.</small></div></div>
-<div class="admin-form-actions"><button class="request-primary" type="submit">Save stock movement</button><a class="request-secondary" href="<?= request_escape($stockLink()) ?>">Cancel</a></div></form></section>
+
+<?php if ($inventoryError): ?>
+<p hidden data-admin-message="error" class="request-notice" role="alert"><?= request_escape($inventoryError) ?></p>
+<noscript><p class="request-notice"><?= request_escape($inventoryError) ?></p></noscript>
 <?php endif; ?>
-<?php if($focusStock&&isset($stockProducts[$focusProduct])): ?><div class="inventory-focus-notice" role="status"><p><strong>Managing stock</strong><span><?= request_escape($focusStock['name'].' · '.$focusStock['color']) ?></span></p><a href="<?= request_escape($inventoryUrl) ?>">Clear highlight</a></div><?php endif; ?>
-<nav class="inventory-tabs" aria-label="Inventory views"><a href="<?= request_escape($stockLink(['tab'=>'stock'])) ?>" <?= $inventoryTab==='stock'?'aria-current="page"':'' ?>>Available stock</a><a href="<?= request_escape($stockLink(['tab'=>'history'])) ?>" <?= $inventoryTab==='history'?'aria-current="page"':'' ?>>Movement history</a></nav>
-<section class="inventory-stock-view" <?= $inventoryTab!=='stock'?'hidden':'' ?>><p class="inventory-guide">Open a shoe to view its colors and sizes, then adjust the stock you need.</p>
-<form method="get" class="admin-filters"><input type="hidden" name="view" value="inventory"><div class="admin-field"><label for="inventory-search">Find a product or variant</label><div class="admin-search"><?= customer_icon('search') ?><input id="inventory-search" name="q" type="search" maxlength="100" value="<?= request_escape($stockSearch) ?>" placeholder="Product, color, size or SKU"></div></div><div class="admin-field"><label for="inventory-filter">Availability</label><select id="inventory-filter" name="stock"><?php foreach(['all'=>'All variants','low'=>'Low stock · 1–5 pairs','out'=>'Out of stock'] as $key=>$label): ?><option value="<?= $key ?>" <?= $stockFilter===$key?'selected':'' ?>><?= $label ?></option><?php endforeach; ?></select></div><div class="admin-filter-actions"><button class="request-primary">Apply</button><a class="request-secondary" href="<?= request_escape($inventoryUrl) ?>">Reset</a></div></form>
-<p class="admin-results-bar"><?= $stockProductCount ?> products · <?= $stockCount ?> color / size combinations<?= $stockSearch!==''||$stockFilter!=='all'?' matching your filters':'' ?></p>
-<?php if(!$stockRows): ?><div class="admin-empty"><h3>No matching variants</h3><p>Try another search, or add a color and size in Products.</p><?php if(($currentUser['role']??'')==='admin'): ?><a class="request-link" href="<?= request_escape(admin_request_url(['view'=>'products'])) ?>">Open Products</a><?php endif; ?></div><?php else: ?>
-<div class="inventory-products">
-<?php $stockProductIndex=0; foreach($stockProducts as $productId=>$stockProduct):
-$productRows=array_merge(...array_values($stockProduct['colors']));
-$pairs=array_sum(array_column($productRows,'stock_quantity'));
-$low=count(array_filter($productRows,static fn($r)=>(int)$r['stock_quantity']>0&&(int)$r['stock_quantity']<=5));
-$empty=count(array_filter($productRows,static fn($r)=>(int)$r['stock_quantity']===0));
-$uniqueSizes=count(array_unique(array_column($productRows,'size_id')));
-$firstColorId=array_key_first($stockProduct['colors']);$headerPhoto=$stockPhotos[$firstColorId];
-$headerImage=$headerPhoto['has_photo']?app_url('controllers/color_photo.php?id='.(int)$firstColorId):app_url($headerPhoto['original_image']?:Catalog::PLACEHOLDER);
-$headerImageStyle=!$headerPhoto['has_photo']&&$headerPhoto['sprite_row']!==null?'position:absolute;max-width:none;width:300%;height:300%;object-fit:fill;left:'.(-100*(int)$headerPhoto['sprite_column']).'%;top:'.(-100*(int)$headerPhoto['sprite_row']).'%':'';
-?>
-<details <?= $focusStock?(($productId===$focusProduct)?'open':''):($stockProductIndex++===0?'open':'') ?> class="inventory-product<?= $focusStock&&$productId===$focusProduct?' is-stock-target':'' ?>" data-inventory-product="<?= (int)$productId ?>" <?= $focusStock&&$productId===$focusProduct?'data-stock-target-color="'.(int)$focusStock['color_id'].'"':'' ?> aria-labelledby="stock-product-<?= (int)$productId ?>">
-<summary class="inventory-product-heading">
-<span class="inventory-product-thumbnail" aria-hidden="true"><img loading="lazy" src="<?= request_escape($headerImage) ?>" style="<?= request_escape($headerImageStyle) ?>" alt="" data-stock-thumbnail></span>
-<div class="inventory-product-identity"><?php if($focusStock&&$productId===$focusProduct): ?><span class="inventory-focus-label">Selected product</span><?php endif; ?><h2 id="stock-product-<?= (int)$productId ?>"><?= request_escape($stockProduct['name']) ?></h2><p><?= count($stockProduct['colors']) ?> <?= count($stockProduct['colors'])===1?'color':'colors' ?> <span aria-hidden="true">·</span> <?= $uniqueSizes ?> <?= $uniqueSizes===1?'size':'sizes' ?><?= $stockSearch!==''||$stockFilter!=='all'?' matching filters':'' ?></p>
-<div class="inventory-stock-status">
-<?php if($pairs===0): ?><span class="inventory-status is-empty">Out of stock</span><?php else: ?>
-<?php if($low): ?><span class="inventory-status is-low" title="Color and size combinations with 1–5 pairs available"><?= $low ?> low stock<span class="sr-only"> color and size options</span></span><?php endif; ?>
-<?php if($empty): ?><span class="inventory-status is-empty" title="Color and size combinations with no pairs available"><?= $empty ?> out of stock<span class="sr-only"> color and size options</span></span><?php endif; ?>
-<?php if(!$low&&!$empty): ?><span class="inventory-status is-available">In stock</span><?php endif; ?>
-<?php endif; ?></div></div>
-<div class="inventory-product-total"><strong><?= (int)$pairs ?></strong><span>pairs available</span></div>
-<span class="inventory-disclosure"><span class="inventory-when-closed">View sizes</span><span class="inventory-when-open">Hide sizes</span><span class="inventory-expand" aria-hidden="true">⌄</span></span>
-</summary>
-<div class="inventory-color-options" role="group" aria-label="<?= request_escape('Choose color for '.$stockProduct['name']) ?>">
-<?php foreach($stockProduct['colors'] as $colorId=>$sizes):$first=$sizes[0];$swatch=preg_match('/^#[a-f0-9]{6}$/iD',$first['swatch_hex']??'')?$first['swatch_hex']:'#eeeeea'; ?>
-<button type="button" class="inventory-color-option" data-stock-color="<?= (int)$colorId ?>" aria-controls="stock-color-<?= (int)$colorId ?>" aria-pressed="false"><span style="background:<?= request_escape($swatch) ?>" aria-hidden="true"></span><?= request_escape($first['color']) ?></button>
-<?php endforeach; ?></div>
-<?php foreach($stockProduct['colors'] as $colorId=>$sizes):$first=$sizes[0];$photo=$stockPhotos[$colorId];$image=$photo['has_photo']?app_url('controllers/color_photo.php?id='.(int)$colorId):app_url($photo['original_image']?:Catalog::PLACEHOLDER);$photoStyle=!$photo['has_photo']&&$photo['sprite_row']!==null?'position:absolute;max-width:none;width:300%;height:300%;object-fit:fill;left:'.(-100*(int)$photo['sprite_column']).'%;top:'.(-100*(int)$photo['sprite_row']).'%':''; ?>
-<section class="inventory-color-panel" id="stock-color-<?= (int)$colorId ?>" data-stock-color-panel="<?= (int)$colorId ?>" aria-label="<?= request_escape($first['color'].' sizes') ?>">
-<aside class="inventory-color-preview"><div class="inventory-shoe-image"><img loading="lazy" src="<?= request_escape($image) ?>" style="<?= request_escape($photoStyle) ?>" alt="<?= request_escape($stockProduct['name'].' in '.$first['color']) ?>"></div><div class="inventory-color-caption"><p class="inventory-preview-label">Selected color</p><h3><?= request_escape($first['color']) ?></h3><dl class="inventory-color-metrics"><div><dt>Available pairs</dt><dd><?= (int)array_sum(array_column($sizes,'stock_quantity')) ?></dd></div><div><dt><?= count($sizes)===1?'Size option':'Size options' ?></dt><dd><?= count($sizes) ?></dd></div></dl></div></aside>
-<div class="inventory-size-wrap"><header class="inventory-sizes-heading"><h3>Stock by size</h3><p>Choose a size below to add or remove pairs.</p></header>
-<ul class="inventory-size-grid" aria-label="<?= request_escape($stockProduct['name'].' '.$first['color'].' stock by size') ?>">
-<?php foreach($sizes as $row):$quantity=(int)$row['stock_quantity']; ?>
-<li class="inventory-size-card <?= $quantity===0?'is-empty':($quantity<=5?'is-low':'') ?>">
-<div class="inventory-size-card-body"><div class="inventory-size-number"><span>Size</span><strong><?= (int)$row['eu_size'] ?></strong></div><div class="inventory-size-balance"><strong><?= $quantity ?></strong><span><?= $quantity===1?'pair':'pairs' ?> available</span></div></div>
-<p class="inventory-size-status"><span aria-hidden="true"></span><?= $quantity===0?'Out of stock':($quantity<=5?'Low stock':'In stock') ?></p>
-<a class="inventory-adjust-link" href="<?= request_escape($stockLink(['variant'=>$row['id'],'direction'=>'in','focus_product'=>(int)$row['product_id'],'focus_color'=>(int)$row['color_id']])) ?>#stock-adjustment" data-stock-open data-stock="<?= $quantity ?>" data-variant="<?= (int)$row['id'] ?>" data-label="<?= request_escape($row['name'].' · '.$row['color'].' · Size '.$row['eu_size']) ?>" aria-label="<?= request_escape('Adjust stock for '.$row['name'].' '.$row['color'].' size '.$row['eu_size']) ?>">Adjust stock <span aria-hidden="true">↗</span></a>
-</li><?php endforeach; ?></ul></div></section><?php endforeach; ?></details><?php endforeach; ?></div><?php endif; ?>
-<?php if($stockProductCount>6): ?><nav class="admin-pagination" aria-label="Stock pages"><?php if($stockPage>1): ?><a class="request-secondary" href="<?= request_escape($stockLink(['ip'=>$stockPage-1])) ?>">Previous</a><?php endif; ?><span>Page <?= $stockPage ?> of <?= (int)ceil($stockProductCount/6) ?></span><?php if($stockPage*6<$stockProductCount): ?><a class="request-secondary" href="<?= request_escape($stockLink(['ip'=>$stockPage+1])) ?>">Next</a><?php endif; ?></nav><?php endif; ?>
+
+<?php if (!Inventory::installed($conn)): ?>
+<p class="request-notice" role="alert">Inventory setup is pending. Apply the latest database migration before changing stock.</p>
+<?php endif; ?>
+
+<dl class="ui-kpi-grid inventory-summary">
+    <div class="ui-kpi-card">
+        <dt>Available pairs</dt>
+        <dd><?= number_format((int) $stockSummary['quantity']) ?></dd>
+    </div>
+    <div class="ui-kpi-card">
+        <dt>Color / size variants</dt>
+        <dd><?= number_format((int) $stockSummary['variants']) ?></dd>
+    </div>
+    <div class="ui-kpi-card<?= (int) $stockSummary['empty_count'] > 0 ? ' is-alert' : '' ?>">
+        <dt>Out of stock</dt>
+        <dd><?= number_format((int) $stockSummary['empty_count']) ?></dd>
+    </div>
+</dl>
+
+<?php if ($selectedStock): ?>
+<section class="request-panel inventory-adjustment" id="stock-adjustment" data-stock-fallback hidden>
+    <noscript><style>[data-stock-fallback][hidden]{display:block!important}</style></noscript>
+    <header class="admin-section-heading">
+        <p class="admin-eyebrow"><?= $stockDirection === 'in' ? 'STOCK IN' : 'STOCK OUT' ?></p>
+        <h2><?= request_escape($selectedStock['name']) ?></h2>
+        <p><?= request_escape($selectedStock['color']) ?> · Size <?= (int) $selectedStock['eu_size'] ?> · <strong><?= (int) $selectedStock['stock_quantity'] ?> pairs available</strong></p>
+    </header>
+    <form method="post" action="<?= request_escape($stockLink(['variant' => $selectedId, 'direction' => $stockDirection])) ?>" data-stock-adjustment data-stock="<?= (int) $selectedStock['stock_quantity'] ?>" data-direction="<?= $stockDirection ?>" data-label="<?= request_escape($selectedStock['name'] . ' · ' . $selectedStock['color'] . ' · Size ' . $selectedStock['eu_size']) ?>">
+        <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
+        <input type="hidden" name="variant_id" value="<?= $selectedId ?>">
+        <input type="hidden" name="expected_stock" value="<?= (int) $selectedStock['stock_quantity'] ?>">
+        <input type="hidden" name="submission_key" value="<?= request_escape($inventoryError && is_string($_POST['submission_key'] ?? null) && preg_match('/^[a-f0-9]{32}$/D', $_POST['submission_key']) ? $_POST['submission_key'] : bin2hex(random_bytes(16))) ?>">
+        <div class="request-field">
+            <label for="stock-fallback-direction">Adjustment type</label>
+            <select id="stock-fallback-direction" name="direction">
+                <option value="in" <?= $stockDirection === 'in' ? 'selected' : '' ?> <?= (int) $selectedStock['stock_quantity'] >= 99999 ? 'disabled' : '' ?>>Stock In — add pairs</option>
+                <option value="out" <?= $stockDirection === 'out' ? 'selected' : '' ?> <?= (int) $selectedStock['stock_quantity'] === 0 ? 'disabled' : '' ?>>Stock Out — remove pairs</option>
+            </select>
+        </div>
+        <div class="request-two-columns">
+            <div class="request-field">
+                <label for="stock-quantity">Quantity (pairs)</label>
+                <input id="stock-quantity" name="quantity" type="number" min="1" max="99999" step="1" required value="<?= $inventoryError ? request_escape(is_scalar($_POST['quantity'] ?? null) ? (string) $_POST['quantity'] : '') : '' ?>">
+                <small data-stock-result role="status">Enter a quantity to see the resulting stock.</small>
+            </div>
+            <div class="request-field">
+                <label for="stock-reason">Reason</label>
+                <input id="stock-reason" name="reason" maxlength="1500" placeholder="<?= $stockDirection === 'in' ? 'e.g. New delivery from supplier' : 'e.g. Damaged pair removed' ?>" required value="<?= $inventoryError ? request_escape(is_string($_POST['reason'] ?? null) ? $_POST['reason'] : '') : '' ?>">
+                <small>Saved with your name and the movement date.</small>
+            </div>
+        </div>
+        <div class="admin-form-actions">
+            <button class="ui-btn--primary" type="submit">Save stock movement</button>
+            <a class="ui-btn--secondary" href="<?= request_escape($stockLink()) ?>">Cancel</a>
+        </div>
+    </form>
 </section>
-<section class="request-panel inventory-history-view" <?= $inventoryTab!=='history'?'hidden':'' ?>><header class="admin-section-heading"><h2>Movement history</h2><p>Opening balances, initial stock, manual adjustments and automatic order movements. History is preserved when products are removed.</p></header>
-<?php if(!$historyRows): ?><p class="admin-caught-up">No movements match this search.</p><?php else: ?><div class="ops-table-wrap"><table class="ops-table inventory-table inventory-history-table"><caption class="sr-only">Inventory movement history</caption><thead><tr><th>Date / account</th><th>Variant</th><th>Change</th><th>Reason</th></tr></thead><tbody><?php foreach($historyRows as $movement):$difference=(int)$movement['after_quantity']-(int)$movement['before_quantity']; ?><tr><td><?= request_escape(date('M j, Y · H:i',strtotime($movement['created_at']))) ?><small><?= request_escape(trim(($movement['firstname']??'').' '.($movement['lastname']??''))?:'System') ?></small></td><td><strong><?= request_escape($movement['name']) ?></strong><small><?= request_escape($movement['color']) ?> · Size <?= (int)$movement['eu_size'] ?></small></td><td><strong><?= $difference>0?'+'.$difference:$difference ?></strong><small><?= (int)$movement['before_quantity'] ?> → <?= (int)$movement['after_quantity'] ?></small></td><td><span class="inventory-source"><?= request_escape(['opening'=>'Opening balance','initial'=>'Initial stock','manual'=>'Manual adjustment','order'=>'Order activity'][$movement['source']]??$movement['source']) ?></span><small><?= request_escape($movement['reason']) ?></small><?php if($movement['order_id']&&(AdminAccess::allowed($conn,(int)$currentUser['user_id'])||$inventoryOps->query('SELECT 1 FROM admin_order_work WHERE order_kind=? AND order_id=? AND assignee=? AND confirmed_at IS NOT NULL',[$movement['order_kind'],$movement['order_id'],$currentUser['user_id']])->fetchColumn())): ?><a class="request-link" href="<?= request_escape(($currentUser['role']??'')==='staff'?app_url('views/staff/workspace.php?kind='.$movement['order_kind'].'&order='.(int)$movement['order_id']):admin_request_url(['view'=>$movement['order_kind']==='ready'?'ready':'requests'],(int)$movement['order_id'])) ?>">View order</a><?php endif; ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
-<?php if($historyCount>20): ?><nav class="admin-pagination" aria-label="Movement pages"><?php if($historyPage>1): ?><a class="request-secondary" href="<?= request_escape($stockLink(['hp'=>$historyPage-1])) ?>">Previous</a><?php endif; ?><span>Page <?= $historyPage ?> of <?= (int)ceil($historyCount/20) ?></span><?php if($historyPage*20<$historyCount): ?><a class="request-secondary" href="<?= request_escape($stockLink(['hp'=>$historyPage+1])) ?>">Next</a><?php endif; ?></nav><?php endif; ?>
-</section><script src="<?= request_escape(app_url('src/js/inventory.js?v=7')) ?>" defer></script>
+<?php endif; ?>
+
+<?php if ($focusStock && isset($stockProducts[$focusProduct])): ?>
+<div class="inventory-focus-notice" role="status">
+    <p><strong>Focused product</strong><span><?= request_escape($focusStock['name'] . ' · ' . $focusStock['color']) ?></span></p>
+    <a class="ui-btn--ghost" href="<?= request_escape($inventoryUrl) ?>">Clear highlight</a>
+</div>
+<?php endif; ?>
+
+<nav class="inventory-tabs" aria-label="Inventory views">
+    <a href="<?= request_escape($stockLink(['tab' => 'stock'])) ?>" <?= $inventoryTab === 'stock' ? 'aria-current="page"' : '' ?>><?= customer_icon('inventory') ?><span>Available stock</span></a>
+    <a href="<?= request_escape($stockLink(['tab' => 'history'])) ?>" <?= $inventoryTab === 'history' ? 'aria-current="page"' : '' ?>><?= customer_icon('clock') ?><span>Movement history</span></a>
+</nav>
+
+<section class="inventory-stock-view" <?= $inventoryTab !== 'stock' ? 'hidden' : '' ?>>
+    <form method="get" class="inventory-toolbar">
+        <input type="hidden" name="view" value="inventory">
+        <div class="inventory-toolbar__controls">
+            <div class="admin-search">
+                <label class="sr-only" for="inventory-search">Find a product or variant</label>
+                <?= customer_icon('search') ?>
+                <input id="inventory-search" name="q" type="search" maxlength="100" value="<?= request_escape($stockSearch) ?>" placeholder="Search product, color, size, or SKU...">
+            </div>
+            <div class="inventory-toolbar__filter">
+                <label class="sr-only" for="inventory-filter">Availability</label>
+                <select id="inventory-filter" name="stock" aria-label="Filter by availability">
+                    <?php foreach (['all' => 'All availability', 'low' => 'Low stock (1–5 pairs)', 'out' => 'Out of stock'] as $key => $label): ?>
+                        <option value="<?= $key ?>" <?= $stockFilter === $key ? 'selected' : '' ?>><?= $label ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <button type="submit" class="ui-btn--primary">Apply</button>
+            <?php if ($stockSearch !== '' || $stockFilter !== 'all'): ?>
+                <a class="ui-btn--ghost" href="<?= request_escape($inventoryUrl) ?>">Reset</a>
+            <?php endif; ?>
+        </div>
+        <p class="inventory-toolbar__meta"><?= $stockProductCount ?> <?= $stockProductCount === 1 ? 'product' : 'products' ?> · <?= $stockCount ?> combinations<?= $stockSearch !== '' || $stockFilter !== 'all' ? ' matching your filters' : '' ?></p>
+    </form>
+
+    <?php if (!$stockRows): ?>
+    <div class="ui-empty-card">
+        <h2>No matching variants</h2>
+        <p>Try another search or availability filter, or add colors and sizes in Products.</p>
+        <?php if (($currentUser['role'] ?? '') === 'admin'): ?>
+            <a class="ui-btn--primary" href="<?= request_escape(admin_request_url(['view' => 'products'])) ?>">Open Products</a>
+        <?php endif; ?>
+    </div>
+    <?php else: ?>
+    <div class="inventory-products">
+    <?php $stockProductIndex = 0; foreach ($stockProducts as $productId => $stockProduct):
+        $productRows = array_merge(...array_values($stockProduct['colors']));
+        $pairs = array_sum(array_column($productRows, 'stock_quantity'));
+        $low = count(array_filter($productRows, static fn ($r) => (int) $r['stock_quantity'] > 0 && (int) $r['stock_quantity'] <= 5));
+        $empty = count(array_filter($productRows, static fn ($r) => (int) $r['stock_quantity'] === 0));
+        $uniqueSizes = count(array_unique(array_column($productRows, 'size_id')));
+        $firstColorId = array_key_first($stockProduct['colors']);
+        $headerPhoto = $stockPhotos[$firstColorId];
+        $headerImage = $headerPhoto['has_photo'] ? app_url('controllers/color_photo.php?id=' . (int) $firstColorId) : app_url($headerPhoto['original_image'] ?: Catalog::PLACEHOLDER);
+        $headerImageStyle = !$headerPhoto['has_photo'] && $headerPhoto['sprite_row'] !== null ? 'position:absolute;max-width:none;width:300%;height:300%;object-fit:fill;left:' . (-100 * (int) $headerPhoto['sprite_column']) . '%;top:' . (-100 * (int) $headerPhoto['sprite_row']) . '%' : '';
+    ?>
+        <details <?= $focusStock ? (($productId === $focusProduct) ? 'open' : '') : ($stockProductIndex++ === 0 ? 'open' : '') ?> class="inventory-product<?= $focusStock && $productId === $focusProduct ? ' is-stock-target' : '' ?>" data-inventory-product="<?= (int) $productId ?>" <?= $focusStock && $productId === $focusProduct ? 'data-stock-target-color="' . (int) $focusStock['color_id'] . '"' : '' ?> aria-labelledby="stock-product-<?= (int) $productId ?>">
+            <summary class="inventory-product-heading">
+                <span class="inventory-product-thumbnail" aria-hidden="true"><img loading="lazy" src="<?= request_escape($headerImage) ?>" style="<?= request_escape($headerImageStyle) ?>" alt="" data-stock-thumbnail></span>
+                <div class="inventory-product-identity">
+                    <?php if ($focusStock && $productId === $focusProduct): ?><span class="inventory-focus-label">Selected product</span><?php endif; ?>
+                    <h2 id="stock-product-<?= (int) $productId ?>"><?= request_escape($stockProduct['name']) ?></h2>
+                    <div class="inventory-product-subrow">
+                        <p><?= count($stockProduct['colors']) ?> <?= count($stockProduct['colors']) === 1 ? 'color' : 'colors' ?> <span aria-hidden="true">·</span> <?= $uniqueSizes ?> <?= $uniqueSizes === 1 ? 'size' : 'sizes' ?><?= $stockSearch !== '' || $stockFilter !== 'all' ? ' matching filters' : '' ?></p>
+                        <div class="inventory-stock-status">
+                            <?php if ($pairs === 0): ?>
+                                <span class="inventory-status is-empty">Out of stock</span>
+                            <?php else: ?>
+                                <?php if ($low): ?><span class="inventory-status is-low" title="Color and size combinations with 1–5 pairs available"><?= $low ?> low stock<span class="sr-only"> color and size options</span></span><?php endif; ?>
+                                <?php if ($empty): ?><span class="inventory-status is-empty" title="Color and size combinations with no pairs available"><?= $empty ?> out of stock<span class="sr-only"> color and size options</span></span><?php endif; ?>
+                                <?php if (!$low && !$empty): ?><span class="inventory-status is-available">All in stock</span><?php endif; ?>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </div>
+                <div class="inventory-product-total">
+                    <strong><?= (int) $pairs ?></strong>
+                    <span>pairs available</span>
+                </div>
+                <span class="inventory-disclosure">
+                    <span class="inventory-when-closed">View sizes</span>
+                    <span class="inventory-when-open">Hide sizes</span>
+                    <span class="inventory-expand" aria-hidden="true"><?= customer_icon('chevron') ?></span>
+                </span>
+            </summary>
+
+            <div class="inventory-color-bar">
+                <span class="inventory-color-bar__label">Color</span>
+                <div class="inventory-color-options" role="group" aria-label="<?= request_escape('Choose color for ' . $stockProduct['name']) ?>">
+                    <?php foreach ($stockProduct['colors'] as $colorId => $sizes):
+                        $first = $sizes[0];
+                        $swatch = preg_match('/^#[a-f0-9]{6}$/iD', $first['swatch_hex'] ?? '') ? $first['swatch_hex'] : '#eeeeea';
+                        $colorPairs = array_sum(array_column($sizes, 'stock_quantity'));
+                    ?>
+                        <button type="button" class="inventory-color-option" data-stock-color="<?= (int) $colorId ?>" aria-controls="stock-color-<?= (int) $colorId ?>" aria-pressed="false">
+                            <span class="inventory-color-dot" style="background:<?= request_escape($swatch) ?>" aria-hidden="true"></span>
+                            <span class="inventory-color-label"><?= request_escape($first['color']) ?></span>
+                            <span class="inventory-color-count"><?= (int) $colorPairs ?></span>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <?php foreach ($stockProduct['colors'] as $colorId => $sizes):
+                $first = $sizes[0];
+                $swatch = preg_match('/^#[a-f0-9]{6}$/iD', $first['swatch_hex'] ?? '') ? $first['swatch_hex'] : '#eeeeea';
+                $photo = $stockPhotos[$colorId];
+                $image = $photo['has_photo'] ? app_url('controllers/color_photo.php?id=' . (int) $colorId) : app_url($photo['original_image'] ?: Catalog::PLACEHOLDER);
+                $photoStyle = !$photo['has_photo'] && $photo['sprite_row'] !== null ? 'position:absolute;max-width:none;width:300%;height:300%;object-fit:fill;left:' . (-100 * (int) $photo['sprite_column']) . '%;top:' . (-100 * (int) $photo['sprite_row']) . '%' : '';
+                $colorPairs = (int) array_sum(array_column($sizes, 'stock_quantity'));
+            ?>
+            <section class="inventory-color-panel" id="stock-color-<?= (int) $colorId ?>" data-stock-color-panel="<?= (int) $colorId ?>" aria-label="<?= request_escape($first['color'] . ' sizes') ?>">
+                <aside class="inventory-color-preview">
+                    <div class="inventory-shoe-image">
+                        <img loading="lazy" src="<?= request_escape($image) ?>" style="<?= request_escape($photoStyle) ?>" alt="<?= request_escape($stockProduct['name'] . ' in ' . $first['color']) ?>">
+                    </div>
+                    <div class="inventory-color-caption">
+                        <p class="inventory-preview-label">Selected color</p>
+                        <h3><span class="inventory-color-dot" style="background:<?= request_escape($swatch) ?>" aria-hidden="true"></span><?= request_escape($first['color']) ?></h3>
+                        <dl class="inventory-color-metrics">
+                            <div><dt>Available</dt><dd><?= $colorPairs ?> <small>pairs</small></dd></div>
+                            <div><dt>Sizes</dt><dd><?= count($sizes) ?></dd></div>
+                        </dl>
+                    </div>
+                </aside>
+                <div class="inventory-size-wrap">
+                    <header class="inventory-sizes-heading">
+                        <h3>Stock by size</h3>
+                        <p>Select a size card to record stock in or stock out.</p>
+                    </header>
+                    <ul class="inventory-size-grid" aria-label="<?= request_escape($stockProduct['name'] . ' ' . $first['color'] . ' stock by size') ?>">
+                        <?php foreach ($sizes as $row):
+                            $quantity = (int) $row['stock_quantity'];
+                            $tileState = $quantity === 0 ? 'is-empty' : ($quantity <= 5 ? 'is-low' : 'is-ok');
+                        ?>
+                        <li class="inventory-size-card <?= $tileState ?>">
+                            <div class="inventory-size-card-top">
+                                <div class="inventory-size-number">
+                                    <span>Size</span>
+                                    <strong><?= (int) $row['eu_size'] ?></strong>
+                                </div>
+                                <span class="inventory-qty-pill <?= $tileState ?>" title="<?= $quantity ?> pairs available">
+                                    <strong><?= $quantity ?></strong>
+                                    <small><?= $quantity === 1 ? 'pair' : 'pairs' ?></small>
+                                </span>
+                            </div>
+                            <p class="inventory-size-status"><span aria-hidden="true"></span><?= $quantity === 0 ? 'Out of stock' : ($quantity <= 5 ? 'Low stock' : 'In stock') ?></p>
+                            <a class="inventory-adjust-link" href="<?= request_escape($stockLink(['variant' => $row['id'], 'direction' => 'in', 'focus_product' => (int) $row['product_id'], 'focus_color' => (int) $row['color_id']])) ?>#stock-adjustment" data-stock-open data-stock="<?= $quantity ?>" data-variant="<?= (int) $row['id'] ?>" data-label="<?= request_escape($row['name'] . ' · ' . $row['color'] . ' · Size ' . $row['eu_size']) ?>" aria-label="<?= request_escape('Adjust stock for ' . $row['name'] . ' ' . $row['color'] . ' size ' . $row['eu_size']) ?>">
+                                <span>Adjust stock</span>
+                                <span class="inventory-adjust-arrow" aria-hidden="true">↗</span>
+                            </a>
+                        </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            </section>
+            <?php endforeach; ?>
+        </details>
+    <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($stockProductCount > 6): ?>
+    <nav class="ui-pagination admin-pagination" aria-label="Stock pages">
+        <?php if ($stockPage > 1): ?><a class="ui-btn--secondary" href="<?= request_escape($stockLink(['ip' => $stockPage - 1])) ?>">Previous</a><?php endif; ?>
+        <span>Page <?= $stockPage ?> of <?= (int) ceil($stockProductCount / 6) ?></span>
+        <?php if ($stockPage * 6 < $stockProductCount): ?><a class="ui-btn--secondary" href="<?= request_escape($stockLink(['ip' => $stockPage + 1])) ?>">Next</a><?php endif; ?>
+    </nav>
+    <?php endif; ?>
+</section>
+
+<section class="ui-table-card inventory-history-view" <?= $inventoryTab !== 'history' ? 'hidden' : '' ?>>
+    <header class="inventory-history-header">
+        <div>
+            <h2>Movement history</h2>
+            <p>Opening balances, initial stock, manual adjustments, and automatic order activity.</p>
+        </div>
+        <span class="ui-table-card-meta"><strong><?= number_format($historyCount) ?></strong> entries</span>
+    </header>
+    <?php if (!$historyRows): ?>
+    <div class="ui-table-card-empty">
+        <h2>No movements found</h2>
+        <p>Stock changes will appear here as soon as they are recorded.</p>
+    </div>
+    <?php else: ?>
+    <div class="ui-table-wrap ops-table-wrap">
+        <table class="ui-table ops-table inventory-table inventory-history-table">
+            <caption class="sr-only">Inventory movement history</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Date &amp; account</th>
+                    <th scope="col">Product &amp; variant</th>
+                    <th scope="col">Change</th>
+                    <th scope="col">Source &amp; reason</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($historyRows as $movement):
+                $difference = (int) $movement['after_quantity'] - (int) $movement['before_quantity'];
+                $deltaTone = $difference > 0 ? 'success' : ($difference < 0 ? 'danger' : 'neutral');
+                $sourceLabel = ['opening' => 'Opening balance', 'initial' => 'Initial stock', 'manual' => 'Manual adjustment', 'order' => 'Order activity'][$movement['source']] ?? $movement['source'];
+            ?>
+                <tr>
+                    <td>
+                        <strong><?= request_escape(date('M j, Y · H:i', strtotime($movement['created_at']))) ?></strong>
+                        <small><?= request_escape(trim(($movement['firstname'] ?? '') . ' ' . ($movement['lastname'] ?? '')) ?: 'System') ?></small>
+                    </td>
+                    <td>
+                        <strong><?= request_escape($movement['name']) ?></strong>
+                        <small><?= request_escape($movement['color']) ?> · Size <?= (int) $movement['eu_size'] ?></small>
+                    </td>
+                    <td>
+                        <span class="ui-badge ui-badge--<?= $deltaTone ?>"><?= $difference > 0 ? '+' . $difference : $difference ?></span>
+                        <small><?= (int) $movement['before_quantity'] ?> → <?= (int) $movement['after_quantity'] ?> pairs</small>
+                    </td>
+                    <td>
+                        <span class="ui-badge ui-badge--neutral"><?= request_escape($sourceLabel) ?></span>
+                        <small><?= request_escape($movement['reason']) ?></small>
+                        <?php if ($movement['order_id'] && (AdminAccess::allowed($conn, (int) $currentUser['user_id']) || $inventoryOps->query('SELECT 1 FROM admin_order_work WHERE order_kind=? AND order_id=? AND assignee=? AND confirmed_at IS NOT NULL', [$movement['order_kind'], $movement['order_id'], $currentUser['user_id']])->fetchColumn())): ?>
+                            <a class="request-link" href="<?= request_escape(($currentUser['role'] ?? '') === 'staff' ? app_url('views/staff/workspace.php?kind=' . $movement['order_kind'] . '&order=' . (int) $movement['order_id']) : admin_request_url(['view' => $movement['order_kind'] === 'ready' ? 'ready' : 'requests'], (int) $movement['order_id'])) ?>">View order →</a>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php endif; ?>
+    <?php if ($historyCount > 20): ?>
+    <nav class="ui-pagination admin-pagination" aria-label="Movement pages">
+        <?php if ($historyPage > 1): ?><a class="ui-btn--secondary" href="<?= request_escape($stockLink(['hp' => $historyPage - 1])) ?>">Previous</a><?php endif; ?>
+        <span>Page <?= $historyPage ?> of <?= (int) ceil($historyCount / 20) ?></span>
+        <?php if ($historyPage * 20 < $historyCount): ?><a class="ui-btn--secondary" href="<?= request_escape($stockLink(['hp' => $historyPage + 1])) ?>">Next</a><?php endif; ?>
+    </nav>
+    <?php endif; ?>
+</section>
+<script src="<?= request_escape(app_url('src/js/inventory.js?v=8')) ?>" defer></script>

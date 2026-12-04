@@ -6,9 +6,11 @@
     const guide = document.querySelector('[data-payment-guide]');
     const trigger = guide?.querySelector('summary');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const closeIcon = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
     const common = {
         buttonsStyling: false,
         showCloseButton: true,
+        closeButtonHtml: closeIcon,
         closeButtonAriaLabel: 'Dismiss message',
         customClass: { popup: 'veltra-message', confirmButton: 'veltra-message-button' },
         ...(reducedMotion ? { showClass: { popup: '' }, hideClass: { popup: '' } } : {}),
@@ -25,9 +27,9 @@
         });
     };
     const toastIcons = {
-        success: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 12 4 4 8-8"/></svg>',
-        error: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m8 8 8 8M16 8l-8 8"/></svg>',
-        info: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 11v6M12 7h.01"/></svg>',
+        success: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.8"/></svg>',
+        error: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/></svg>',
+        info: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 11v5.5"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/></svg>',
     };
     const toast = (options) => Swal.fire({
         ...common,

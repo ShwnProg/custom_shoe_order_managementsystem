@@ -30,6 +30,14 @@ $summaryMessage=match(true){
  $summaryBalance===0=>'No payment is due for this order.',
  default=>'Complete payment securely through Stripe.',
 };
+$summarySwitchMethods=ReadyPairOrders::checkoutMethods($conn);
+$summaryFulfillment=$opKind==='ready'?($opOrder['fulfillment']??'delivery'):(json_decode($opOrder['shoe_snapshot']??'null',true)['request_details']['fulfillment']??'delivery');
+if($summaryFulfillment==='pickup')unset($summarySwitchMethods['cod']);
+$summaryCanSwitch=!$opAdmin&&!$summaryPaid&&!$summaryLegacy&&$opTotals['received']===0&&$opTotals['refund_pending']===0&&$opPending===0&&!$opStripeActive
+    &&$opWork['fulfillment']==='unconfirmed'&&empty($opWork['confirmed_at'])&&!DeliveryWorkflow::paused($opWork)
+    &&count($summarySwitchMethods)>1
+    &&($opKind==='ready'?in_array($opOrder['status'],['awaiting_payment','cod_pending'],true):(DeliveryWorkflow::installed($conn)&&$opOrder['status']==='accepted'));
+$summaryCurrentChoice=$summaryCOD?'cod':'card';
 ?>
 <div class="order-panel-heading"><h2 id="payment-records-title"><?= $opKind==='ready'?'Order summary':'Payment summary' ?></h2><span class="order-payment-badge" data-tone="<?= $summaryTone ?>"><?php if($summaryTone==='paid')echo customer_icon('check'); ?><?= request_escape($summaryState) ?></span></div>
 <dl class="order-costs">
@@ -49,8 +57,30 @@ $summaryMessage=match(true){
  <?php endif; ?>
 </dl>
 <?php if($summaryStudio&&!empty($fixedStudio)&&!empty($quote['message'])&&$quote['message']!=='Fixed 3D catalog price confirmed at checkout.'): ?><p class="flow-quote-note"><strong>Message from VELTRA</strong><br><?= request_escape($quote['message']) ?></p><?php endif; ?>
-<div class="order-payment-method"><?= customer_icon($summaryCOD?'fulfillment':'payments') ?><div><strong><?= request_escape($summaryMethodLabel) ?></strong>
- <p><?= request_escape($summaryMessage) ?></p></div></div>
+<div class="order-payment-method-block">
+ <div class="order-payment-method"><?= customer_icon($summaryCOD?'fulfillment':'payments') ?><div class="order-payment-method__copy"><strong><?= request_escape($summaryMethodLabel) ?></strong><p><?= request_escape($summaryMessage) ?></p></div></div>
+ <?php if($summaryCanSwitch): ?>
+ <details class="payment-method-switch">
+  <summary class="payment-method-switch__trigger"><span>Change payment option</span><?= customer_icon('chevron', 'payment-method-switch__chevron') ?></summary>
+  <form class="payment-method-switch__form" method="post" action="<?= request_escape($opAction) ?>">
+   <?php $opFields(); ?>
+   <fieldset class="payment-method-switch__options">
+    <legend class="sr-only">Choose a payment option</legend>
+    <?php foreach($summarySwitchMethods as $methodKey=>$methodLabel):
+     $methodHint=$methodKey==='cod'?'Pay in cash when your order is delivered.':'Pay securely online by card through Stripe.';
+    ?>
+    <label class="payment-method-option">
+     <input type="radio" name="payment_method" value="<?= request_escape($methodKey) ?>" <?= $summaryCurrentChoice===$methodKey?'checked':'' ?> required>
+     <span><strong><?= request_escape($methodLabel) ?></strong><small><?= request_escape($methodHint) ?></small></span>
+    </label>
+    <?php endforeach; ?>
+   </fieldset>
+   <p class="order-muted payment-method-switch__hint">Your total stays the same. You can change this before VELTRA confirms your order.</p>
+   <button type="submit" name="action" value="switch_payment_method" class="request-secondary payment-method-switch__submit">Save payment option</button>
+  </form>
+ </details>
+ <?php endif; ?>
+</div>
 <?php if(!empty($opWork['reservation_expires_at'])&&$opWork['stock_state']==='reserved'): ?><p class="ready-payment-note">These shoes are temporarily reserved. Complete payment within one hour of checkout or quote acceptance. An unfinished payment is checked before stock is released.</p><?php elseif($opWork['stock_state']==='released'&&!in_array($opOrder['status'],['cancelled','rejected','completed'],true)&&($opKind==='ready'||($opOrder['shoe_source']??'')==='catalog')): ?><p class="ready-payment-note">The unpaid reservation was released. Stock will be checked again when payment is retried.</p><?php endif; ?>
 <?php if($opStripeReady&&($opStripeCanPay||$opStripeActive)):require __DIR__.'/order-card-payment.php';elseif(!$summaryPaid&&!$summaryCOD&&$opStripeCanPay): ?><p class="request-notice" role="status">Card payments are temporarily unavailable. Please try again later or contact VELTRA for help.</p><?php endif; ?>
 <?php if($opStripeActive): ?><p class="order-muted order-payment-help">You can check payment status or close an unfinished payment before trying another method.</p><?php endif; ?>

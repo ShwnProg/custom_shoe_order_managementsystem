@@ -7,10 +7,11 @@ require_once __DIR__ . '/components/page-header.php';
 $currentUser = require_authenticated_user($conn);
 $activePage = 'templates';
 $title = 'Customize';
-$additionalStyles = ['src/css/shop.css?v=8'];
+$additionalStyles = ['src/css/shop.css?v=9'];
 require_once __DIR__ . '/../../config/custom_requests.php';
 $catalog = new Catalog($conn);
 $products = $catalog->products();
+$shopCategories = $catalog->categories();
 $publicCatalog = false;
 
 ob_start();
@@ -62,9 +63,9 @@ ob_start();
             <div class="shop-toolbar">
                 <nav class="category-tabs" aria-label="Shop categories">
                     <a class="is-active" href="?category=all" data-category-filter="all" aria-current="page">All</a>
-                    <a href="?category=low-top" data-category-filter="low-top">Low top</a>
-                    <a href="?category=high-top" data-category-filter="high-top">High top</a>
-                    <a href="?category=slip-on" data-category-filter="slip-on">Slip on</a>
+                    <?php foreach ($shopCategories as $catRow): ?>
+                        <a href="?category=<?= htmlspecialchars(rawurlencode($catRow['slug']), ENT_QUOTES, 'UTF-8') ?>" data-category-filter="<?= htmlspecialchars($catRow['slug'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($catRow['name'], ENT_QUOTES, 'UTF-8') ?></a>
+                    <?php endforeach; ?>
                 </nav>
                 <form class="shop-search" method="get" action="<?= htmlspecialchars(app_url('views/customer/collection.php'), ENT_QUOTES, 'UTF-8') ?>" role="search">
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>

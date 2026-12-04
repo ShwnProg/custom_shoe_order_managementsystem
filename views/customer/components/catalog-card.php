@@ -5,8 +5,8 @@ $productUrl = $publicCatalog
 $stock = (int) $product['max_stock'];
 $stockStyle = $stock === 0 ? 'out' : ($stock <= 2 ? 'low' : 'in');
 $stockLabel = ['out' => 'Sold out', 'low' => 'Few left', 'in' => 'In stock'][$stockStyle];
-$category = Catalog::CATEGORIES[$product['category']] ?? '';
-$price = (float) $product['base_price'];
+$category = isset($catalog) && $catalog instanceof Catalog ? $catalog->categorySlug((string) $product['category']) : (Catalog::CATEGORIES[$product['category']] ?? '');
+$priceLabel = Catalog::formatPriceRange($product, true);
 ?>
 <li class="product-card<?= $stockStyle === 'out' ? ' is-sold-out' : ($stockStyle === 'low' ? ' is-low-stock' : '') ?>" data-product-id="<?= (int) $product['id'] ?>" data-category="<?= request_escape($category) ?>">
     <a class="product-card__media" href="<?= request_escape($productUrl) ?>">
@@ -17,7 +17,7 @@ $price = (float) $product['base_price'];
         <div class="product-card__meta"><span><?= request_escape($product['category']) ?></span><span class="stock stock--<?= $stockStyle ?>"><i aria-hidden="true"></i><?= $stockLabel ?></span></div>
         <div class="product-card__title-row">
             <h3 class="product-card__name"><a href="<?= request_escape($productUrl) ?>"><?= request_escape($product['name']) ?></a></h3>
-            <p class="product-card__price">&#8369;<?= number_format($price, fmod($price, 1) === 0.0 ? 0 : 2) ?></p>
+            <p class="product-card__price"><?= request_escape($priceLabel) ?></p>
         </div>
         <div class="product-card__actions">
             <?php if ($stock === 0): ?>

@@ -77,11 +77,11 @@ final class AdminOperations
         try{
             $order=$this->order($kind,$id,$admin?null:$actor,true);$work=$this->work($kind,$order,true);
             $rules=OrderManagement::rules($kind,$order,$work,$this->totals($kind,$id)['received']);
-            if(in_array($action,['payment_entry','payment_verify','cod_collect','refund_record','payment_reconcile','cancel','reject'],true))StripePayments::guardManual($this->db,$kind,$id);
+            if(in_array($action,['payment_entry','payment_verify','cod_collect','refund_record','payment_reconcile','cancel','reject','switch_payment_method'],true))StripePayments::guardManual($this->db,$kind,$id);
             if($admin&&!AdminAccess::allowed($this->db,$actor))throw new DomainException('Administrator access required.');
             if(in_array($action,['payment_entry','cod_collect','refund_record','payment_reconcile'],true)&&preg_match('/^[a-f0-9]{32}$/D',(string)($in['submission_key']??''))&&($priorEntry=$this->query('SELECT * FROM admin_payments WHERE submission_key=?',[$in['submission_key']])->fetch(PDO::FETCH_ASSOC))){if($priorEntry['order_kind']!==$kind||(int)$priorEntry['order_id']!==$id||(int)$priorEntry['submitted_by']!==$actor)throw new DomainException('This submission key belongs to another operation.');if((int)$priorEntry['amount_centavos']!==self::money($in['amount']??null)||$priorEntry['entry_kind']!==($action==='refund_record'?'refund':($in['entry_kind']??'payment')))throw new DomainException('This form was already used for a different amount or entry.');$this->db->commit();return;}
             if((string)$work['version']!==($in['work_version']??null))throw new DomainException('This order changed. Reload before continuing.');
-            if(DeliveryWorkflow::managed($order)&&!in_array($action,['payment_entry','payment_verify','payment_reject','refund_record','payment_reconcile','cancel','reject','quote_amend'],true))throw new DomainException('Use the assigned delivery workflow.');
+            if(DeliveryWorkflow::managed($order)&&!in_array($action,['payment_entry','payment_verify','payment_reject','refund_record','payment_reconcile','cancel','reject','quote_amend','switch_payment_method'],true))throw new DomainException('Use the assigned delivery workflow.');
             if(DeliveryWorkflow::managed($order)&&in_array($action,['payment_entry','payment_reconcile'],true))throw new DomainException('Use Stripe for Card payments or the COD collection report for cash.');
             $before=$work;
             if(in_array($action,['cod_collect','refund_record','payment_reconcile'],true)){
@@ -107,6 +107,8 @@ final class AdminOperations
                 if($admin)$this->require($actor,'review');
                 $this->cancel($kind,$order,$work,['_actor'=>$actor]+$in,$admin);
                 if($action==='reject')$this->query("UPDATE custom_design_requests SET status='rejected' WHERE id=?",[$id]);
+            }elseif($action==='switch_payment_method'){
+                $this->switchPaymentMethod($kind,$order,$work,$actor,$admin,$in);
             }elseif($admin&&$action==='quote_amend'){
                 if($kind==='request'&&$order['shoe_source']==='studio')throw new DomainException('3D order prices are confirmed at checkout and cannot be manually quoted.');
                 $this->require($actor,'review');if($kind!=='request'||!in_array($order['status'],['quoted','declined'],true))throw new DomainException('Only an unaccepted quote can be withdrawn.');
@@ -146,7 +148,7 @@ final class AdminOperations
             }else throw new DomainException('This action is unavailable.');
             $this->query('UPDATE admin_order_work SET version=version+1 WHERE order_kind=? AND order_id=?',[$kind,$id]);
             $table=$kind==='ready'?'ready_pair_orders':'custom_design_requests';$this->query("UPDATE $table SET updated_at=NOW() WHERE id=?",[$id]);
-            $actionLabel=['cod_collect'=>'COD collection recorded','refund_record'=>'Completed external refund recorded','payment_reconcile'=>'External payment reconciled'][$action]??str_replace('_',' ',$action);
+            $actionLabel=['cod_collect'=>'COD collection recorded','refund_record'=>'Completed external refund recorded','payment_reconcile'=>'External payment reconciled','switch_payment_method'=>'Payment method changed'][$action]??str_replace('_',' ',$action);
             $this->audit($actor,$kind,$id,$actionLabel,$before,$this->work($kind,$order));
             if($action==='payment_verify'&&($payout=$this->query("SELECT id FROM admin_payments WHERE id=? AND order_kind=? AND order_id=? AND method='cod' AND entry_kind='payment' AND status='verified'",[$in['payment_id']??0,$kind,$id])->fetchColumn()))(new DeliveryWorkflow($this->db))->notifyCompletionReady($kind,$id,(int)$payout);
             $this->db->commit();
@@ -255,5 +257,53 @@ final class AdminOperations
             $this->query("UPDATE ready_pair_orders SET status='cancelled',cancelled_at=NOW() WHERE id=?",[$order['id']]);
         }
         $this->query("UPDATE admin_order_work SET fulfillment='cancelled',stock_state=IF(stock_state='consumed','consumed','released'),internal_notes=CONCAT(COALESCE(internal_notes,''),?) WHERE order_kind=? AND order_id=?",["\nCancellation: ".$reason.($shoeReturn!==''?"\nShoe return: ".$shoeReturn:''),$kind,$order['id']]);
+    }
+    private function switchPaymentMethod(string $kind,array $order,array $work,int $actor,bool $admin,array $in): void
+    {
+        if($admin)throw new DomainException('Customers choose their own payment method from My Orders.');
+        $method=self::text($in,'payment_method',20,true);
+        $allowedMethods=ReadyPairOrders::checkoutMethods($this->db);
+        if(!isset($allowedMethods[$method]))throw new DomainException('Choose an available payment method.');
+        if($method==='card'&&!StripeCardPayments::available($this->db))throw new DomainException('Card payments are temporarily unavailable.');
+        if($work['fulfillment']!=='unconfirmed'||!empty($work['confirmed_at'])||DeliveryWorkflow::paused($work)||!empty($work['legacy_verified']))throw new DomainException('Payment method can only be changed before the order is confirmed.');
+        $totals=$this->totals($kind,(int)$order['id']);
+        $pending=(bool)$this->query("SELECT 1 FROM admin_payments WHERE order_kind=? AND order_id=? AND entry_kind='payment' AND status='pending'",[$kind,$order['id']])->fetchColumn();
+        if($totals['received']>0||$pending)throw new DomainException('Payment method cannot be changed after a payment has been submitted or received.');
+        if($kind==='ready'){
+            if(!in_array($order['status'],['awaiting_payment','cod_pending'],true))throw new DomainException('This order is no longer awaiting payment.');
+            if($method==='cod'&&($order['fulfillment']??'')!=='delivery')throw new DomainException('Cash on Delivery is available only for delivery orders.');
+            $current=$order['payment_method']??'card';
+            if($current===$method)return;
+            $reservations=new OrderReservations($this->db);
+            if($method==='cod'){
+                $reservations->ensure('ready',$order,$actor);
+                $reservations->deadline('ready',(int)$order['id'],false);
+                $this->query("UPDATE ready_pair_orders SET payment_method='cod',status='cod_pending' WHERE id=?",[$order['id']]);
+            }else{
+                $this->query("UPDATE ready_pair_orders SET payment_method='card',status='awaiting_payment' WHERE id=?",[$order['id']]);
+                if($work['stock_state']==='reserved')$reservations->deadline('ready',(int)$order['id'],true);
+            }
+        }else{
+            if(!DeliveryWorkflow::installed($this->db))throw new DomainException('Apply the delivery workflow migration before switching payment methods.');
+            if($order['status']!=='accepted'||!empty($order['payment_verified']))throw new DomainException('Payment method can only be changed while this accepted order is awaiting payment.');
+            $shoe=json_decode($order['shoe_snapshot']??'null',true);
+            $fulfillment=$shoe['request_details']['fulfillment']??'delivery';
+            if($method==='cod'&&$fulfillment==='pickup')throw new DomainException('Cash on Delivery is available only for delivery orders.');
+            $current=$order['payment_method']??'card';
+            if($current===$method)return;
+            $reservations=new OrderReservations($this->db);
+            if($method==='cod'){
+                if(($order['shoe_source']??'')==='catalog'){
+                    $reservations->ensure('request',$order,$actor);
+                    $reservations->deadline('request',(int)$order['id'],false);
+                }
+                $this->query("UPDATE custom_design_requests SET payment_method='cod',version=version+1 WHERE id=?",[$order['id']]);
+                $this->query("INSERT INTO custom_request_events(request_id,actor_id,label,message) VALUES(?,?,'Payment method updated','Switched to Cash on Delivery (COD).')",[$order['id'],$actor]);
+            }else{
+                $this->query("UPDATE custom_design_requests SET payment_method='card',version=version+1 WHERE id=?",[$order['id']]);
+                if(($order['shoe_source']??'')==='catalog'&&$work['stock_state']==='reserved')$reservations->deadline('request',(int)$order['id'],true);
+                $this->query("INSERT INTO custom_request_events(request_id,actor_id,label,message) VALUES(?,?,'Payment method updated','Switched to Credit or debit card.')",[$order['id'],$actor]);
+            }
+        }
     }
 }

@@ -73,13 +73,33 @@ function ownedCartItem(item) {
     return item?.customerId ? item.customerId === cartOwner : item?.type !== "custom_design";
 }
 
+const liveCartVariants = (() => {
+    const el = document.getElementById("veltra-cart-variants");
+    if (!el) return null;
+    try { return JSON.parse(el.textContent || "{}"); } catch { return null; }
+})();
+
 function readCart() {
     return rawCart().filter(ownedCartItem).filter(function (item) {
             return item && Number.isFinite(Number(item.id)) && typeof item.name === "string"
                 && Number.isFinite(Number(item.price)) && Number(item.quantity) > 0;
         }).map(function (item) {
-            return { ...item, id: Number(item.id), price: Number(item.price), quantity: Math.min(99, Number(item.quantity)) };
-        });
+            const normalized = { ...item, id: Number(item.id), price: Number(item.price), quantity: Math.min(99, Number(item.quantity)) };
+            if (liveCartVariants && normalized.type !== "custom_design" && normalized.variantId) {
+                const live = liveCartVariants[String(normalized.variantId)];
+                if (!live || live.stock < 1) return null;
+                return {
+                    ...normalized,
+                    name: live.name || normalized.name,
+                    color: live.color || normalized.color,
+                    size: live.size || normalized.size,
+                    price: Number(live.price),
+                    stock: Number(live.stock),
+                    quantity: Math.min(normalized.quantity, Number(live.stock)),
+                };
+            }
+            return normalized;
+        }).filter(Boolean);
 }
 
 function writeCart(cart) {

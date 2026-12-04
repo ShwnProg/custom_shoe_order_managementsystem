@@ -8,7 +8,7 @@
   const select=button=>{buttons.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));panels.forEach(panel=>panel.hidden=panel.dataset.stockColorPanel!==button.dataset.stockColor);
    const image=panels.find(panel=>panel.dataset.stockColorPanel===button.dataset.stockColor)?.querySelector('img'),thumbnail=card.querySelector('[data-stock-thumbnail]');
    if(image&&thumbnail){thumbnail.src=image.src;thumbnail.style.cssText=image.style.cssText;}
-   if(card.hasAttribute('data-stock-target-color')){const context=document.querySelector('.inventory-focus-notice span');if(context)context.textContent=card.querySelector('h2').textContent.trim()+' · '+button.textContent.trim();}
+   if(card.hasAttribute('data-stock-target-color')){const context=document.querySelector('.inventory-focus-notice span');const colorLabel=button.querySelector('.inventory-color-label')?.textContent.trim()||button.textContent.trim();if(context)context.textContent=card.querySelector('h2').textContent.trim()+' · '+colorLabel;}
    try{sessionStorage.setItem('veltra-stock-color-'+card.dataset.inventoryProduct,button.dataset.stockColor);}catch{}};
   buttons.forEach(button=>button.addEventListener('click',()=>select(button)));
   if(buttons.length)select(buttons.find(button=>button.dataset.stockColor===selected)||buttons[0]);
