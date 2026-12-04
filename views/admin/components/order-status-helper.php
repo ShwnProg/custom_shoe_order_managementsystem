@@ -38,6 +38,7 @@ if (!function_exists('admin_order_status_badge')) {
             return ['label' => 'Completed', 'tone' => 'success', 'needs_action' => false];
         }
 
+        if(DeliveryWorkflow::paused($row))return ['label'=>DeliveryWorkflow::exceptionSummary($row)['label'],'tone'=>'warning','needs_action'=>($row['exception_status']??'')!=='returning'];
         // Pending payment verification always needs admin action (warning)
         if ($pendingPayments > 0 && !$paid) {
             return ['label' => 'Verify payment', 'tone' => 'warning', 'needs_action' => true];

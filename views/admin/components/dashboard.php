@@ -27,18 +27,18 @@ $recentTypeKey=static fn(array $item):string=>$item['kind']==='ready'?'ready':((
 ?>
 <nav class="ui-kpi-grid" aria-label="Order overview">
     <a class="ui-kpi ui-kpi--priority" href="<?= request_escape(admin_request_url(['view'=>'orders','stage'=>'admin'])) ?>"<?= $workload['admin_count']>0?' data-active="true"':'' ?>>
-        <span class="ui-kpi-head"><span class="ui-kpi-label">Needs action</span><?= customer_icon('chevron') ?></span>
+        <span class="ui-kpi-head"><span class="ui-kpi-label">Needs your action</span><?= customer_icon('chevron') ?></span>
         <strong class="ui-kpi-value"><?= $workload['admin_count'] ?></strong>
-        <span class="ui-kpi-sub"><?= $workload['admin_count']>0?'Orders waiting on your team':'All caught up' ?></span>
+        <span class="ui-kpi-sub"><?= $workload['admin_count']>0?'Orders awaiting your decision':'All caught up' ?></span>
     </a>
     <a class="ui-kpi" href="<?= request_escape(admin_request_url(['view'=>'orders','stage'=>'action'])) ?>">
         <span class="ui-kpi-head"><span class="ui-kpi-label">Waiting for customer</span><?= customer_icon('chevron') ?></span>
         <strong class="ui-kpi-value"><?= $workload['action_count'] ?></strong>
-        <span class="ui-kpi-sub"><?= $workload['action_count']>0?'Quotes, payments, or drop-offs':'None waiting' ?></span>
+        <span class="ui-kpi-sub"><?= $workload['action_count']>0?'Quotes, payments, or shoe shipping':'None waiting' ?></span>
     </a>
-    <a class="ui-kpi" href="<?= request_escape(admin_request_url(['view'=>'orders','stage'=>'progress'])) ?>">
-        <span class="ui-kpi-head"><span class="ui-kpi-label">Active orders</span><?= customer_icon('chevron') ?></span>
-        <strong class="ui-kpi-value"><?= $workload['progress_all'] ?></strong>
+    <a class="ui-kpi" href="<?= request_escape(admin_request_url(['view'=>'orders','stage'=>'staff'])) ?>">
+        <span class="ui-kpi-head"><span class="ui-kpi-label">Staff working</span><?= customer_icon('chevron') ?></span>
+        <strong class="ui-kpi-value"><?= $workload['staff_count'] ?></strong>
         <span class="ui-kpi-sub"><?= $workload['completed_count'] ?> completed · <?= $workload['all_count'] ?> total</span>
     </a>
 </nav>

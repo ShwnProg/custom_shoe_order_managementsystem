@@ -41,11 +41,11 @@ ob_start();
                     </a>
                 </li>
                 <li>
-                    <a class="option-card" href="<?= htmlspecialchars(storefront_url('design-request'), ENT_QUOTES, 'UTF-8') ?>">
+                    <a class="option-card" href="<?= htmlspecialchars(storefront_url('design-request',['source'=>'catalog']), ENT_QUOTES, 'UTF-8') ?>">
                         <span class="option-card__icon"><i class="fa-solid fa-camera" aria-hidden="true"></i></span>
                         <span class="option-card__content">
-                            <span class="option-card__title">Upload a Design Reference</span>
-                            <span class="option-card__description">Send reference images for your own shoes or a VELTRA pair.</span>
+                            <span class="option-card__title">Customize a VELTRA pair</span>
+                            <span class="option-card__description">Choose a VELTRA pair and upload your design reference.</span>
                         </span>
                         <i class="option-card__arrow fa-solid fa-arrow-right" aria-hidden="true"></i>
                     </a>

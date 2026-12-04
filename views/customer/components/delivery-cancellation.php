@@ -1,9 +1,9 @@
 <?php
 require_once __DIR__.'/icon.php';
-if(!DeliveryWorkflow::managed($opOrder)||in_array($opOrder['status'],['cancelled','rejected','completed'],true)||in_array($opWork['fulfillment'],['shipped','delivered','completed','cancelled'],true))return;
+if(!DeliveryWorkflow::managed($opOrder)||in_array($opOrder['status'],['cancelled','rejected','completed'],true)||(in_array($opWork['fulfillment'],['shipped','delivered','completed','cancelled'],true)&&!($opAdmin&&($opWork['exception_status']??'')==='returned'&&!empty($opWork['return_received_at']))))return;
 if(!$opAdmin&&$opWork['confirmed_at']){ ?><p class="order-muted">This order is confirmed. Contact VELTRA to request cancellation.</p><?php return; }
 ?>
-<section class="request-panel workflow-cancel-panel <?= $opAdmin?'admin-danger':'' ?>" aria-label="Order cancellation">
+<section id="order-cancellation" class="request-panel workflow-cancel-panel <?= $opAdmin?'admin-danger':'' ?>" aria-label="Order cancellation">
 <details class="workflow-disclosure">
     <summary><span>Cancel this order</span><?= customer_icon('chevron','workflow-disclosure-chevron') ?></summary>
     <div class="workflow-disclosure-body">

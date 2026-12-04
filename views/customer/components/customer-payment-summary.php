@@ -21,6 +21,7 @@ $summaryMethod=$summaryLatest['method']??($opOrder['payment_method']??'card');
 if(!$summaryPaid&&!$summaryCOD&&$opStripeCanPay)$summaryMethod='card';
 $summaryMethodLabel=['card'=>'Credit or debit card','cod'=>'Cash on Delivery','cash'=>'Cash','gcash'=>'GCash','bank'=>'Bank transfer'][$summaryMethod]??'Payment';
 $summaryMessage=match(true){
+ DeliveryWorkflow::paused($opWork)=>'This order is paused for review. Recorded payments are preserved; VELTRA will confirm the next step.',
  $summaryLegacy=>'Payment verified. Contact the shop for the original receipt.',
  $summaryPaid=>($summaryLatest&&$summaryLatest['verified_at']?'Confirmed on '.date('M j, Y',strtotime($summaryLatest['verified_at'])):'Payment confirmed'),
  $opPending>0=>'Your payment record is awaiting review.',

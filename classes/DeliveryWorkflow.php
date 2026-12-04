@@ -22,6 +22,26 @@ final class DeliveryWorkflow
         $q=$this->db->prepare("UPDATE $table SET workflow_version=1 WHERE id=?");$q->execute([$id]);
     }
     public static function payment(array $order): string {return $order['payment_method']??'card';}
+    public static function exceptionsInstalled(PDO $db): bool {
+        static $known=[];$key=spl_object_id($db);
+        return $known[$key]??=(bool)$db->query("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='admin_order_work' AND column_name='exception_status'")->fetchColumn();
+    }
+    public static function paused(array $work): bool {return in_array($work['exception_status']??'', ['pending','returning','returned'],true);}
+    /** Customer-safe wording: internal findings remain visible only in operational views. */
+    public static function exceptionSummary(array $work): array {
+        return match($work['exception_status']??'') {
+            'pending'=>['label'=>'Awaiting Admin review','description'=>($work['exception_type']??'')==='inspection_issue'?'Shoe inspection needs review. VELTRA will confirm the next step before production.':'A delivery issue is being reviewed. VELTRA will confirm the next step.'],
+            'returning'=>['label'=>'Returning to VELTRA','description'=>'The return is being arranged. VELTRA will record receipt before resolving the order.'],
+            'returned'=>['label'=>'Return received','description'=>'VELTRA has received the returned shoes. Admin is reviewing the resolution.'],
+            default=>['label'=>'','description'=>''],
+        };
+    }
+    /** Insert in the same transaction as verification, so rollback also removes the notification. */
+    public function notifyCompletionReady(string $kind,int $id,int $paymentId): void {
+        $ops=new AdminOperations($this->db);$order=$ops->order($kind,$id);$work=$ops->work($kind,$order);
+        if(!self::managed($order)||self::payment($order)!=='cod'||self::paused($work)||$work['fulfillment']!=='delivered'||empty($work['delivered_at'])||!self::staff($this->db,(int)$work['assignee']))return;
+        if((int)$order['due_centavos']>0&&$ops->totals($kind,$id)['received']>=(int)$order['due_centavos'])$this->notify((int)$work['assignee'],$kind,$id,'Payment verified. This order is ready to complete.',"complete-ready:$kind:$id:$paymentId");
+    }
     public function notify(int $actor,string $kind,int $id,string $message,string $key): void {
         $q=$this->db->prepare('INSERT IGNORE INTO admin_notifications(user_id,event_key,order_kind,order_id,message) VALUES(?,?,?,?,?)');$q->execute([$actor,$key,$kind,$id,$message]);
     }
@@ -35,6 +55,7 @@ final class DeliveryWorkflow
             if(in_array($order['status'],['cancelled','rejected','completed'],true)||$work['fulfillment']==='completed')throw new DomainException('This order is closed.');
             $before=$work;$stage=$work['fulfillment'];$paid=$ops->totals($kind,$id)['received']>=(int)$order['due_centavos'];
             $cod=self::payment($order)==='cod';$next=$stage;
+            if(self::paused($work)&&!in_array($action,['reassign','work_notes','exception_continue','exception_retry','exception_return','return_received'],true))throw new DomainException('This order is paused. Resolve the reported issue before continuing.');
             if(in_array($action,['confirm_assign','reassign'],true)){
                 if(!$admin)throw new DomainException('Only Admin can assign Staff.');
                 $assignee=filter_var($in['assignee']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
@@ -60,7 +81,42 @@ final class DeliveryWorkflow
             }else{
                 if(!$work['confirmed_at']||!$work['assignee'])throw new DomainException('Admin must confirm and assign this order first.');
                 if(!$cod&&!$paid)throw new DomainException('Card payment is not settled.');
-                if($action==='cod_report'){
+                if(in_array($action,['inspection_issue','delivery_issue','exception_continue','exception_retry','exception_return','return_received'],true)){
+                    if(!self::exceptionsInstalled($this->db))throw new DomainException('Apply the order-exception migration before recording this issue.');
+                    $reason=AdminOperations::text($in,'reason',1500,true);$state=$work['exception_status']??'';
+                    if(in_array($action,['inspection_issue','delivery_issue'],true)){
+                        if($action==='inspection_issue'){
+                            if($kind!=='request'||$order['shoe_source']!=='own'||$stage!=='confirmed'||!$order['shoes_received']||$order['shoes_inspected'])throw new DomainException('Report an inspection issue after receiving customer-owned shoes, before passing inspection.');
+                            $type='inspection_issue';
+                        }else{
+                            $type=AdminOperations::text($in,'issue_type',32,true);
+                            if(!in_array($type,['delivery_failed','delivery_refused','cod_uncollected'],true))throw new DomainException('Choose a delivery issue.');
+                            if($type==='cod_uncollected'){
+                                if(!$cod||$stage!=='delivered'||$paid)throw new DomainException('Use this issue only for a delivered COD order with money still uncollected.');
+                                if($ops->query("SELECT 1 FROM admin_payments WHERE order_kind=? AND order_id=? AND status='pending' AND entry_kind='payment'",[$kind,$id])->fetchColumn())throw new DomainException('Ask Admin to review the pending collection first. Report an issue only for an actual collection failure.');
+                            }elseif($stage!=='shipped')throw new DomainException('Report failed or refused delivery while the shipment is in transit.');
+                        }
+                        $ops->query("UPDATE admin_order_work SET exception_type=?,exception_status='pending',exception_notes=?,exception_resolution=NULL,return_received_at=NULL WHERE order_kind=? AND order_id=?",[$type,$reason,$kind,$id]);
+                    }elseif($action==='return_received'){
+                        if($state!=='returning')throw new DomainException('Admin must arrange the return before receipt can be recorded.');
+                        $ops->query("UPDATE admin_order_work SET exception_status='returned',return_received_at=NOW(),exception_resolution=? WHERE order_kind=? AND order_id=?",[$reason,$kind,$id]);
+                    }else{
+                        if(!$admin)throw new DomainException('Only Admin can resolve the reported issue.');
+                        if($action==='exception_continue'){
+                            if($state!=='pending'||$work['exception_type']!=='inspection_issue')throw new DomainException('This order has no inspection issue awaiting a decision.');
+                            $ops->query('UPDATE custom_design_requests SET shoes_inspected=0,version=version+1 WHERE id=?',[$id]);
+                        }elseif($action==='exception_return'){
+                            if($state!=='pending'||$work['exception_type']==='inspection_issue')throw new DomainException('Choose an active delivery issue to arrange a return.');
+                        }else{
+                            if(!in_array($state,['pending','returned'],true)||$work['exception_type']==='inspection_issue')throw new DomainException('This delivery issue cannot be retried at this stage.');
+                            if($work['delivered_at']&&$state!=='returned')throw new DomainException('Arrange and record physical return before shipping a delivered order again.');
+                            $next=$state==='returned'?'packing':'shipped';
+                            $ops->query('UPDATE admin_order_work SET delivered_at=NULL WHERE order_kind=? AND order_id=?',[$kind,$id]);
+                        }
+                        $ops->query('UPDATE admin_order_work SET exception_status=?,exception_resolution=? WHERE order_kind=? AND order_id=?',[$action==='exception_return'?'returning':'resolved',$reason,$kind,$id]);
+                    }
+                    if(in_array($action,['exception_continue','exception_retry','exception_return'],true)&&self::staff($this->db,(int)$work['assignee']))$this->notify((int)$work['assignee'],$kind,$id,match($action){'exception_continue'=>'Admin approved continuation. Inspect the shoes before production.','exception_retry'=>'Admin approved a delivery retry. Review your next action.',default=>'Admin arranged a return. Record receipt when the shoes arrive.'},"exception:$kind:$id:".$work['version']);
+                }elseif($action==='cod_report'){
                     if(!$cod||!$work['delivered_at'])throw new DomainException('Report COD collection after delivery.');
                     if($ops->query("SELECT 1 FROM admin_payments WHERE order_kind=? AND order_id=? AND entry_kind='payment' AND status='pending'",[$kind,$id])->fetchColumn())throw new DomainException('A collection is already awaiting verification.');
                     $amount=AdminOperations::money($in['amount']??null);$balance=(int)$order['due_centavos']-$ops->totals($kind,$id)['received'];
@@ -101,13 +157,13 @@ final class DeliveryWorkflow
                     if($kind==='request')$ops->query("UPDATE custom_design_requests SET status='shipped',version=version+1 WHERE id=?",[$id]);
                 }elseif($action==='deliver'&&$stage==='shipped'){
                     AdminOperations::text($in,'reason',500,true);$next='delivered';$ops->query('UPDATE admin_order_work SET delivered_at=NOW() WHERE order_kind=? AND order_id=?',[$kind,$id]);
-                }elseif($action==='complete'&&$stage==='delivered'&&$paid)$next='completed';
+                }elseif($action==='complete'&&$stage==='delivered'&&!empty($work['delivered_at'])&&$paid)$next='completed';
                 else throw new DomainException('This action is unavailable at the current stage.');
             }
             if($next==='completed'&&$kind==='request')$ops->query("UPDATE custom_design_requests SET status='completed',version=version+1 WHERE id=?",[$id]);
             $ops->query('UPDATE admin_order_work SET fulfillment=?,version=version+1 WHERE order_kind=? AND order_id=?',[$next,$kind,$id]);
             $table=$kind==='ready'?'ready_pair_orders':'custom_design_requests';$ops->query("UPDATE $table SET updated_at=NOW() WHERE id=?",[$id]);
-            $label=['confirm_assign'=>'Order confirmed and assigned','receive_shoes'=>'Shoes received','inspect_shoes'=>'Shoes inspected','start_production'=>'Production started','quality_check'=>'Quality check started','qc_pass'=>'Quality check passed','qc_fail'=>'qc fail','pack'=>'Packing started','ship'=>'Order shipped','deliver'=>'Order delivered','complete'=>'Order completed','cod_report'=>'COD collection reported'][$action]??str_replace('_',' ',$action);
+            $label=['inspection_issue'=>'Inspection issue reported','delivery_issue'=>'Delivery issue reported','exception_continue'=>'Inspection continuation approved','exception_retry'=>'Delivery retry approved','exception_return'=>'Return arranged','return_received'=>'Return received','confirm_assign'=>'Order confirmed and assigned','receive_shoes'=>'Shoes received','inspect_shoes'=>'Shoes inspected','start_production'=>'Production started','quality_check'=>'Quality check started','qc_pass'=>'Quality check passed','qc_fail'=>'qc fail','pack'=>'Packing started','ship'=>'Order shipped','deliver'=>'Order delivered','complete'=>'Order completed','cod_report'=>'COD collection reported'][$action]??str_replace('_',' ',$action);
             if($kind==='request'&&!in_array($action,['work_notes','reassign'],true))$ops->query('INSERT INTO custom_request_events(request_id,actor_id,label,message) VALUES(?,?,?,?)',[$id,$actor,$label==='qc fail'?'Rework recorded':$label,'']);
             $ops->audit($actor,$kind,$id,$label,$before,$ops->work($kind,$order)+['reason'=>$in['reason']??'']);
             $this->db->commit();

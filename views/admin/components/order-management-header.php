@@ -30,6 +30,7 @@ $manageBadge = admin_order_status_badge([
     'shoes_inspected' => $manageOrder['shoes_inspected'] ?? 0,
     'workflow_version' => $manageOrder['workflow_version'] ?? 0,
     'pending_payments' => $managePending,
+    'exception_status'=>$manageWork['exception_status']??null,'exception_type'=>$manageWork['exception_type']??null,
 ]);
 
 $categoryLabel = $manageRules['ready'] ? 'Ready-to-wear' : ($manageRules['studio'] ? '3D design' : 'Reference customization');
@@ -39,7 +40,8 @@ $adminSummary = '';
 if ($flowProgress['completed']) {
     $adminSummary = 'Order fulfilled and payment settled.';
 } elseif (!$flowProgress['closed']) {
-    if ($managePending > 0) {
+    if(DeliveryWorkflow::paused($manageWork)){$adminSummary=DeliveryWorkflow::exceptionSummary($manageWork)['description'];}
+    elseif ($managePending > 0) {
         $adminSummary = 'Admin review required · Pending payment entry awaiting verification.';
     } elseif (DeliveryWorkflow::managed($manageOrder) && ($manageReady || !in_array($manageStatus, ['under_review', 'changes_requested', 'quoted', 'declined'], true))) {
         if (!empty($manageWork['confirmed_at'])) {

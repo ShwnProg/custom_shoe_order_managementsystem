@@ -34,7 +34,7 @@ test('3D fixed checkout, idempotent payment and production; reference requests k
   // A lost checkout response can be retried without another order or changed billing.
   await stage();response=await customer('/views/customer/checkout.php?cart=1',{method:'POST',body:new URLSearchParams(checkout)});assert.equal(response.status,303);assert.equal(query("echo $conn->query('SELECT COUNT(*) FROM custom_design_requests')->fetchColumn();"),'1');
   response=await admin('/views/admin/customization-requests.php?view=studio&request='+id);html=await response.text();assert.equal(response.status,200);assert(!html.includes('>Send Quote</button>'));assert(!html.includes('>Start Production</button>'));
-  assert(html.includes('Calculated pricing'));assert(!html.includes('id="receipt-notes"'));
+  assert(html.includes('3D design'));assert(html.includes(((price+12500)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})), 'confirmed checkout total is displayed');assert(!html.includes('id="receipt-notes"'));
   response=await other('/views/customer/orders.php?request='+id);assert.equal(response.status,404);
   const guard=query(`$r=new CustomDesignRequests($conn);$a=(int)$conn->query("SELECT user_id FROM users WHERE role='admin'")->fetchColumn();$o=$r->find(${id},null);$n=0;foreach(['quote','produce'] as $action){try{$r->change(${id},$a,true,(int)$o['version'],$action,[]);}catch(DomainException $e){$n++;}}echo $n;`);assert.equal(guard,'2');
   // Existing payment logic is exercised with a simulated Stripe transport; no network payment.

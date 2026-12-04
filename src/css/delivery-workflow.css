@@ -536,3 +536,5 @@ body.admin-page .workflow-cancel-panel button.request-secondary:hover { backgrou
     .order-disclosure-chevron,
     .workflow-disclosure-chevron { transition: none !important; }
 }
+.workflow-exception { border-left:3px solid #a78139; padding:16px 20px; background:#fbfaf5; margin:16px 0; }
+#order-cancellation { scroll-margin-top:100px; }

@@ -36,6 +36,7 @@ if($orderId):
         'completed' => 'Delivery and payment are complete.',
         default => 'Assigned order.',
     };
+    if(DeliveryWorkflow::paused($staffWork)){$staffNextSummary=DeliveryWorkflow::exceptionSummary($staffWork)['description'];$staffBadgeLabel=DeliveryWorkflow::exceptionSummary($staffWork)['label'];$staffBadgeTone='warning';}
     $tracker = [
         'eyebrow' => $staffOrderLabel,
         'summary' => $flowProgress['closed'] ? '' : $staffNextSummary,
@@ -102,16 +103,18 @@ if($orderId):
     require __DIR__.'/../admin/components/inventory-page.php';
 else:
     $search=is_string($_GET['q']??null)?trim(mb_substr($_GET['q'],0,100)):'';$stage=is_string($_GET['stage']??null)?$_GET['stage']:'';
-    $stages=['confirmed'=>'Confirmed','production'=>'Production','quality_check'=>'Quality check','packing'=>'Packing','shipped'=>'Shipped','delivered'=>'Delivered','completed'=>'Completed'];if($stage&&!isset($stages[$stage]))$stage='';
+    $stages=['confirmed'=>'Confirmed','production'=>'Production','quality_check'=>'Quality check','packing'=>'Packing','shipped'=>'Shipped','delivered'=>'Delivered','completed'=>'Completed','awaiting_admin'=>'Awaiting Admin'];if($stage&&!isset($stages[$stage]))$stage='';
     $base=" FROM admin_order_work w LEFT JOIN ready_pair_orders r ON w.order_kind='ready' AND r.id=w.order_id LEFT JOIN custom_design_requests c ON w.order_kind='request' AND c.id=w.order_id WHERE w.assignee=? AND (r.workflow_version=1 OR c.workflow_version=1) AND COALESCE(r.status,c.status) NOT IN ('cancelled','rejected')";
-    $args=[$actor];if($stage){$base.=' AND w.fulfillment=?';$args[]=$stage;}elseif($section==='dashboard')$base.=" AND w.fulfillment<>'completed'";
+    $staffIssueSql=DeliveryWorkflow::exceptionsInstalled($conn)?"w.exception_status IN ('pending','returned')":"0";
+    $staffAwaitingSql="($staffIssueSql OR (w.fulfillment='delivered' AND EXISTS(SELECT 1 FROM admin_payments p WHERE p.order_kind=w.order_kind AND p.order_id=w.order_id AND p.entry_kind='payment' AND p.status='pending')))";
+    $args=[$actor];if($stage==='awaiting_admin'){$base.=' AND '.$staffAwaitingSql;}elseif($stage){$base.=' AND w.fulfillment=?';$args[]=$stage;}elseif($section==='dashboard')$base.=" AND w.fulfillment<>'completed'";
     if($search!==''){$base.=" AND LOCATE(?,CONCAT(w.order_id,' ',COALESCE(r.contact_name,JSON_UNQUOTE(JSON_EXTRACT(c.shoe_snapshot,'$.request_details.contact_name')))))>0";$args[]=$search;}
     $count=(int)$ops->query('SELECT COUNT(*)'.$base,$args)->fetchColumn();$pages=max(1,(int)ceil($count/20));$page=max(1,min($pages,(int)($_GET['p']??1)));
     $tasks=$ops->query("SELECT w.*,COALESCE(r.payment_method,c.payment_method) AS payment_method,COALESCE(r.status,c.status) AS order_status,COALESCE(r.status='paid',c.payment_verified,0) AS is_paid,EXISTS(SELECT 1 FROM admin_payments p WHERE p.order_kind=w.order_kind AND p.order_id=w.order_id AND p.entry_kind='payment' AND p.status='pending') AS payment_pending".$base.' ORDER BY w.due_date IS NULL,w.due_date,w.order_id DESC LIMIT 20 OFFSET '.(($page-1)*20),$args)->fetchAll(PDO::FETCH_ASSOC);
     $stageTones=['confirmed'=>'in_production','production'=>'in_production','quality_check'=>'in_production','packing'=>'in_production','shipped'=>'in_production','delivered'=>'quoted','completed'=>'completed'];
     $staffMetrics=null;
     if($section==='dashboard'){
-        $staffMetrics=$ops->query("SELECT COALESCE(SUM(w.fulfillment<>'completed'),0) AS active_count,COALESCE(SUM(w.fulfillment='completed'),0) AS completed_count,COALESCE(SUM(w.fulfillment='delivered' AND EXISTS(SELECT 1 FROM admin_payments p WHERE p.order_kind=w.order_kind AND p.order_id=w.order_id AND p.entry_kind='payment' AND p.status='pending')),0) AS awaiting_admin FROM admin_order_work w LEFT JOIN ready_pair_orders r ON w.order_kind='ready' AND r.id=w.order_id LEFT JOIN custom_design_requests c ON w.order_kind='request' AND c.id=w.order_id WHERE w.assignee=? AND (r.workflow_version=1 OR c.workflow_version=1) AND COALESCE(r.status,c.status) NOT IN ('cancelled','rejected')",[$actor])->fetch(PDO::FETCH_ASSOC) ?: ['active_count'=>0,'completed_count'=>0,'awaiting_admin'=>0];
+        $staffMetrics=$ops->query("SELECT COALESCE(SUM(w.fulfillment<>'completed'),0) AS active_count,COALESCE(SUM(w.fulfillment='completed'),0) AS completed_count,COALESCE(SUM(w.fulfillment<>'completed' AND $staffAwaitingSql),0) AS awaiting_admin FROM admin_order_work w LEFT JOIN ready_pair_orders r ON w.order_kind='ready' AND r.id=w.order_id LEFT JOIN custom_design_requests c ON w.order_kind='request' AND c.id=w.order_id WHERE w.assignee=? AND (r.workflow_version=1 OR c.workflow_version=1) AND COALESCE(r.status,c.status) NOT IN ('cancelled','rejected')",[$actor])->fetch(PDO::FETCH_ASSOC) ?: ['active_count'=>0,'completed_count'=>0,'awaiting_admin'=>0];
         $staffMetrics=array_map('intval',$staffMetrics);
         $staffMetrics['action_now']=max(0,$staffMetrics['active_count']-$staffMetrics['awaiting_admin']);
         $staffTotal=$staffMetrics['active_count']+$staffMetrics['completed_count'];
@@ -126,10 +129,10 @@ else:
         <strong class="ui-kpi-value"><?= $staffMetrics['action_now'] ?></strong>
         <span class="ui-kpi-sub"><?= $staffMetrics['action_now']>0?'Assigned orders ready for progress':'No pending task steps' ?></span>
     </a>
-    <a class="ui-kpi" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks&stage=delivered')) ?>">
+    <a class="ui-kpi" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks&stage=awaiting_admin')) ?>">
         <span class="ui-kpi-head"><span class="ui-kpi-label">Awaiting Admin</span><?= customer_icon('chevron') ?></span>
         <strong class="ui-kpi-value"><?= $staffMetrics['awaiting_admin'] ?></strong>
-        <span class="ui-kpi-sub"><?= $staffMetrics['awaiting_admin']>0?'COD collections pending verification':'None waiting' ?></span>
+        <span class="ui-kpi-sub"><?= $staffMetrics['awaiting_admin']>0?'Orders needing an Admin decision':'None waiting' ?></span>
     </a>
     <a class="ui-kpi" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks&stage=completed')) ?>">
         <span class="ui-kpi-head"><span class="ui-kpi-label">Completed tasks</span><?= customer_icon('chevron') ?></span>
@@ -164,14 +167,16 @@ else:
             $taskUrl=app_url('views/staff/workspace.php?kind='.$task['order_kind'].'&order='.$task['order_id']);
             $taskNext=['confirmed'=>$task['order_kind']==='ready'?'Start packing':'Review production requirements','production'=>'Move to quality check','quality_check'=>'Record quality check','packing'=>'Enter shipment details','shipped'=>'Record customer delivery','completed'=>'No further action'][$task['fulfillment']]??'Review order';
             if($task['fulfillment']==='delivered')$taskNext=$task['is_paid']?'Complete order':($task['payment_pending']?'Waiting for Admin verification':($task['payment_method']==='cod'?'Report COD collection':'Waiting for Card payment'));
+            if(DeliveryWorkflow::paused($task))$taskNext=($task['exception_status']??'')==='returning'?'Record physical return receipt':'Waiting for Admin review';
             $payLabel=$task['payment_method']==='cod'
                 ?($task['is_paid']?'COD · Settled':($task['payment_pending']?'COD · Awaiting verification':'COD · Uncollected'))
                 :($task['is_paid']?'Card · Paid':'Card · Unpaid');
-            $stageTone=$stageTones[$task['fulfillment']]??'under_review';
+            $stageTone=DeliveryWorkflow::paused($task)?'quoted':($stageTones[$task['fulfillment']]??'under_review');
+            $taskStageLabel=DeliveryWorkflow::paused($task)?DeliveryWorkflow::exceptionSummary($task)['label']:ucfirst(str_replace('_',' ',$task['fulfillment']));
         ?>
         <tr data-row-href="<?= request_escape($taskUrl) ?>">
             <td data-col="order"><a class="ui-ref-link admin-order-reference" href="<?= request_escape($taskUrl) ?>"><?= request_escape($taskNumber) ?></a><small><?= $task['order_kind']==='ready'?'Ready-to-wear':'Custom order' ?></small></td>
-            <td data-col="stage"><span class="request-status" data-status="<?= request_escape($stageTone) ?>"><?= request_escape(ucfirst(str_replace('_',' ',$task['fulfillment']))) ?></span></td>
+            <td data-col="stage"><span class="request-status" data-status="<?= request_escape($stageTone) ?>"><?= request_escape($taskStageLabel) ?></span></td>
             <td data-col="payment"><?= request_escape($payLabel) ?></td>
             <td data-col="next"><?= request_escape($taskNext) ?></td>
             <td data-col="due" class="ui-num"><?= request_escape($task['due_date']?date('M j, Y',strtotime($task['due_date'])):'Not set') ?></td>

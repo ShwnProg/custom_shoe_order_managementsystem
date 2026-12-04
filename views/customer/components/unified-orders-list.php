@@ -3,7 +3,7 @@ $stageFilter=is_string($_GET['stage']??null)?$_GET['stage']:'all';
 $typeFilter=is_string($_GET['type']??null)?$_GET['type']:'all';
 $search=is_string($_GET['q']??null)?mb_substr(trim($_GET['q']),0,100):'';
 $stageChoices=['all'=>'All','action'=>($adminList?'Waiting for customer':'Needs your action'),'progress'=>'In progress','completed'=>'Completed','closed'=>'Closed'];
-if($adminList)$stageChoices=['all'=>'All','admin'=>'Needs admin action','review'=>'Reference review']+$stageChoices;
+if($adminList)$stageChoices=['all'=>'All','admin'=>'Needs your action','staff'=>'Staff working','review'=>'Reference review']+$stageChoices;
 $typeChoices=['all'=>'All types','studio'=>'3D Design','reference'=>'Reference Design','ready'=>'Ready-to-wear'];
 if(!isset($stageChoices[$stageFilter]))$stageFilter='all';if(!isset($typeChoices[$typeFilter]))$typeFilter='all';
 $paged=isset($orderPage);

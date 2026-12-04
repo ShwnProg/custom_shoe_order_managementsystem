@@ -15,7 +15,7 @@ final class OrderReservations
         if(!$this->db->inTransaction())throw new LogicException('Reservation requires an order transaction.');
         if($kind!=='ready'&&($order['shoe_source']??'')!=='catalog')return;
         $ops=$this->ops();$work=$ops->work($kind,$order,true);
-        if($work['stock_state']==='reserved')return;
+        if(in_array($work['stock_state'],['reserved','consumed'],true))return;
         if($work['stock_state']==='unknown')throw new DomainException('This historical reservation needs Admin reconciliation before payment.');
         if($kind==='request'&&$work['stock_state']==='none'&&$order['status']==='accepted'){
             // Older accepted catalog quotes already deducted their pair on acceptance.

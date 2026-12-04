@@ -1,10 +1,10 @@
 # VELTRA revised plan
 
-Status: implemented in code with migration 030; see DELIVERY_WORKFLOW.md for setup, verification and presentation instructions. New orders use the three-role delivery workflow. Pre-revision orders retain their original workflow and pickup history. Existing implementation documents describe current or historical behavior.
+Status: implemented in code with migrations 030 and 031; see DELIVERY_WORKFLOW.md for setup, verification and presentation instructions. New orders use the three-role delivery workflow. Pre-revision orders retain their original workflow and pickup history. Existing implementation documents describe current or historical behavior.
 
 ## Main goal
 
-Keep the project understandable with exactly three roles: Customer, Admin and Staff. Use delivery for finished orders, with Card through Stripe or Cash on Delivery available for all three order categories. Admin assigns one Staff member per order; Staff works from a My Tasks queue. Separate order progress from payment status.
+Keep the project understandable with exactly three roles: Customer, Admin and Staff. Use delivery for finished orders, with Card through Stripe or Cash on Delivery available for all four customer journeys (the two reference journeys share one order category). Admin assigns one Staff member per order; Staff works from a My Tasks queue. Separate order progress from payment status.
 
 ## Roles and responsibilities
 
@@ -15,6 +15,16 @@ Keep the project understandable with exactly three roles: Customer, Admin and St
 | Staff | Work from My Tasks; receive/inspect customer shoes, produce custom shoes, record QC, pack, dispatch and record delivery updates for assigned orders; record stock adjustments and reported COD collections | No quotes/prices, role management, settings, refunds or financial verification; only assigned-order operational customer/contact information |
 
 Staff is one role covering production and fulfillment. Do not introduce separate cashier, warehouse, production or delivery roles. The courier is external; Staff records actual courier updates. No extra Admin approval is required for each valid production update.
+
+## Audit corrections implemented
+
+- Admin and Staff queues distinguish decisions from assigned operational work.
+- Inspection issues pause production until Admin approval or cancellation with shoe-return arrangements.
+- Failed/refused delivery and uncollected COD pause fulfillment for retry or physical return. Returned orders require receipt before Admin resolution.
+- Full COD verification notifies the current active assignee when the delivered order is ready to complete.
+- Consumed catalog stock is not reserved again during COD verification.
+- Four Customer entry choices reuse the existing 3D, reference and shop pages.
+- See DELIVERY_WORKFLOW.md for the exception actions, migration, tests and demo.
 
 ## Assignment and My Tasks
 

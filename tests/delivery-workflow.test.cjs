@@ -1,10 +1,10 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {fixture}=require('./helpers/fixture.cjs');
-test('six delivery/payment paths, single Staff assignment, authorization, QC and COD verification',{timeout:180000},async()=>{
+test('eight delivery/payment paths, single Staff assignment, authorization, QC and COD verification',{timeout:180000},async()=>{
  const f=await fixture();try{
   const {defaultDesign}=await import('../src/js/studio/state.js');const config=defaultDesign(101);config.size=40;
   const result=JSON.parse(f.run("require 'autoload.php';require 'config/custom_requests.php';require 'config/ready_orders.php';$conn->exec('USE '.getenv('FIXTURE_DB'));require 'tests/delivery-workflow.php';",{DELIVERY_CONFIG:JSON.stringify(config)}));
-  assert(result.checks>50);assert.equal(result.orders.length,6);assert.equal(result.real_money,false);
+  assert(result.checks>50);assert.equal(result.orders.length,8);assert.equal(result.real_money,false);
   const admin=f.client(),staff=f.client(),customer=f.client();await f.login(admin);const logged=await f.login(staff,'other');assert((await logged.json()).redirect.endsWith('views/staff/workspace.php'));await f.login(customer,'customer');
   for(const path of ['/views/staff/workspace.php','/views/staff/workspace.php?view=tasks','/views/staff/workspace.php?view=inventory','/views/staff/workspace.php?view=profile']){const r=await staff(path),html=await r.text();assert.equal(r.status,200,path);assert(!/Fatal error|Warning:|SQLSTATE/.test(html),path);}
   assert.equal((await staff('/views/admin/customization-requests.php?view=accounts')).status,403);

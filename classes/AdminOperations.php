@@ -148,6 +148,7 @@ final class AdminOperations
             $table=$kind==='ready'?'ready_pair_orders':'custom_design_requests';$this->query("UPDATE $table SET updated_at=NOW() WHERE id=?",[$id]);
             $actionLabel=['cod_collect'=>'COD collection recorded','refund_record'=>'Completed external refund recorded','payment_reconcile'=>'External payment reconciled'][$action]??str_replace('_',' ',$action);
             $this->audit($actor,$kind,$id,$actionLabel,$before,$this->work($kind,$order));
+            if($action==='payment_verify'&&($payout=$this->query("SELECT id FROM admin_payments WHERE id=? AND order_kind=? AND order_id=? AND method='cod' AND entry_kind='payment' AND status='verified'",[$in['payment_id']??0,$kind,$id])->fetchColumn()))(new DeliveryWorkflow($this->db))->notifyCompletionReady($kind,$id,(int)$payout);
             $this->db->commit();
         }catch(Throwable $e){$this->db->rollBack();throw $e;}
     }
@@ -235,6 +236,8 @@ final class AdminOperations
         $allowed=$kind==='request'?['under_review','changes_requested','quoted','declined','accepted']:['awaiting_payment','cod_pending','paid'];
         if($admin&&DeliveryWorkflow::managed($order))$allowed=array_merge($allowed,['in_production','quality_check']);
         $stages=$admin&&DeliveryWorkflow::managed($order)?['unconfirmed','confirmed','production','quality_check','packing']:['unconfirmed','confirmed','packing'];
+        $returned=$admin&&DeliveryWorkflow::managed($order)&&($work['exception_status']??'')==='returned'&&!empty($work['return_received_at']);
+        if($returned){$allowed[]='shipped';$stages=array_merge($stages,['shipped','delivered']);}
         if(!in_array($order['status'],$allowed,true)||!in_array($work['fulfillment'],$stages,true))throw new DomainException('This order has progressed too far for cancellation.');
         if(!$admin&&((!DeliveryWorkflow::managed($order)&&$order['status']==='accepted')||(!DeliveryWorkflow::managed($order)&&$order['status']==='paid')||$work['fulfillment']!=='unconfirmed'))throw new DomainException('Contact VELTRA to request cancellation at this stage.');
         $shoeReturn='';
@@ -242,6 +245,7 @@ final class AdminOperations
             $shoeReturn=self::text($in,'return_details',1500,true);
             $this->query("INSERT INTO custom_request_events(request_id,actor_id,label,message) VALUES(?,?,'Shoe return arrangements',?)",[$order['id'],$in['_actor'],$shoeReturn]);
         }
+        if($returned&&$work['stock_state']==='reserved')$this->query("UPDATE admin_order_work SET stock_state='consumed' WHERE order_kind=? AND order_id=?",[$kind,$order['id']]);
         if($kind==='request'){
             if($order['shoe_source']==='catalog'&&$order['status']==='accepted'&&$work['stock_state']==='none')$this->query("UPDATE admin_order_work SET stock_state='reserved' WHERE order_kind='request' AND order_id=?",[$order['id']]);
             (new OrderReservations($this->db))->release($kind,$order,(int)$in['_actor'],'Cancelled customization reservation');

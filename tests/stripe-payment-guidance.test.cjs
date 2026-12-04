@@ -1,9 +1,10 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {fixture}=require('./helpers/fixture.cjs');
+// This regression intentionally exercises historical pickup orders and transfer records.
 test('Stripe replaces transfer instructions and screenshot submissions while preserving historical records',{timeout:120000},async()=>{
  const f=await fixture();try{
   f.php(`$ops=new AdminOperations($conn);$settings=new AdminSettings($ops);$settings->save(1,'shop',['payment_instructions'=>'LEGACY_GCASH_SENTINEL','contact'=>'Test shop','pickup'=>'Test pickup','delivery_centavos'=>12500],0);
-  $r=new CustomDesignRequests($conn);$id=$r->submit(2,bin2hex(random_bytes(16)),['source'=>'own','shoe'=>['request_details'=>['contact_name'=>'Customer','contact_phone'=>'09123456789','fulfillment'=>'pickup','delivery_address'=>'']],'notes'=>'Stripe payment test','images'=>[]]);$o=$r->find($id,null);$r->change($id,1,true,$o['version'],'quote',['customization_cost'=>'150','delivery_cost'=>'0','shoe_instructions'=>'Bring shoes']);$o=$r->find($id,null);$r->change($id,2,false,$o['version'],'accept',[]);
+  $r=new CustomDesignRequests($conn);$id=$r->submit(2,bin2hex(random_bytes(16)),['source'=>'own','shoe'=>['request_details'=>['contact_name'=>'Customer','contact_phone'=>'09123456789','fulfillment'=>'pickup','delivery_address'=>'']],'notes'=>'Stripe payment test','images'=>[]]);$conn->exec("UPDATE custom_design_requests SET workflow_version=0 WHERE id=$id");$o=$r->find($id,null);$r->change($id,1,true,$o['version'],'quote',['customization_cost'=>'150','delivery_cost'=>'0','shoe_instructions'=>'Bring shoes']);$o=$r->find($id,null);$r->change($id,2,false,$o['version'],'accept',[]);
   $conn->exec("UPDATE custom_request_quotes SET payment_instructions='LEGACY_GCASH_SENTINEL' WHERE request_id=1");
   $settings->shop(1,['settings_version'=>'1','delivery_fee'=>'125','contact'=>'Updated shop','pickup'=>'Updated pickup','payment_instructions'=>'FORGED_GCASH_INSTRUCTIONS']);`);
   const admin=f.client(),customer=f.client();await f.login(admin);await f.login(customer,'customer');

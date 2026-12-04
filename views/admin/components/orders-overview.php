@@ -4,7 +4,8 @@ require_once __DIR__ . '/order-status-helper.php';
 $stageCounts = $paged ? ($orderPage['counts'] ?? null) : null;
 $quickStages = [
     ['key' => 'all', 'label' => 'All', 'count' => $stageCounts['all_count'] ?? null, 'attention' => false],
-    ['key' => 'admin', 'label' => 'Needs action', 'count' => $stageCounts['admin_count'] ?? null, 'attention' => true],
+    ['key' => 'admin', 'label' => 'Needs your action', 'count' => $stageCounts['admin_count'] ?? null, 'attention' => true],
+    ['key' => 'staff', 'label' => 'Staff working', 'count' => $stageCounts['staff_count'] ?? null, 'attention' => false],
     ['key' => 'action', 'label' => 'Waiting', 'title' => 'Waiting for customer', 'count' => $stageCounts['action_count'] ?? null, 'attention' => false],
     ['key' => 'completed', 'label' => 'Completed', 'count' => $stageCounts['completed_count'] ?? null, 'attention' => false],
     ['key' => 'closed', 'label' => 'Closed', 'count' => $stageCounts['closed_count'] ?? null, 'attention' => false],

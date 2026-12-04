@@ -1163,12 +1163,8 @@ export async function mountWorkspace(
     }
     requestField('Full contact name', 'contact_name', document.body.dataset.contactName || '');
     requestField('Contact number', 'contact_phone', document.body.dataset.contactPhone || '', 'tel');
-    const methodLabel = el('label', 'Pickup or delivery'), method = el('select');
-    method.id='request-fulfillment';methodLabel.htmlFor=method.id;
-    for(const [value,text] of [['delivery','Delivery — fee shown at checkout']]) { const option=el('option',text);option.value=value;method.append(option); }
-    method.value='delivery';
-    method.addEventListener('change',()=>{details.fulfillment=method.value;run(persist);});
-    contactFields.append(methodLabel,method);
+    const method = el('input');method.type='hidden';method.name='fulfillment';method.value='delivery';
+    details.fulfillment='delivery';contactFields.append(method,el('p','Delivery — fee shown at checkout','field-help'));
     requestField('Delivery address (required for delivery)', 'delivery_address');
     requestField('Design notes (optional)', 'notes');
     const add = button(

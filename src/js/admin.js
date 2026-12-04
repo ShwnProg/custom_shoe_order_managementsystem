@@ -140,6 +140,12 @@ document.querySelectorAll('dialog').forEach(modal => {
     });
 });
 const confirmations = {
+    inspection_issue: 'Pause this order for Admin inspection review?',
+    delivery_issue: 'Record this delivery issue and pause the order for Admin review?',
+    exception_continue: 'Authorize continuation? Staff must still pass inspection before production.',
+    exception_retry: 'Approve a delivery retry? This does not mark the order delivered or paid.',
+    exception_return: 'Arrange return to VELTRA? Receipt must be recorded before resolving a returned order.',
+    return_received: 'Confirm that the returned shoes physically arrived? Stock and money will not change.',
     staff_account: "Apply this Staff access change? Active work must be reassigned before deactivation. Existing sessions will be invalidated.",
     reassign: "Reassign this order? The previous Staff member will lose access immediately.",
     delete_variant: "Remove this size from the selected color? Existing orders and their history will be preserved. Other sizes and their color photo stay available.",

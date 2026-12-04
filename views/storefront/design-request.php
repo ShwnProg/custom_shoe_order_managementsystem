@@ -28,7 +28,7 @@ $request = null;
 $existing = [];
 $shoe = $draft['design']['shoe'] ?? null;
 $requestContact = $draft['design']['shoe']['request_details'] ?? [];
-$source = $draft['design']['source'] ?? 'catalog';
+$source = $draft['design']['source'] ?? (($_GET['source']??'')==='own'?'own':'catalog');
 $notes = $draft['design']['notes'] ?? '';
 $product = is_string($_GET['product'] ?? null) ? $_GET['product'] : '';
 $studioUrl = $currentUser

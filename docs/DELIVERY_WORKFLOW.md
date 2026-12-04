@@ -22,6 +22,36 @@ After delivery, Staff reports actual COD collection using amount, date, courier 
 
 Migration 030 was applied to the local development database on 2026-12-02 after a private MySQL backup. Original-column hashes and row counts were verified unchanged across 31 application tables. The SQL backup is inside ignored, web-denied `storage/backups`. No real account was automatically granted Staff access.
 
+## Workflow correction release — 2026-12-04
+
+Migration 031 adds nullable exception metadata to admin_order_work. It was applied locally after backup storage/backups/before-workflow-2026-12-04T03-37-16-109Z.sql (4,044,364 bytes). Original-column hashes and row counts remained unchanged across all 31 application tables. Existing orders were not converted, and historical stock was not automatically adjusted.
+
+On another checkout, back up first and run php tools/migrate.php --apply. Do not edit previously applied migrations.
+
+The four entry choices are Design in 3D, Customize a VELTRA pair, Customize my own shoes and Shop ready-to-wear. The reference links preselect the appropriate source; product/color/size handoff remains supported. New 3D review uses a hidden delivery value instead of a pickup/delivery selector.
+
+### Inspection issues
+
+After receiving customer-owned shoes, assigned Staff can report an inspection issue with internal findings. Production and normal progress pause. Admin reviews and either approves continuation (Staff must then pass inspection) or uses the existing cancellation form with return arrangements. The accepted snapshot, price, payment and assignment stay intact. The latest Admin resolution is visible to assigned Staff; customer-facing status uses generic text instead of internal findings.
+
+### Delivery issues and returns
+
+While shipped, Staff can report failed delivery or customer refusal. For delivered COD with an unpaid balance and no collection awaiting review, Staff can separately report money not collected. This is distinct from successfully collected money awaiting remittance verification.
+
+Admin can approve retry while the courier still holds an undelivered shipment, or arrange return. Staff records physical receipt and condition. Only then may Admin prepare a fresh shipment or cancel a returned order. Retrying a physically returned shipment starts at packing and clears the old delivery timestamp; fresh shipment/delivery are required. A delivered-but-uncollected order requires physical return before reshipment.
+
+No returned pair is automatically made sellable, and no return action credits money or sends a refund. Inventory adjustments and actual external refunds remain separate Admin-controlled operations. Cancellation of customer-owned shoes still requires return arrangements.
+
+Exception metadata describes the current incident; every report, receipt and decision is recorded in the existing audit history. Repeated submissions/stale versions, unauthorized decisions and normal progress during an unresolved incident are rejected. Reassignment preserves the incident and revokes previous-assignee access.
+
+### Handoffs and dashboard
+
+A committed full COD verification on a delivered, unpaused order notifies its current active Staff assignee once with a task link. Partial verification produces no completion-ready notification. Notification insertion shares the payment transaction, so rollback cannot leave a false success message.
+
+Admin Needs your action contains reference review, eligible confirmation, pending financial review and unresolved decisions. Staff working contains assigned operational work; Customer waiting remains separate. Staff Awaiting Admin filters both payment review and pending/returned exceptions. Legacy orders retain their original processing rules.
+
+Consumed catalog shoes are no longer reserved a second time when COD is verified. New stock deductions remain once per order/accepted catalog reference.
+
 ## Access and navigation
 
 Customer: Customize/Shop, My Orders, Saved Designs, Profile.
@@ -54,11 +84,11 @@ Existing Stripe settlement guards retain late payments for reconciliation withou
 
 `npm run test:core` includes the delivery workflow suite alongside payment/reservation, inventory, quotation, navigation, security, variant and historical compatibility regressions.
 
-`node --test tests/delivery-workflow.test.cjs` covers all six category/payment combinations, Stripe settlement with an injected test transport, duplicate attempts, unpaid Card confirmation rejection, COD production, assignment/reassignment, stale forms, customer-shoe receipt, failed QC/rework, shipment, delivery, COD reporting/verification and completion. Additional cases cover consumed catalog stock, cancellation, late Card results, protected images, role restrictions, CSRF and Staff profile/inventory routes.
+`node --test tests/delivery-workflow.test.cjs` covers all eight journey/payment combinations, Stripe settlement with an injected test transport, duplicate attempts, unpaid Card confirmation rejection, COD production, assignment/reassignment, stale forms, customer-shoe receipt, failed QC/rework, shipment, delivery, COD reporting/verification and completion. Additional cases cover consumed catalog stock, cancellation, late Card results, protected images, role restrictions, CSRF and Staff profile/inventory routes.
 
 Historical regression fixtures explicitly seed workflow_version=0 where they test pre-revision behavior. They do not relax the new-order rules.
 
-Verification on 2026-12-02: all 11 core test suites passed. Three targeted suites (delivery workflow, quotation and order screens) also passed after the final interface fixes.
+Verification on 2026-12-04: npm run test:core passed all 13 tests, including all eight journey/payment combinations and exception regressions. A separate product/handoff/3D geometry, appearance and saved-design run passed all 22 tests. The earlier UI wording assertions were updated to current behavior without removing financial, stock or access checks.
 
 Browser review exercised Admin confirmation/assignment, Staff sign-in/task visibility, packing, shipping, delivery, COD reporting, Admin remittance verification and completion. Customer checks covered delivery checkout, COD reference-quote acceptance, inbound shipping instructions and cancellation through a single confirmation modal. A mobile viewport had no horizontal overflow. No browser console errors were observed in the reviewed Staff and final cancellation sequences. Provider settlement tests used simulated Stripe responses; they are not a claim of live-money or courier acceptance testing.
 
@@ -81,6 +111,10 @@ Presentation sequence:
 6. Customer sees the resulting progress, payment and delivery information.
 
 Type `close` in the demo process to remove its temporary database. Use valid Stripe test credentials when demonstrating interactive Card fields; never use real money for this demo.
+
+For a prepared exception walkthrough, run node tools/demo-workflow.cjs --exceptions. The isolated demo includes all four journeys, an assigned own-shoe inspection issue and a failed ready-to-wear delivery. Admin opens Needs your action to resolve them. Staff records return receipt, then Admin retries or cancels. Stop with close to delete the temporary database.
+
+Browser review also verified the four Customer entry links, preselected customer-owned source and delivery-only 3D review. Browser review exercised Admin inspection approval and its confirmation modal, the requirement to inspect again, Admin return arrangement, Staff physical return receipt and a mobile task view with no horizontal overflow or captured console errors.
 
 ## Boundaries
 

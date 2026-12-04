@@ -599,7 +599,7 @@ if (host) {
     const screen = host.dataset.studioPage;
     if (screen === "templates") await renderTemplates();
     else if (screen === "customize") {
-      const { mountWorkspace } = await import("./workspace.js");
+      const { mountWorkspace } = await import("./workspace.js?v=workflow-exceptions-1");
       await mountWorkspace(root, { url, guide, confirmChange, badges });
     }
     else if (screen === "saved") await renderSaved();

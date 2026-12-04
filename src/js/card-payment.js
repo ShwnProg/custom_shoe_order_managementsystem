@@ -49,11 +49,27 @@
                 const validation = await this.elements.submit();
                 if (validation.error) throw new Error(validation.error.message);
                 this.form.querySelectorAll('[name]').forEach(input => { input.inert = true; });
-                const response = await fetch(endpoint, { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json' } });
-                const result = await response.json();
+                let response;
+                try {
+                    response = await fetch(endpoint, { method: 'POST', body: data, credentials: 'same-origin', headers: { Accept: 'application/json' } });
+                } catch {
+                    throw new Error('Unable to connect. Check your connection, then retry from this order.');
+                }
+                if (response.status === 401) throw new Error('Your session expired. Sign in again, then open this order to continue.');
+                if (response.redirected || !(response.headers.get('content-type') || '').toLowerCase().includes('application/json')) {
+                    throw new Error('Payment could not be prepared. Reload this page and retry from this order.');
+                }
+                let result;
+                try { result = await response.json(); } catch {
+                    throw new Error('Payment could not be prepared. Reload this page and retry from this order.');
+                }
+                if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('Invalid payment response. Reload this page before retrying.');
                 locked = Boolean(result.order_url);
                 this.orderUrl = result.order_url;
                 if (!response.ok || result.error) throw new Error(result.error || 'Payment could not be prepared. Please retry.');
+                if (typeof result.client_secret !== 'string' || !result.client_secret || typeof result.return_url !== 'string' || !result.return_url) {
+                    throw new Error('Payment could not be prepared. Reload this page and retry from this order.');
+                }
                 this.form.querySelectorAll('[name]').forEach(input => { input.inert = true; });
                 const confirmation = await this.stripe.confirmPayment({ elements: this.elements, clientSecret: result.client_secret,
                     confirmParams: { return_url: result.return_url }, redirect: 'if_required' });
@@ -77,6 +93,7 @@
             form.querySelector('[type="submit"]').hidden = false;
             try { await fields.mount(); } catch { opener.hidden = false; }
         });
-        form.addEventListener('submit', event => { event.preventDefault(); fields.pay(new FormData(form), form.action); });
+        // A named input such as action can shadow HTMLFormElement.action.
+        form.addEventListener('submit', event => { event.preventDefault(); fields.pay(new FormData(form), form.getAttribute('action')); });
     });
 })();

@@ -262,7 +262,7 @@ ob_start();
                 <button type="submit" class="request-primary" data-checkout-submit><?= $payment==='card'?'Pay now':($studioOnly?'Place 3D order':'Place order') ?></button>
             </section>
         </form>
-        <script src="<?= request_escape(app_url('src/js/card-payment.js?v=delivery-1')) ?>" defer></script>
+        <script src="<?= request_escape(app_url('src/js/card-payment.js?v=payment-response-3')) ?>" defer></script>
         <script src="<?= request_escape(app_url('src/js/ready-checkout.js?v=delivery-1')) ?>" defer></script>
     <?php endif; ?>
 </main>

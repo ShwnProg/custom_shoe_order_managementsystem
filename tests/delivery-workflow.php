@@ -29,7 +29,7 @@ $transport=function($method,$path,$fields,$key)use(&$remote,&$serial){
  $id=explode('/',$path)[1];if($method==='POST')$remote[$id]['status']='canceled';return $remote[$id];
 };$gateway=new StripeCardPayments($conn,$transport);
 $config=json_decode(getenv('DELIVERY_CONFIG'),true);$image=['mime'=>'image/png','content'=>file_get_contents('assets/models/white-court-pair-preview.png')];$orders=[];
-foreach(['ready','studio','reference'] as $category)foreach(['card','cod'] as $method){
+foreach(['ready','studio','reference','catalog'] as $category)foreach(['card','cod'] as $method){
  $kind=$category==='ready'?'ready':'request';$key=bin2hex(random_bytes(16));
  if($category==='ready'){
   $in=$details+['checkout_key'=>$key,'payment_method'=>$method,'delivery_centavos'=>'12500'];$ready=new ReadyPairOrders($conn);$id=$ready->createLines(2,[10036=>1],[10036=>'820000'],$in,12500);
@@ -39,7 +39,7 @@ foreach(['ready','studio','reference'] as $category)foreach(['card','cod'] as $m
   $in=$details+['checkout_key'=>$key,'payment_method'=>$method,'delivery_centavos'=>'12500','design_prices'=>['test'=>(string)$shoe['pricing']['lineCentavos']]];
   $id=StudioOrders::place($conn,2,$draft,$in,12500)[0];$check(StudioOrders::place($conn,2,$draft,$in,12500)[0]===$id,'3D retry reuses order');
  }else{
-  $id=$requests->submit(2,$key,['source'=>'own','shoe'=>['request_details'=>$details],'notes'=>'Reference details','images'=>['reference'=>$image]]);
+  $id=$requests->submit(2,$key,['source'=>$category==='catalog'?'catalog':'own','shoe'=>$category==='catalog'?array_replace(array_values(array_filter($requests->catalog(),fn($v)=>(int)$v['id']===10036))[0],['request_details'=>$details]):['request_details'=>$details],'notes'=>'Reference details','images'=>['reference'=>$image]]);
   $r=$requests->find($id,null);$requests->change($id,1,true,$r['version'],'quote',['customization_cost'=>'1000','delivery_cost'=>'125','shoe_instructions'=>'Customer ships shoes to VELTRA; customer pays inbound postage.','message'=>'Accepted scope']);
   $r=$requests->find($id,null);$requests->change($id,2,false,$r['version'],'accept',['payment_method'=>$method]);
  }
@@ -67,13 +67,13 @@ foreach(['ready','studio','reference'] as $category)foreach(['card','cod'] as $m
   $act($kind,$id,'qc_fail',['checks'=>['size'],'qc_notes'=>'Rework finish']);$act($kind,$id,'quality_check');$act($kind,$id,'qc_pass',['checks'=>array_keys(AdminOperations::QC),'qc_notes'=>'All checks passed']);
  }else $act($kind,$id,'pack');
  $act($kind,$id,'ship',['courier'=>'Demo courier','tracking'=>'TRACK-'.$kind.$id]);
- $screen=$renderWorkflow($kind,$id);$check(str_contains($screen,'Delivery not yet recorded')&&str_contains($screen,'disabled aria-describedby="completion-help"'),'completion stays visible with delivery blocker');
+ $screen=$renderWorkflow($kind,$id);$check(str_contains($screen,'Completion requirements')&&str_contains($screen,'disabled aria-describedby="completion-help"'),'completion stays visible with delivery blocker');
  $act($kind,$id,'deliver',['reason'=>'Courier confirms receipt by recipient today']);
  if($method==='cod'){
-  $screen=$renderWorkflow($kind,$id);$check(str_contains($screen,'Report COD collection')&&str_contains($screen,'Payment not yet settled'),'unpaid delivery explains collection next step');
+  $screen=$renderWorkflow($kind,$id);$check(str_contains($screen,'Report COD collection')&&str_contains($screen,'Payment pending'),'unpaid delivery explains collection next step');
   $deny(fn()=>$act($kind,$id,'complete'));$amount=number_format($ops->order($kind,$id)['due_centavos']/100,2,'.','');
   $report=['amount'=>$amount,'payment_date'=>date('Y-m-d'),'reference'=>'COD-'.$kind.$id,'reason'=>'Courier cash collection report','submission_key'=>bin2hex(random_bytes(16))];$act($kind,$id,'cod_report',$report);
-  $screen=$renderWorkflow($kind,$id);$check(str_contains($screen,'Admin must verify the remittance')&&str_contains($screen,'Payment awaiting Admin verification'),'Staff sees who blocks completion');
+  $screen=$renderWorkflow($kind,$id);$check(str_contains($screen,'Admin must verify the remittance')&&str_contains($screen,'COD reported'),'Staff sees who blocks completion');
   $adminScreen=$renderWorkflow($kind,$id,1);$check(str_contains($adminScreen,'href="#payment-records-title"'),'Admin can navigate to payment review');
   $deny(fn()=>$act($kind,$id,'cod_report',$report));$check($ops->totals($kind,$id)['received']===0,'report does not verify money');
   $pid=$ops->query("SELECT id FROM admin_payments WHERE order_kind=? AND order_id=? AND status='pending'",[$kind,$id])->fetchColumn();
@@ -85,7 +85,7 @@ foreach(['ready','studio','reference'] as $category)foreach(['card','cod'] as $m
 }
 $deny(fn()=>RequestDetails::validate(array_replace($details,['fulfillment'=>'pickup'])));
 $deny(fn()=>(new ReadyPairOrders($conn))->createLines(2,[10036=>1],[10036=>'820000'],array_replace($details,['checkout_key'=>bin2hex(random_bytes(16)),'fulfillment'=>'pickup','payment_method'=>'cod','delivery_centavos'=>'0']),12500));
-$check((int)$conn->query('SELECT stock_quantity FROM product_variants WHERE id=10036')->fetchColumn()===98,'only two ready orders deduct stock');
+$check((int)$conn->query('SELECT stock_quantity FROM product_variants WHERE id=10036')->fetchColumn()===96,'two ready orders and two catalog-reference orders deduct stock once');
 // Catalog-reference COD reserves once and does not expire awaiting prepayment.
 $catalog=$requests->submit(2,bin2hex(random_bytes(16)),['source'=>'catalog','shoe'=>['id'=>10036,'name'=>'Catalog reference','request_details'=>$details],'notes'=>'Catalog COD','images'=>['reference'=>$image]]);
 $r=$requests->find($catalog,null);$requests->change($catalog,1,true,$r['version'],'quote',['customization_cost'=>'100','delivery_cost'=>'125']);
@@ -93,16 +93,16 @@ $r=$requests->find($catalog,null);$requests->change($catalog,2,false,$r['version
 $check($ops->work('request',$ops->order('request',$catalog))['reservation_expires_at']===null,'COD catalog hold does not expire awaiting payment');
 $act('request',$catalog,'confirm_assign',['assignee'=>'3'],1);$act('request',$catalog,'start_production');
 $work=$ops->work('request',$ops->order('request',$catalog));$ops->act('request',$catalog,1,true,'cancel',['work_version'=>(string)$work['version'],'reason'=>'Admin approved after reviewing production']);
-$check((int)$conn->query('SELECT stock_quantity FROM product_variants WHERE id=10036')->fetchColumn()===97,'production cancellation does not restore consumed shoes');
+$check((int)$conn->query('SELECT stock_quantity FROM product_variants WHERE id=10036')->fetchColumn()===95,'production cancellation does not restore consumed shoes');
 $check($ops->totals('request',$catalog)['refunded']===0,'unpaid COD cancellation does not invent a refund');
 $ready=new ReadyPairOrders($conn);$cancelled=$ready->createLines(2,[10036=>1],[10036=>'820000'],$details+['checkout_key'=>bin2hex(random_bytes(16)),'payment_method'=>'cod','delivery_centavos'=>'12500'],12500);
 $ready->cancel(2,$cancelled,'Changed before confirmation');$ready->cancel(2,$cancelled,'Retry');
-$check((int)$conn->query('SELECT stock_quantity FROM product_variants WHERE id=10036')->fetchColumn()===97,'customer cancellation releases once');
+$check((int)$conn->query('SELECT stock_quantity FROM product_variants WHERE id=10036')->fetchColumn()===95,'customer cancellation releases once');
 // Delayed Card results record money for reconciliation without reopening orders.
 $late=$ready->createLines(2,[10036=>1],[10036=>'820000'],$details+['checkout_key'=>bin2hex(random_bytes(16)),'payment_method'=>'card','delivery_centavos'=>'12500'],12500);
 $attempt=$gateway->start('ready',$late,2);$intent=$gateway->attempt($attempt['attempt'])['intent_id'];$gateway->close($attempt['attempt'],2);$ready->cancel(2,$late,'Payment cancelled');
 $remote[$intent]['status']='succeeded';$remote[$intent]['amount_received']=$remote[$intent]['amount'];$gateway->refresh($attempt['attempt'],2);
 $check($ops->order('ready',$late)['status']==='cancelled','late payment must not revive cancelled order');
 $check($ops->totals('ready',$late)['received']===0,'late collection requires reconciliation');
-$check((int)$conn->query('SELECT stock_quantity FROM product_variants WHERE id=10036')->fetchColumn()===97,'late result does not reserve stock again');
+$check((int)$conn->query('SELECT stock_quantity FROM product_variants WHERE id=10036')->fetchColumn()===95,'late result does not reserve stock again');
 echo json_encode(['checks'=>$checks,'orders'=>$orders,'second_staff'=>$second,'real_money'=>false]);

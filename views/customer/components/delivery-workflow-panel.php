@@ -48,6 +48,7 @@ elseif($wfWork['confirmed_at']){
         }else{$wfOwner='Customer / Stripe';$wfNext='Waiting for payment confirmation';$wfHelp='Completion becomes available once Stripe confirms full payment.';}
     }
 }
+if(DeliveryWorkflow::paused($wfWork)){$wfButtons=[];$summary=DeliveryWorkflow::exceptionSummary($wfWork);$wfNext=$wfAdmin?match($wfWork['exception_status']){'pending'=>($wfWork['exception_type']==='inspection_issue'?'Review inspection issue':'Review delivery issue'),'returning'=>'Record physical return','returned'=>'Resolve returned order',default=>$summary['label']}:$summary['label'];$wfHelp=$summary['description'];$wfOwner=($wfWork['exception_status']??'')==='returning'?'Assigned Staff':'Admin';}
 $wfStageLabel = ucfirst(str_replace('_', ' ', $wfStage));
 $wfStageTone = match ($wfStage) {
     'completed' => 'success',
@@ -107,6 +108,7 @@ $wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
 </form>
 <?php endif; ?>
 
+<?php require __DIR__.'/order-exception-controls.php'; ?>
 <?php if($wfButtons): ?>
 <form class="workflow-action-form" method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
     <?php if($wfStage==='quality_check'): ?>
@@ -127,7 +129,7 @@ $wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
 </form>
 <?php endif; ?>
 
-<?php if(!$wfPending&&$wfStage==='delivered'&&$wfIsCod&&$wfPaidAmount<(int)$wfOrder['due_centavos']): ?>
+<?php if(!DeliveryWorkflow::paused($wfWork)&&!$wfPending&&$wfStage==='delivered'&&$wfIsCod&&$wfPaidAmount<(int)$wfOrder['due_centavos']): ?>
 <form class="workflow-action-form workflow-cod-form" method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
     <?php if(!empty($wfRetry['error'])): ?><p class="workflow-form-error" role="alert"><?= request_escape($wfRetry['error']) ?></p><?php endif; ?>
     <input type="hidden" name="submission_key" value="<?= bin2hex(random_bytes(16)) ?>">

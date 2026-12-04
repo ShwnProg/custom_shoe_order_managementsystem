@@ -24,13 +24,21 @@
             didClose: () => trigger.focus(),
         });
     };
+    const toastIcons = {
+        success: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 12 4 4 8-8"/></svg>',
+        error: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m8 8 8 8M16 8l-8 8"/></svg>',
+        info: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 11v6M12 7h.01"/></svg>',
+    };
     const toast = (options) => Swal.fire({
         ...common,
         toast: true,
         position: 'bottom-end',
-        width: 'min(438px, 100vw)',
+        width: 'min(400px, calc(100vw - 32px))',
         showConfirmButton: false,
         ...options,
+        iconHtml: toastIcons[options.icon],
+        showClass: { popup: reducedMotion ? '' : 'veltra-toast-enter' },
+        hideClass: { popup: reducedMotion ? '' : 'veltra-toast-leave' },
         didOpen: (popup) => {
             // Toasts announce updates without taking focus away from the form.
             popup.setAttribute('role', options.icon === 'error' ? 'alert' : 'status');
