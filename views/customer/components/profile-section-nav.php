@@ -1,7 +1,7 @@
 <?php
 $profileNavigation = [
     ['id' => 'personal', 'label' => 'Personal information', 'icon' => 'user'],
-    ['id' => 'security', 'label' => 'Password & security', 'icon' => 'shield'],
+    ['id' => 'security', 'label' => 'Password & security', 'icon' => 'lock'],
 ];
 ?>
 <nav class="profile-section-nav" aria-label="Profile settings sections">

@@ -11,7 +11,7 @@ if(DeliveryWorkflow::managed($opOrder??$order??$readyOrder??[]))return;
  <button class="request-primary" name="action" value="ready_stage" data-admin-confirm disabled><?= request_escape($stageLabel) ?></button></form><?php elseif(!$opRules['closed']): ?><p class="request-text"><?= request_escape($opRules['next']) ?></p><?php endif; ?></section><?php endif; ?>
 <?php if($opAdmin&&$ops->can($opActor,'production')&&$opRules['workEditable']): ?>
 <section class="request-panel order-workshop-card" id="order-workshop">
-<header class="order-workshop-heading"><div><span class="order-workshop-eyebrow">Admin workspace</span><h2><?= $opKind==='ready'?'Fulfillment details':'Workshop details' ?></h2><p>Keep the schedule and production notes together.</p></div><span class="order-workshop-private"><?= customer_icon('shield') ?> Admin only</span></header>
+<header class="order-workshop-heading"><div><span class="order-workshop-eyebrow">Admin workspace</span><h2><?= $opKind==='ready'?'Fulfillment details':'Workshop details' ?></h2><p>Keep the schedule and production notes together.</p></div><span class="order-workshop-private"><?= customer_icon('lock') ?> Admin only</span></header>
 <form method="post" action="<?= request_escape($opAction) ?>"><?php $opFields(); ?>
 <div class="order-workshop-fields">
 <div class="order-workshop-schedule"><div class="request-field"><label for="due-date"><?= $opKind==='ready'?'Target fulfillment date':'Target completion date' ?></label><input id="due-date" name="due_date" type="date" value="<?= request_escape($opWork['due_date']??'') ?>"><small>Set a target date to help plan the work.</small></div><p class="order-workshop-note"><?= customer_icon('info') ?><span>Internal notes are visible to admins only.</span></p></div>

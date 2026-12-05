@@ -20,7 +20,7 @@ function customer_icon(string $name, string $class = ''): string
         'audit' => 'clock-rotate-left',
         'clock' => 'clock',
         'info' => 'circle-info',
-        'staff' => 'user-shield',
+        'staff' => 'id-badge',
         'cart' => 'cart-shopping',
         'heart' => 'heart',
         'user' => 'user',
@@ -35,7 +35,7 @@ function customer_icon(string $name, string $class = ''): string
         'settings' => 'gear',
         'check' => 'check',
         'location' => 'location-dot',
-        'shield' => 'shield-halved',
+        'shield' => 'lock', // Compatibility alias for older shared views.
         'logout' => 'right-from-bracket',
         'x' => 'xmark',
         'menu' => 'bars',
@@ -51,7 +51,7 @@ function customer_icon(string $name, string $class = ''): string
         'check-double' => 'check-double',
     ];
     $icon = $icons[$name] ?? 'circle-question';
-    $style = in_array($name, ['heart', 'user', 'bell', 'save', 'bookmark', 'trash'], true) ? 'fa-regular' : 'fa-solid';
+    $style = in_array($name, ['heart', 'user', 'bell', 'save', 'bookmark', 'trash', 'staff'], true) ? 'fa-regular' : 'fa-solid';
     $classes = trim('system-icon ' . $style . ' fa-' . $icon . ' ' . $class);
     return '<i class="' . htmlspecialchars($classes, ENT_QUOTES, 'UTF-8') . '" aria-hidden="true"></i>';
 }

@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="<?= request_escape(app_url('src/css/inventory.css?v=14')) ?>">
+<link rel="stylesheet" href="<?= request_escape(app_url('src/css/inventory.css?v=15')) ?>">
 <?php if($inventoryCanMove): ?>
 <template data-stock-modal-template>
 <form method="post" action="<?= request_escape($stockLink()) ?>" class="stock-modal-form">
@@ -196,18 +196,14 @@
                         <img loading="lazy" src="<?= request_escape($image) ?>" style="<?= request_escape($photoStyle) ?>" alt="<?= request_escape($stockProduct['name'] . ' in ' . $first['color']) ?>">
                     </div>
                     <div class="inventory-color-caption">
-                        <p class="inventory-preview-label">Selected color</p>
-                        <h3><span class="inventory-color-dot" style="background:<?= request_escape($swatch) ?>" aria-hidden="true"></span><?= request_escape($first['color']) ?></h3>
-                        <dl class="inventory-color-metrics">
-                            <div><dt>Available</dt><dd><?= $colorPairs ?> <small>pairs</small></dd></div>
-                            <div><dt>Sizes</dt><dd><?= count($sizes) ?></dd></div>
-                        </dl>
+                        <h3><?= request_escape($first['color']) ?></h3>
+                        <p class="inventory-color-caption-meta"><?= $colorPairs ?> <?= $colorPairs===1?'pair':'pairs' ?> available</p>
                     </div>
                 </aside>
                 <div class="inventory-size-wrap">
                     <header class="inventory-sizes-heading">
-                        <h3>Stock by size</h3>
-                        <p><?= $inventoryCanMove?'Select a size card to record stock in or stock out.':'Available pairs for each size. Contact Admin if stock needs to be corrected.' ?></p>
+                        <h3>Sizes <span class="inventory-size-count"><?= count($sizes) ?></span></h3>
+                        <p><?= $inventoryCanMove?'Choose a size to adjust stock.':'Available pairs by size.' ?></p>
                     </header>
                     <ul class="inventory-size-grid" aria-label="<?= request_escape($stockProduct['name'] . ' ' . $first['color'] . ' stock by size') ?>">
                         <?php foreach ($sizes as $row):
@@ -217,7 +213,7 @@
                         <li class="inventory-size-card <?= $tileState ?>">
                             <div class="inventory-size-card-top">
                                 <div class="inventory-size-number">
-                                    <span>Size</span>
+                                    <span class="sr-only">Size</span>
                                     <strong><?= (int) $row['eu_size'] ?></strong>
                                 </div>
                                 <span class="inventory-qty-pill <?= $tileState ?>" title="<?= $quantity ?> pairs available">
@@ -225,10 +221,10 @@
                                     <small><?= $quantity === 1 ? 'pair' : 'pairs' ?></small>
                                 </span>
                             </div>
-                            <p class="inventory-size-status"><span aria-hidden="true"></span><?= $quantity === 0 ? 'Out of stock' : ($quantity <= 5 ? 'Low stock' : 'In stock') ?></p>
+                            <p class="inventory-size-status<?= $quantity>5?' is-normal':'' ?>"><?= $quantity === 0 ? 'Out of stock' : ($quantity <= 5 ? 'Low stock' : '<span class="sr-only">In stock</span>') ?></p>
                             <?php if($inventoryCanMove): ?><a class="inventory-adjust-link" href="<?= request_escape($stockLink(['variant' => $row['id'], 'direction' => 'in', 'focus_product' => (int) $row['product_id'], 'focus_color' => (int) $row['color_id']])) ?>#stock-adjustment" data-stock-open data-stock="<?= $quantity ?>" data-variant="<?= (int) $row['id'] ?>" data-label="<?= request_escape($row['name'] . ' · ' . $row['color'] . ' · Size ' . $row['eu_size']) ?>" aria-label="<?= request_escape('Adjust stock for ' . $row['name'] . ' ' . $row['color'] . ' size ' . $row['eu_size']) ?>">
-                                <span>Adjust stock</span>
-                                <span class="inventory-adjust-arrow" aria-hidden="true">↗</span>
+                                <span class="sr-only">Adjust stock</span>
+                                <span class="inventory-adjust-arrow" aria-hidden="true"><?= customer_icon('edit') ?></span>
                             </a><?php endif; ?>
                         </li>
                         <?php endforeach; ?>

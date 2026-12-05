@@ -21,7 +21,7 @@ function admin_request_sections(): array
         'notifications' => ['Notifications', 'bell'],
         'audit' => ['Activity Log', 'audit'],
         'settings' => ['Settings', 'settings'],
-        'accounts' => ['Staff accounts', 'shield'],
+        'accounts' => ['Staff accounts', 'staff'],
     ];
 }
 
