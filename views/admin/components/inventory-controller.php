@@ -1,4 +1,9 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var array $currentUser
+ */
 $inventoryCanMove=CatalogAccess::allowed($conn,(int)$currentUser['user_id']);
 $inventoryBase=($currentUser['role']??'')==='staff'?app_url('views/staff/workspace.php'):app_url('views/admin/customization-requests.php');
 $inventoryUrl=$inventoryBase.'?view=inventory';$inventoryError=null;

@@ -1,4 +1,23 @@
-<?php require_once __DIR__.'/icon.php'; if($opAdmin || $opPaymentStage || $opPayments || $opKind==='ready'): ?>
+<?php
+/**
+ * View context supplied by the including page/controller.
+ * @var string $opAction
+ * @var bool $opAdmin
+ * @var int|false $opDue
+ * @var Closure $opFields
+ * @var string $opKind
+ * @var array $opOrder
+ * @var bool $opPaymentStage
+ * @var array $opPayments
+ * @var int $opPending
+ * @var bool $opRecordPayment
+ * @var bool $opRecordRefund
+ * @var int $opRefundable
+ * @var array|null $opStripeActive
+ * @var array $opTotals
+ * @var array $opWork
+ */
+ require_once __DIR__.'/icon.php'; if($opAdmin || $opPaymentStage || $opPayments || $opKind==='ready'): ?>
 <section class="request-panel ops-panel order-payment-card" aria-labelledby="payment-records-title">
  <?php if(!$opAdmin):require __DIR__.'/customer-payment-summary.php';else: ?>
  <h2 id="payment-records-title">Payments</h2>

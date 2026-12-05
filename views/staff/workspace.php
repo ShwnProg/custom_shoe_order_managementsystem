@@ -1,4 +1,9 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $wfOrder
+ */
+
 require __DIR__.'/../../autoload.php';require_once __DIR__.'/../../config/admin_requests.php';require_once __DIR__.'/../customer/components/icon.php';
 header('Cache-Control: private, no-store');$currentUser=require_authenticated_user($conn);$actor=(int)$currentUser['user_id'];
 if(!DeliveryWorkflow::staff($conn,$actor)){http_response_code(403);exit('Staff access required.');}

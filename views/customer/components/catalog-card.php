@@ -1,4 +1,9 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $product
+ */
+
 $productUrl = $publicCatalog
     ? storefront_url('product', ['slug' => $product['slug']])
     : app_url('views/customer/product.php?slug=' . rawurlencode($product['slug']));

@@ -14,7 +14,7 @@ test('ten active parts accept older twelve-part designs without changing archiva
  const current=S.defaultDesign(102);current.size=41;
  assert.equal(current.selections.length,10);assert.equal(D.visibleComponents(D.getTemplate(102)).length,10);
  assert.deepEqual(current.selections.map(s=>s.componentId),[2201,2213,2202,2205,2203,2204,2208,2207,2211,2209]);
- assert.deepEqual(D.getTemplate(101),JSON.parse(JSON.stringify(prior.templates.find(t=>t.id===101)),(k,v)=>typeof v==='string'&&v.startsWith('assets/')?D.asset(v):v));
+ assert.deepEqual(D.getTemplate(101),{...JSON.parse(JSON.stringify(prior.templates.find(t=>t.id===101)),(k,v)=>typeof v==='string'&&v.startsWith('assets/')?D.asset(v):v),name:'Low-Top Sneaker'});
  const old=await legacyDesign(),copy=structuredClone(old),retired=c=>c.selections.filter(s=>[2206,2210,2212].includes(s.componentId));
  assert.equal(S.migrateDesign(old).needsConfirmation,true);assert.deepEqual(S.validateDesign(old,{forCart:true}),[]);
  for(const theme of T.streetThemes){const next=T.applyColorTheme(old,theme.id);assert.deepEqual(retired(next),retired(old));assert(!Object.keys(theme.colors).some(id=>[2206,2210,2212].includes(Number(id))));}

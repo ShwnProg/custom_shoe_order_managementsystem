@@ -1,4 +1,12 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var array|null $order
+ * @var array|null $readyOrder
+ */
+
+/** @var array $flowRecord The caller has resolved one of the two order sources. */
 $flowRecord = $readyOrder ?: $order;
 $flowKind = $readyOrder ? 'ready' : 'request';
 $flowWork = AdminOperations::enabled($conn) ? (new AdminOperations($conn))->work($flowKind, $flowRecord) : [];

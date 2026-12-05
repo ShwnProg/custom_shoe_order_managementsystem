@@ -1,6 +1,11 @@
 <section class="profile-card" id="security" data-profile-section>
     <header><div><p class="overline"><?= customer_icon('lock') ?> PASSWORD & SECURITY</p><h2>Account password</h2><p>Choose a strong password to keep your account secure.</p></div></header>
-    <?php if ($hasLocalPassword): ?>
+    <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var bool $hasLocalPassword
+ */
+ if ($hasLocalPassword): ?>
     <form class="profile-form" method="post" action="<?= htmlspecialchars(app_url('controllers/account_process.php'), ENT_QUOTES, 'UTF-8') ?>">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
         <input type="hidden" name="action" value="password">

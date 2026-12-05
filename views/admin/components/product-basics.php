@@ -1,4 +1,10 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var Closure $formValue
+ * @var bool $isNew
+ */
+
 $categoryOptions = $categories ?? $catalog->categories();
 $selectedCategory = $formValue('category', $product['category'] ?? '');
 $inheritingCount = (int) ($product['inheriting_count'] ?? 0);

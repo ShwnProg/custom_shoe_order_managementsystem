@@ -1,4 +1,10 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $context
+ * @var int $page
+ */
+
 $readyFilters = admin_request_filters('ready');
 $activeStatus = (string) ($context['status'] ?? '');
 $searchQuery = (string) ($context['q'] ?? '');

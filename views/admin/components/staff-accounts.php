@@ -1,4 +1,9 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ */
+
 $accountSearch = is_string($_GET['q'] ?? null) ? trim(mb_substr($_GET['q'], 0, 100)) : '';
 $accounts = (new AdminOperations($conn))->query("SELECT user_id,firstname,lastname,email,active,session_version FROM users WHERE role='staff' AND LOCATE(?,CONCAT_WS(' ',firstname,lastname,email))>0 ORDER BY active DESC,firstname LIMIT 200", [$accountSearch])->fetchAll(PDO::FETCH_ASSOC);
 $staffAction = request_escape(app_url('controllers/delivery_workflow.php'));

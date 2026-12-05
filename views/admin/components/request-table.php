@@ -1,4 +1,12 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $context
+ * @var array $rows
+ * @var string $section
+ * @var string $sectionTitle
+ */
+
 require_once __DIR__ . '/order-status-helper.php';
 
 // When viewing unfiltered requests/studio lists, surface needs-action rows first on this page.

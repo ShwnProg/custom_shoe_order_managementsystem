@@ -1,4 +1,12 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var array $currentUser
+ * @var array|null $order
+ * @var array|null $readyOrder
+ */
+
 if(!AdminOperations::enabled($conn))return;
 $ops=new AdminOperations($conn);$opKind=!empty($readyOrder)?'ready':'request';$opOrder=$ops->order($opKind,(int)(($readyOrder??null)?$readyOrder['id']:$order['id']));
 $opId=(int)$opOrder['id'];$opWork=$ops->work($opKind,$opOrder);$opActor=(int)$currentUser['user_id'];$opAdmin=!empty($adminArea);

@@ -1,4 +1,13 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var string $content
+ * @var array $currentUser
+ * @var string $section
+ * @var string $title
+ */
+
 if(!empty($readyOrder))$title='Manage '.ready_order_number((int)$readyOrder['id']);
 elseif(!empty($order))$title='Manage '.request_number((int)$order['id']);
 $isStaffRole=($currentUser['role']??'')==='staff';

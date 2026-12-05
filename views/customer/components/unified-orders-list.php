@@ -1,4 +1,11 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var array $orderCards
+ * @var array $orderPage
+ */
+
 $stageFilter=is_string($_GET['stage']??null)?$_GET['stage']:'all';
 $typeFilter=is_string($_GET['type']??null)?$_GET['type']:'all';
 $search=is_string($_GET['q']??null)?mb_substr(trim($_GET['q']),0,100):'';
@@ -24,5 +31,14 @@ $listPage=max(1,(int)(filter_var($_GET['p']??1,FILTER_VALIDATE_INT)?:1));$pages=
 $orderTotal=$paged?$orderPage['total']:count($filtered);
 $base=$adminList?admin_request_url(['view'=>'orders']):request_order_url();
 $listUrl=static fn(array $changes=[]):string=>$base.(str_contains($base,'?')?'&':'?').http_build_query(array_merge(['stage'=>$stageFilter,'type'=>$typeFilter,'q'=>$search],$changes));
-if(!$adminList){require __DIR__.'/customer-orders-list.php';return;}
+if(!$adminList){
+    $renderCustomerOrders=require __DIR__.'/customer-orders-list.php';
+    $renderCustomerOrders(
+        conn:$conn, contextRows:$contextRows, orderCards:$orderCards, filtered:$filtered,
+        orderPage:$orderPage??[], paged:$paged, search:$search, typeFilter:$typeFilter,
+        stageFilter:$stageFilter, typeChoices:$typeChoices, listUrl:$listUrl, base:$base,
+        listPage:$listPage, pageSize:$pageSize, orderTotal:$orderTotal, pages:$pages
+    );
+    return;
+}
 require __DIR__.'/../../admin/components/orders-overview.php';

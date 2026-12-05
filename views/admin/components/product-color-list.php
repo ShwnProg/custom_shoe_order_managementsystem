@@ -1,4 +1,13 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $product
+ * @var int $productId
+ * @var string $variantBase
+ * @var array $variantColors
+ * @var array $variantGroups
+ */
+
 $colorMetaById = [];
 foreach ($variantColors as $colorRow) {
     $colorMetaById[(int) $colorRow['id']] = $colorRow;

@@ -1,4 +1,25 @@
-<?php if (!$editing):
+<?php
+/**
+ * View context supplied by the including page/controller.
+ * @var bool $catalogCanPrice
+ * @var string $catalogState
+ * @var string $catalogUrl
+ * @var array $categories
+ * @var string $categoryFilter
+ * @var bool $editing
+ * @var bool $isNew
+ * @var array $product
+ * @var int $productId
+ * @var int $productPage
+ * @var string $productSearch
+ * @var array $products
+ * @var int $totalAllProducts
+ * @var int $totalFilteredProducts
+ * @var int $totalPages
+ * @var bool $variantEditing
+ * @var array $variants
+ */
+if (!$editing):
     $productListLink = static function (array $extra = []) use ($productSearch, $categoryFilter, $productPage,$catalogState): string {
         $params = ['view' => 'products'];if($catalogState!=='')$params['catalog_state']=$catalogState;
         $q = array_key_exists('q', $extra) ? $extra['q'] : $productSearch;
@@ -245,6 +266,7 @@
         $value = $productFormError ? ($_POST[$field] ?? $default) : $default;
         return request_escape(is_string($value) ? $value : $default);
     };
+    $editorSection = 'details';
     $visible = $catalogCanPrice?($productFormError ? ($_POST['is_active'] ?? '') === '1' : ($isNew ? true : !empty($product['is_active']))):(!$isNew&&!empty($product['is_active']));
 ?>
     <a class="admin-back" href="<?= request_escape($catalogUrl) ?>"><?= customer_icon('arrow') ?>Back to Products</a>

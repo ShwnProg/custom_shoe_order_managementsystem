@@ -1,4 +1,10 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $profileData
+ * @var array $profileInput
+ */
+
 $personalFields = [
     ['name' => 'firstName', 'label' => 'First name', 'value' => $profileData['firstName'], 'autocomplete' => 'given-name', 'required' => true],
     ['name' => 'lastName', 'label' => 'Last name', 'value' => $profileData['lastName'], 'autocomplete' => 'family-name', 'required' => true],

@@ -1,4 +1,11 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var array|null $order
+ * @var array|null $readyOrder
+ */
+
 $fulfillmentReady=!empty($readyOrder);
 $fulfillmentSnapshot=$fulfillmentReady?[]:(json_decode($order['shoe_snapshot']??'null',true)??[]);
 $fulfillmentContact=$fulfillmentReady?$readyOrder:($fulfillmentSnapshot['request_details']??[]);

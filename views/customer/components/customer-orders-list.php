@@ -1,4 +1,10 @@
 <?php
+/** Customer order cards receive a complete view model from unified-orders-list.php. */
+return static function (
+    PDO $conn, array $contextRows, array $orderCards, array $filtered, array $orderPage,
+    bool $paged, string $search, string $typeFilter, string $stageFilter, array $typeChoices,
+    callable $listUrl, string $base, int $listPage, int $pageSize, int $orderTotal, int $pages
+): void {
 $customerTabs=['all'=>'All orders','action'=>'Needs action','progress'=>'In progress','completed'=>'Completed','closed'=>'Closed'];
 $tabCounts=array_fill_keys(array_keys($customerTabs),0);
 foreach($contextRows as $countRow){
@@ -69,3 +75,5 @@ if($previewIds){$previewQuery=$conn->prepare("SELECT request_id FROM custom_requ
  <nav class="orders-list-pagination" aria-label="Order pages"><p>Showing <?= ($listPage-1)*$pageSize+1 ?>&ndash;<?= min($listPage*$pageSize,$orderTotal) ?> of <?= $orderTotal ?> orders</p><div><?php if($listPage>1): ?><a class="request-secondary" href="<?= request_escape($listUrl(['p'=>$listPage-1])) ?>"><?= customer_icon('chevron','orders-previous') ?>Previous</a><?php endif; ?><?php if($listPage<$pages): ?><a class="request-secondary" href="<?= request_escape($listUrl(['p'=>$listPage+1])) ?>">Next<?= customer_icon('chevron') ?></a><?php endif; ?></div></nav>
  <?php endif; ?>
 </section>
+
+<?php }; ?>

@@ -1,3 +1,9 @@
+<?php
+/**
+ * View context supplied by the including page/controller.
+ * @var string $productShopUrl
+ */
+?>
 <noscript
     ><p class="container">
         Enable JavaScript to view product variants and purchase controls.

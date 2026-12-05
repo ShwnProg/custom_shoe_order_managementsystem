@@ -1,4 +1,9 @@
-<?php // Included only inside an authorized Admin or assigned Staff order page. ?>
+<?php
+/**
+ * View context supplied by the including page/controller.
+ * @var int $order3dId
+ */
+ // Included only inside an authorized Admin or assigned Staff order page. ?>
 <div class="order-3d-action">
  <button type="button" class="request-secondary" data-order-3d-open data-design-url="<?= request_escape(app_url('controllers/order_design_3d.php?request='.(int)$order3dId)) ?>"><?= customer_icon('studio') ?> View 3D design</button>
  <span>Rotate and inspect the ordered design.</span>

@@ -1,4 +1,9 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var array $currentUser
+ */
 
 $catalog = new Catalog($conn);
 $catalogCanPrice=AdminAccess::allowed($conn,(int)$currentUser['user_id']);

@@ -1,8 +1,15 @@
 <?php
+/** @var array|null $order */
+/** @var array|null $readyOrder */
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ */
 require_once __DIR__ . '/order-status-helper.php';
 
 $manageReady = (bool) $readyOrder;
 $manageKind = $manageReady ? 'ready' : 'request';
+/** @var array $manageOrder The caller has resolved one of the two order sources. */
 $manageOrder = $manageReady ? $readyOrder : $order;
 if (AdminOperations::enabled($conn)) {
     $manageOps = new AdminOperations($conn);

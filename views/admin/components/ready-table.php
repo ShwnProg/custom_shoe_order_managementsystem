@@ -1,4 +1,11 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $context
+ * @var array $rows
+ * @var string $section
+ */
+
 require_once __DIR__ . '/order-status-helper.php';
 $hasReadyFilters = isset($context['q']) || isset($context['status']);
 ?>

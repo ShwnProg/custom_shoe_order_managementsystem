@@ -1,4 +1,14 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var array $events
+ * @var int $id
+ * @var array $images
+ * @var array $order
+ * @var array|null $quote
+ */
+
 require_once __DIR__ . '/request-status.php';
 $status = $order['status'];
 $own = $order['shoe_source'] === 'own';

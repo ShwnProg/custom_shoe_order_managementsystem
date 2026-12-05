@@ -1,4 +1,9 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $profileData
+ */
+
 $preferenceRows = [
     ['name' => 'orderUpdates', 'label' => 'Order updates', 'description' => 'Production milestones, approvals, and delivery notices.', 'enabled' => $profileData['preferences']['orderUpdates']],
     ['name' => 'designReminders', 'label' => 'Design reminders', 'description' => 'Helpful reminders about unfinished and saved designs.', 'enabled' => $profileData['preferences']['designReminders']],

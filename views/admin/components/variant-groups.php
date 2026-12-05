@@ -1,4 +1,13 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var bool $catalogCanPrice
+ * @var PDO $conn
+ * @var array $product
+ * @var array $variantColors
+ * @var array $variants
+ */
+
 $groupValues = ($productFormError ?? $variantFormError ?? null) && is_array($_POST['groups'] ?? null) ? $_POST['groups'] : [0 => []];
 $baseKey = $_POST['base_group_key'] ?? array_key_first($groupValues);
 if (!$groupValues) $groupValues = [0 => []];

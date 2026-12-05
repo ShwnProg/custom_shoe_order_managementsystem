@@ -1,4 +1,12 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $colorPhotoStyles
+ * @var array $colorPhotos
+ * @var string $variantBase
+ * @var array $variantColors
+ */
+
 $colorKey = filter_var($_GET['color'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $editingColor = null;
 foreach ($variantColors as $candidate) {

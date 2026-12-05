@@ -1,4 +1,10 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var string $actionUrl
+ * @var Closure $settingsFields
+ */
+
 $catalogData = StudioCatalog::catalog();
 $templateId = (int) ($_GET['template_id'] ?? 101);
 $tpl = array_values(array_filter($catalogData['templates'], fn($t) => $t['id'] === $templateId))[0] ?? $catalogData['templates'][0];

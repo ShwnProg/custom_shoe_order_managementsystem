@@ -1,4 +1,11 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var array $readyItems
+ * @var array $readyOrder
+ */
+
 $customerReadyDetail=true;
 $detailProducts=[];foreach((new Catalog($conn))->products(true) as $detailProduct)$detailProducts[$detailProduct['slug']]=$detailProduct;
 $detailOps=new AdminOperations($conn);$detailWork=AdminOperations::enabled($conn)?$detailOps->work('ready',$readyOrder):['fulfillment'=>'unconfirmed','courier'=>'','tracking'=>''];

@@ -1,4 +1,8 @@
 <?php
+/**
+ * Fixture database connection supplied by the test runner.
+ * @var PDO $conn
+ */
 $ops=new AdminOperations($conn);$wf=new DeliveryWorkflow($conn);$requests=new CustomDesignRequests($conn);$checks=0;
 $check=function($ok,$label)use(&$checks){if(!$ok)throw new RuntimeException($label);$checks++;};
 $deny=function($fn)use($check){try{$fn();}catch(DomainException){$check(true,'denied');return;}throw new RuntimeException('Expected denial');};

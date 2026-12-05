@@ -1,4 +1,10 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array|null $order
+ * @var array|null $readyOrder
+ */
+
 $detailRecord=$readyOrder?:$order;
 $detailNumber=$readyOrder?ready_order_number((int)$readyOrder['id']):request_number((int)$order['id']);
 $detailType=$readyOrder?'Ready-to-wear order':($order['shoe_source']==='studio'?'Custom 3D order':'Custom design request');

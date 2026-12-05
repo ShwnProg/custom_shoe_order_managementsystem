@@ -1,4 +1,11 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var array $currentUser
+ * @var string $section
+ * @var array $sections
+ */
 if(($currentUser['role']??'')==='staff'){
  $staffGroups=[
   'Workspace'=>['dashboard'=>['Dashboard','dashboard'],'tasks'=>['My Tasks','orders']],

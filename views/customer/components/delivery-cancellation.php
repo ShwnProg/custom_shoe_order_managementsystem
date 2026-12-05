@@ -1,4 +1,13 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var string $opAction
+ * @var bool $opAdmin
+ * @var Closure $opFields
+ * @var array $opOrder
+ * @var array $opWork
+ */
+
 require_once __DIR__.'/icon.php';
 if(!DeliveryWorkflow::managed($opOrder)||in_array($opOrder['status'],['cancelled','rejected','completed'],true)||(in_array($opWork['fulfillment'],['shipped','delivered','completed','cancelled'],true)&&!($opAdmin&&($opWork['exception_status']??'')==='returned'&&!empty($opWork['return_received_at']))))return;
 if(!$opAdmin&&$opWork['confirmed_at']){ ?><p class="order-muted">This order is confirmed. Contact VELTRA to request cancellation.</p><?php return; }

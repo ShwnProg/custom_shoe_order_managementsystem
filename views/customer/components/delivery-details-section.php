@@ -1,4 +1,9 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $profileData
+ */
+
 $deliveryFields = [
     ['name' => 'addressLine', 'label' => 'Address line', 'value' => $profileData['delivery']['addressLine'], 'placeholder' => 'Add a street address', 'autocomplete' => 'street-address'],
     ['name' => 'city', 'label' => 'City', 'value' => $profileData['delivery']['city'], 'placeholder' => 'Add a city', 'autocomplete' => 'address-level2'],

@@ -1,4 +1,17 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $archivedVariants
+ * @var bool $catalogCanPrice
+ * @var string $catalogUrl
+ * @var array $product
+ * @var int $productId
+ * @var array $variantColors
+ * @var bool $variantEditing
+ * @var string $variantKey
+ * @var array $variants
+ */
+
 $variantBase = $catalogUrl . '&product=' . $productId . '&panel=variants';
 $variantValue = static function (string $key, mixed $fallback = '') use ($variantFormError): string {
     $value = $variantFormError && ($_POST['action'] ?? '') === 'save_variant' ? ($_POST[$key] ?? $fallback) : $fallback;

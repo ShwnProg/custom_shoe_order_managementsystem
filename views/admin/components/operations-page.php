@@ -1,4 +1,10 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var array $currentUser
+ * @var string $section
+ */
 if(!AdminOperations::enabled($conn)){ ?><section class="admin-empty"><h2>Operations setup required</h2><p>Apply migration 020 after backing up the database. Existing orders remain unchanged.</p></section><?php return; }
 $ops=new AdminOperations($conn);$settings=new AdminSettings($ops);$actor=(int)$currentUser['user_id'];$actionUrl=app_url('controllers/admin_operations.php');
 

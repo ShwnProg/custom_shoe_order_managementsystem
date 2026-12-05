@@ -1,4 +1,10 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var string $actionUrl
+ * @var array $currentUser
+ */
+
 $shop=$settings->get('shop',[]);
 $personalInput=$_SESSION['profile_input']??[];unset($_SESSION['profile_input']);
 $shopInput=$_SESSION['shop_settings_input']??[];unset($_SESSION['shop_settings_input']);

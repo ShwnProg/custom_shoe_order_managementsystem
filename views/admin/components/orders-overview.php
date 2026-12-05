@@ -1,4 +1,17 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var string $base
+ * @var array $filtered
+ * @var int $listPage
+ * @var Closure $listUrl
+ * @var int $orderTotal
+ * @var bool $paged
+ * @var int $pages
+ * @var string $search
+ * @var string $stageFilter
+ * @var string $typeFilter
+ */
 require_once __DIR__ . '/order-status-helper.php';
 
 $stageCounts = $paged ? ($orderPage['counts'] ?? null) : null;

@@ -1,4 +1,10 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var array $currentUser
+ */
+
 $notificationRows=[];$notificationUnread=0;$notificationTotal=0;
 $notificationIsAdmin = ($notificationAudience ?? 'customer') === 'admin';
 $notificationLimit = min(100, max(1, (int)($notificationLimit ?? 10)));

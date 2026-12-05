@@ -1,3 +1,28 @@
+<?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var array $currentUser
+ * @var int $focusProduct
+ * @var array|false|null $focusStock
+ * @var int $historyPage
+ * @var array $historyRows
+ * @var bool $inventoryCanMove
+ * @var string $inventoryTab
+ * @var string $inventoryUrl
+ * @var int $selectedId
+ * @var array|false|null $selectedStock
+ * @var string $stockDirection
+ * @var string $stockFilter
+ * @var Closure $stockLink
+ * @var int $stockPage
+ * @var array $stockPhotos
+ * @var array $stockProducts
+ * @var array $stockRows
+ * @var string $stockSearch
+ * @var array $stockSummary
+ */
+?>
 <link rel="stylesheet" href="<?= request_escape(app_url('src/css/inventory.css?v=15')) ?>">
 <?php if($inventoryCanMove): ?>
 <template data-stock-modal-template>

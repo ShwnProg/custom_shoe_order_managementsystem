@@ -1,4 +1,12 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $attention
+ * @var PDO $conn
+ * @var array $currentUser
+ * @var array $recent
+ * @var array $summaries
+ */
 $dashboardOps=AdminOperations::enabled($conn)?new AdminOperations($conn):null;
 $canOrders=admin_section_allowed($conn,(int)$currentUser['user_id'],'orders');
 $canProducts=admin_section_allowed($conn,(int)$currentUser['user_id'],'products');

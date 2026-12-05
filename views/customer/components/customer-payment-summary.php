@@ -1,4 +1,23 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var string $opAction
+ * @var bool $opAdmin
+ * @var int|false $opDue
+ * @var Closure $opFields
+ * @var string $opKind
+ * @var array $opOrder
+ * @var array $opPayments
+ * @var int $opPending
+ * @var array|null $opStripeActive
+ * @var bool $opStripeCanPay
+ * @var bool $opStripeReady
+ * @var array $opTotals
+ * @var array $opWork
+ * @var array|null $quote
+ */
+
 $summaryLegacy=!empty($opWork['legacy_verified'])&&$opTotals['received']===0;
 $summaryStudio=$opKind==='request'&&($opOrder['shoe_source']??'')==='studio';
 $summaryPaid=$summaryLegacy||($opDue!==false&&(int)$opDue>0&&$opTotals['received']>=(int)$opDue);

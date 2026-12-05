@@ -1,9 +1,17 @@
+<?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $orders
+ */
+?>
 <section class="my-orders-listing" aria-labelledby="my-orders-list-heading">
     <header class="my-orders-toolbar">
         <h2 id="my-orders-list-heading">Design requests <span><?= count($orders) ?></span></h2>
         <a class="request-primary my-orders-new" href="<?= request_escape(request_form_url()) ?>"><?= customer_icon('plus') ?>Customize Your Pair</a>
     </header>
-    <?php if ($isRequestAdmin): ?>
+    <?php
+
+ if ($isRequestAdmin): ?>
         <p class="my-orders-admin"><a class="request-link" href="<?= request_escape(request_order_url(0, true)) ?>">Open admin request queue</a></p>
     <?php endif; ?>
     <?php if ($orders): ?>

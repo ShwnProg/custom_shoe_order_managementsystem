@@ -1,7 +1,15 @@
+<?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $readyOrders
+ */
+?>
 <section class="my-orders-listing ready-orders-listing" aria-labelledby="ready-orders-heading">
     <header class="my-orders-toolbar"><h2 id="ready-orders-heading">Ready-to-wear shoes <span><?= count($readyOrders) ?></span></h2></header>
     <ul class="my-orders-list">
-        <?php foreach ($readyOrders as $row):
+        <?php
+
+ foreach ($readyOrders as $row):
             $pair = json_decode($row['product_snapshot'], true, flags: JSON_THROW_ON_ERROR);
             $date = new DateTimeImmutable($row['created_at']);
         ?>

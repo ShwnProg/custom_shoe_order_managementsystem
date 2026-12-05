@@ -1,4 +1,20 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var string $actionUrl
+ * @var Closure $buttonForm
+ * @var bool $catalog
+ * @var PDO $conn
+ * @var array $currentUser
+ * @var Closure $fields
+ * @var int $id
+ * @var array $order
+ * @var bool $own
+ * @var array $shoe
+ * @var string $status
+ * @var bool $studio
+ */
+
 if(DeliveryWorkflow::managed($order??[])&&($order['status']??'')!=='under_review')return;
 
 if(AdminOperations::enabled($conn)){

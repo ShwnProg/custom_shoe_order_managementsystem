@@ -1,4 +1,11 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var array $readyItems
+ * @var array $readyOrder
+ */
+
 $status = $readyOrder['status'];
 if(empty($adminArea)&&AdminOperations::enabled($conn)){require __DIR__.'/customer-ready-order.php';return;}
 if (!empty($adminArea)):

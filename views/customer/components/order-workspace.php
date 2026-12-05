@@ -1,4 +1,15 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var string $opAction
+ * @var bool $opAdmin
+ * @var Closure $opFields
+ * @var string $opKind
+ * @var array $opOrder
+ * @var array $opRules
+ * @var array $opWork
+ */
+
 if(DeliveryWorkflow::managed($opOrder??$order??$readyOrder??[]))return;
  if($opKind==='ready'&&$opAdmin): ?><section class="request-panel" id="order-fulfillment"><h2>Fulfillment</h2><p><?= request_escape(ucfirst(str_replace('_',' ',$opWork['fulfillment']))) ?></p><?php if($opWork['courier']||$opWork['tracking']): ?><p><?= request_escape($opWork['courier'].' / '.$opWork['tracking']) ?></p><?php endif; ?>
  <?php if($opAdmin&&$ops->can($opActor,'production')&&$opRules['nextReady']!==null):

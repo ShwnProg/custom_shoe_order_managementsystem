@@ -1,4 +1,10 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $context
+ * @var array $paymentPage
+ */
+
 $paymentState = static function (array $row): string {
     if ($row['kind'] === 'ready' && $row['status'] === 'cod_pending') return 'cod';
     if ($row['kind'] === 'ready' ? $row['status'] === 'paid' : (bool) $row['payment_verified']) return 'verified';

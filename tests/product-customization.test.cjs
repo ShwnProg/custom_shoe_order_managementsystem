@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {fixture}=require('./helpers/fixture.cjs');
 test('product customization handoff validates the live variant and submits one reference request',{timeout:120000},async()=>{
  const f=await fixture();try{
-  f.php("$conn->exec(\"UPDATE product_variants SET price=6500,stock_quantity=5 WHERE id=10137\");");
+  f.php("$conn->exec(\"UPDATE product_variants SET price=6500,price_override=6500,stock_quantity=5 WHERE id=10137\");");
   const customer=f.client();await f.login(customer,'customer');
   const path='/index.php?page=design-request&product=form-one-low&variant=10137';
   const html=await (await customer(path)).text();

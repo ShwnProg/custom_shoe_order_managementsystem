@@ -1,4 +1,8 @@
 <?php
+/**
+ * Fixture database connection supplied by the test runner.
+ * @var PDO $conn
+ */
 $ops=new AdminOperations($conn);$ready=new ReadyPairOrders($conn);$holds=new OrderReservations($conn);$checks=0;
 $check=static function($ok,$message)use(&$checks){if(!$ok)throw new RuntimeException($message);$checks++;};
 $denied=static function($fn)use($check){try{$fn();}catch(DomainException){$check(true,'denied');return;}throw new RuntimeException('Expected rejection');};

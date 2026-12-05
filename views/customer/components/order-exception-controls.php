@@ -1,4 +1,19 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var bool $wfAdmin
+ * @var bool $wfClosed
+ * @var Closure $wfFields
+ * @var bool $wfIsCod
+ * @var string $wfKind
+ * @var array $wfOrder
+ * @var bool $wfPaid
+ * @var string $wfRetryKey
+ * @var string $wfStage
+ * @var array $wfWork
+ */
+
 // Operational controls only: customer views use exceptionSummary(), never these notes.
 if(!DeliveryWorkflow::exceptionsInstalled($conn)||$wfClosed)return;
 $exceptionPaused=DeliveryWorkflow::paused($wfWork);

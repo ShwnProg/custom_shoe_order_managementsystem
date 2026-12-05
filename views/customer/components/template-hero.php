@@ -1,3 +1,9 @@
+<?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array $templates
+ */
+?>
 <section class="template-hero">
     <div class="customer-container template-hero__grid">
         <div class="template-hero__copy">

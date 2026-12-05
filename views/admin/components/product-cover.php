@@ -1,4 +1,10 @@
 <?php
+/**
+ * View context supplied by the including page/controller.
+ * @var bool $isNew
+ * @var array $product
+ */
+
 $hasCustomCover = !empty($product['custom_cover']);
 $hasExistingCover = $product && ($hasCustomCover || !empty($product['original_cover']));
 $coverSrc = $hasExistingCover ? app_url(Catalog::coverPath($product)) : '';

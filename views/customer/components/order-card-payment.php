@@ -1,4 +1,13 @@
-<?php if($opLegacyStripeActive): ?>
+<?php
+/**
+ * View context supplied by the including page/controller.
+ * @var array|null $opCardActive
+ * @var int|false $opDue
+ * @var Closure $opFields
+ * @var array|null $opLegacyStripeActive
+ * @var array $opTotals
+ */
+ if($opLegacyStripeActive): ?>
 <form method="post" action="<?= request_escape(app_url('controllers/stripe_payment.php')) ?>"><?php $opFields(); ?><input type="hidden" name="attempt" value="<?= request_escape($opLegacyStripeActive['id']) ?>">
 <div class="request-actions"><button class="request-primary" name="action" value="start">Continue checkout</button><button class="request-secondary" name="action" value="check">Check payment status</button><button class="request-secondary" name="action" value="close">Close checkout</button></div></form>
 <?php else: ?>
