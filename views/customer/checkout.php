@@ -12,6 +12,7 @@ $cartCheckoutUrl = app_url('views/customer/checkout.php') . '?cart=1';
 $variant = filter_var($_GET['variant'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
 $quantity = filter_var($_GET['quantity'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 99999]]) ?: 0;
 $currentUser = authenticated_user($conn);
+enforce_customer_role($currentUser,($_POST['card_action']??'')==='prepare');
 if (!$currentUser) {
     auth_session_start();
     if ($cartMode) {

@@ -1,5 +1,5 @@
 <?php
-/** Two active roles. Legacy restricted assignments never grant administrator access. */
+/** Full Admin access is separate from Customer and assigned Staff access. */
 final class AdminAccess
 {
     public static function allowed(PDO $db,int $user): bool

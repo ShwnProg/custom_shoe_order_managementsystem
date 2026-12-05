@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../../autoload.php';
 require_once __DIR__ . '/../../config/custom_requests.php';
 require_once __DIR__ . '/components/page-header.php';
-$currentUser = require_authenticated_user($conn);
+$currentUser = require_customer_user($conn);
 $pending = $_SESSION['studio_submission'] ?? null;
 $valid = is_array($pending) && $pending['expires'] >= time() && ($pending['owner'] === null || $pending['owner'] === (int)$currentUser['user_id']);
 $error = null;

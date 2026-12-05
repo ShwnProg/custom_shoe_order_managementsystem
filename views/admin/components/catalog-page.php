@@ -1,20 +1,20 @@
 <?php if (!$editing):
-    $productListLink = static function (array $extra = []) use ($productSearch, $categoryFilter, $productPage): string {
-        $params = ['view' => 'products'];
+    $productListLink = static function (array $extra = []) use ($productSearch, $categoryFilter, $productPage,$catalogState): string {
+        $params = ['view' => 'products'];if($catalogState!=='')$params['catalog_state']=$catalogState;
         $q = array_key_exists('q', $extra) ? $extra['q'] : $productSearch;
         $cat = array_key_exists('category', $extra) ? $extra['category'] : $categoryFilter;
         $pp = array_key_exists('pp', $extra) ? $extra['pp'] : $productPage;
         if ($q !== '') $params['q'] = $q;
         if ($cat !== '') $params['category'] = $cat;
         if ((int) $pp > 1) $params['pp'] = (int) $pp;
-        return admin_request_url($params);
+        return catalog_workspace_url($params);
     };
-    $hasActiveFilters = $productSearch !== '' || $categoryFilter !== '';
+    $hasActiveFilters = $productSearch !== '' || $categoryFilter !== '' || $catalogState!=='';
     ob_start();
 ?>
-    <button type="button" class="ui-btn--secondary admin-page-action" data-open-category-modal aria-label="Manage Categories">
+    <?php if($catalogCanPrice): ?><button type="button" class="ui-btn--secondary admin-page-action" data-open-category-modal aria-label="Manage Categories">
         <?= customer_icon('grid') ?><span class="admin-page-action-label">Categories</span>
-    </button>
+    </button><?php endif; ?>
     <a class="ui-btn--primary admin-page-action" aria-label="Add Product" title="Add Product" href="<?= request_escape($catalogUrl . '&product=new') ?>">
         <?= customer_icon('plus') ?><span class="admin-page-action-label">Add Product</span>
     </a>
@@ -25,7 +25,7 @@
         <noscript><p class="request-notice"><?= request_escape($categoryFormError) ?></p></noscript>
     <?php endif; ?>
 
-    <?php if ($totalAllProducts === 0): ?>
+    <?php if ($totalAllProducts === 0 && $catalogState===''): ?>
         <div class="ui-empty-card">
             <h2>No products yet</h2>
             <p>Add your first product with its colors, sizes, photos, and opening stock to start building the shop catalog.</p>
@@ -33,7 +33,7 @@
         </div>
     <?php else: ?>
         <section class="ui-table-card" aria-label="Products catalog">
-            <form method="get" action="<?= request_escape(app_url('views/admin/customization-requests.php')) ?>" class="ui-table-card-search product-list-toolbar" data-product-filter-form>
+            <form method="get" action="<?= request_escape(strtok($catalogUrl,'?')) ?>" class="ui-table-card-search product-list-toolbar" data-product-filter-form>
                 <input type="hidden" name="view" value="products">
                 <div class="product-list-filters">
                     <div class="admin-search">
@@ -50,9 +50,11 @@
                             <?php endforeach; ?>
                         </select>
                     </div>
-                    <button type="submit" class="ui-btn--secondary">Filter</button>
+                    <div class="product-category-filter"><label class="sr-only" for="catalog-state">Product status</label><select id="catalog-state" name="catalog_state" aria-label="Product status">
+                    <?php foreach([''=>'All current products','needs_pricing'=>'Needs pricing','draft'=>'Priced drafts','archived'=>'Archived'] as $value=>$label): ?><option value="<?= $value ?>" <?= $catalogState===$value?'selected':'' ?>><?= $label ?></option><?php endforeach; ?>
+                    </select></div><button type="submit" class="ui-btn--secondary">Filter</button>
                     <?php if ($hasActiveFilters): ?>
-                        <a class="ui-btn--ghost" href="<?= request_escape($catalogUrl) ?>">Reset</a>
+                        <a class="ui-btn--ghost" href="<?= request_escape(catalog_workspace_url(['view'=>'products'])) ?>">Reset</a>
                     <?php endif; ?>
                 </div>
                 <p class="ui-table-card-meta" id="product-count" role="status">
@@ -63,8 +65,8 @@
             <?php if (!$products): ?>
                 <div class="ui-table-card-empty" id="product-empty">
                     <h2>No matching products</h2>
-                    <p>No products match your current search or category filter.</p>
-                    <a class="ui-btn--secondary" href="<?= request_escape($catalogUrl) ?>">Reset filters</a>
+                    <p>No products match these filters.</p>
+                    <a class="ui-btn--secondary" href="<?= request_escape(catalog_workspace_url(['view'=>'products'])) ?>">Reset filters</a>
                 </div>
             <?php else: ?>
                 <div class="admin-product-list ui-table-wrap ops-table-wrap">
@@ -76,7 +78,7 @@
                                 <th scope="col">Product Name</th>
                                 <th scope="col">Category</th>
                                 <th scope="col" class="ui-num">Price</th>
-                                <th scope="col">Available Stock</th>
+                                <th scope="col"><?= $catalogState==='archived'?'Stored stock':'Available stock' ?></th>
                                 <th scope="col" class="ui-num">Actions</th>
                             </tr>
                         </thead>
@@ -84,20 +86,21 @@
                         <?php foreach ($products as $item):
                             $stockQty = (int) $item['total_stock'];
                             $stockTone = $stockQty === 0 ? 'danger' : ($stockQty <= 5 ? 'warning' : 'success');
+                            $isArchived=!empty($item['deleted_at']);
                             $editUrl = $catalogUrl . '&product=' . $item['id'];
                             $colorCount = (int) ($item['color_count'] ?? 0);
                             $variantCount = (int) ($item['variant_count'] ?? 0);
                         ?>
-                            <tr data-row-href="<?= request_escape($editUrl) ?>">
+                            <tr <?= !$isArchived?'data-row-href="'.request_escape($editUrl).'"':'' ?>>
                                 <td class="product-col-photo">
-                                    <a href="<?= request_escape($editUrl) ?>" aria-label="Edit <?= request_escape($item['name']) ?>">
+                                    <a <?= !$isArchived?'href="'.request_escape($editUrl).'"':'' ?> aria-label="<?= $isArchived?'Archived':'Edit' ?> <?= request_escape($item['name']) ?>">
                                         <img class="ui-item-thumb" src="<?= request_escape(app_url(Catalog::coverPath($item))) ?>" alt="" width="48" height="36" loading="lazy">
                                     </a>
                                 </td>
                                 <td>
                                     <div class="product-name-cell">
-                                        <a class="ui-ref-link" href="<?= request_escape($editUrl) ?>"><?= request_escape($item['name']) ?></a>
-                                        <?php if (empty($item['is_active'])): ?><span class="ui-badge ui-badge--neutral">Draft</span><?php endif; ?>
+                                        <?php if($isArchived): ?><span class="ui-ref-link"><?= request_escape($item['name']) ?></span><?php else: ?><a class="ui-ref-link" href="<?= request_escape($editUrl) ?>"><?= request_escape($item['name']) ?></a><?php endif; ?>
+                                        <?php if (empty($item['is_active'])): ?><span class="ui-badge ui-badge--neutral"><?= $isArchived?'Archived':((float)$item['base_price']<=0||(float)$item['min_price']<=0?'Needs pricing':'Draft') ?></span><?php endif; ?>
                                     </div>
                                     <small class="product-name-sub"><?= $colorCount ?> <?= $colorCount === 1 ? 'color' : 'colors' ?> · <?= $variantCount ?> <?= $variantCount === 1 ? 'size' : 'sizes' ?></small>
                                 </td>
@@ -110,12 +113,13 @@
                                 </td>
                                 <td class="ui-num">
                                     <div class="ui-row-actions">
-                                        <a class="ui-btn--secondary" href="<?= request_escape($editUrl) ?>" aria-label="Edit <?= request_escape($item['name']) ?>"><?= customer_icon('edit') ?><span>Edit</span></a>
-                                        <form method="post" action="<?= request_escape($catalogUrl) ?>">
+                                        <?php if(!$isArchived): ?><a class="ui-btn--secondary" href="<?= request_escape($editUrl) ?>" aria-label="Edit <?= request_escape($item['name']) ?>"><?= customer_icon('edit') ?><span>Edit</span></a><?php endif; ?>
+                                        <?php if(!$isArchived||$catalogCanPrice): ?><form method="post" action="<?= request_escape($catalogUrl) ?>">
                                             <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
                                             <input type="hidden" name="product_id" value="<?= (int) $item['id'] ?>">
-                                            <button type="submit" class="ui-btn--danger admin-product-delete" name="action" value="delete_product" data-admin-confirm data-product-name="<?= request_escape($item['name']) ?>" aria-label="Delete <?= request_escape($item['name']) ?>"><i class="system-icon fa-regular fa-trash-can" aria-hidden="true"></i><span>Delete</span></button>
-                                        </form>
+                                            <input type="hidden" name="product_version" value="<?= (int)$item['version'] ?>">
+                                            <?php if($isArchived): ?><button class="ui-btn--secondary" name="action" value="restore_product">Restore as draft</button><?php else: ?><button type="submit" class="ui-btn--danger admin-product-delete" name="action" value="delete_product" data-admin-confirm data-product-name="<?= request_escape($item['name']) ?>" aria-label="Archive <?= request_escape($item['name']) ?>"><i class="system-icon fa-regular fa-trash-can" aria-hidden="true"></i><span>Archive</span></button><?php endif; ?>
+                                        </form><?php else: ?><span class="ui-muted">Admin can restore</span><?php endif; ?>
                                     </div>
                                 </td>
                             </tr>
@@ -139,6 +143,7 @@
     <?php endif; ?>
 
     <!-- Compact Category Management Modal -->
+    <?php if($catalogCanPrice): ?>
     <dialog class="variant-add-modal category-modal" data-category-modal data-auto-open="<?= $categoryFormError ? 'true' : 'false' ?>" aria-labelledby="category-modal-title">
         <header class="variant-add-modal__header">
             <div>
@@ -232,17 +237,19 @@
             <button type="button" class="ui-btn--secondary" data-close-category-modal>Done</button>
         </footer>
     </dialog>
-    <script src="<?= request_escape(app_url('src/js/admin-product-editor.js?v=6')) ?>" defer></script>
+    <?php endif; ?>
+    <script src="<?= request_escape(app_url('src/js/admin-product-editor.js?v=7')) ?>" defer></script>
 
 <?php else:
     $formValue = static function (string $field, string $default = '') use ($productFormError): string {
         $value = $productFormError ? ($_POST[$field] ?? $default) : $default;
         return request_escape(is_string($value) ? $value : $default);
     };
-    $visible = $productFormError ? ($_POST['is_active'] ?? '') === '1' : ($isNew ? true : !empty($product['is_active']));
+    $visible = $catalogCanPrice?($productFormError ? ($_POST['is_active'] ?? '') === '1' : ($isNew ? true : !empty($product['is_active']))):(!$isNew&&!empty($product['is_active']));
 ?>
     <a class="admin-back" href="<?= request_escape($catalogUrl) ?>"><?= customer_icon('arrow') ?>Back to Products</a>
-    <?php if ($productFormError): ?>
+    <?php if(!$catalogCanPrice): ?><p class="workflow-help"><?= $isNew?'Create the product with its photos, colors, sizes and initial stock. It stays a draft until Admin sets the price and publishes it.':'You can update product details, photos, colors and sizes. Pricing and publication are managed by Admin.' ?></p><?php endif; ?>
+    <?php if ($productFormError&&!str_contains(strtolower($productFormError),'price')): ?>
         <p hidden data-admin-message="error" class="request-notice" role="alert"><?= request_escape($productFormError) ?></p>
         <noscript><p class="request-notice"><?= request_escape($productFormError) ?></p></noscript>
     <?php endif; ?>
@@ -257,7 +264,7 @@
             <div>
                 <div class="product-workspace-title-row">
                     <strong><?= request_escape($product['name']) ?></strong>
-                    <span class="ui-badge ui-badge--<?= !empty($product['is_active']) ? 'success' : 'neutral' ?>"><?= !empty($product['is_active']) ? 'Published' : 'Draft' ?></span>
+                    <span class="ui-badge ui-badge--<?= !empty($product['is_active']) ? 'success' : 'neutral' ?>"><?= !empty($product['is_active']) ? 'Published' : ((float)$product['base_price']<=0||(float)$product['min_price']<=0?'Needs pricing':'Draft') ?></span>
                 </div>
                 <span><?= request_escape($product['category']) ?> · <?= request_escape(Catalog::formatPriceRange($product)) ?> · <?= $colorCount ?> <?= $colorCount === 1 ? 'color' : 'colors' ?> · <?= count($variants) ?> <?= count($variants) === 1 ? 'size' : 'sizes' ?> · <?= (int) $product['total_stock'] ?> pairs available</span>
             </div>
@@ -267,7 +274,7 @@
             <a href="<?= request_escape($catalogUrl . '&product=' . $productId . '&panel=variants') ?>" data-editor-section="variants" <?= $editorSection === 'variants' ? 'aria-current="page"' : '' ?>><?= customer_icon('grid') ?> Colors &amp; Sizes <span><?= count($variants) ?></span></a>
         </nav>
         <div data-editor-panel="details" <?= $editorSection !== 'details' ? 'hidden' : '' ?>>
-            <p class="product-workspace-context">Update product details, default pricing, and cover photo, then click Save Changes.</p>
+            <p class="product-workspace-context"><?= $catalogCanPrice?'Update product details, default pricing, and cover photo, then click Save Changes.':'Update product details and cover photo, then click Save Changes. Admin-managed prices stay unchanged.' ?></p>
     <?php endif; ?>
 
     <form method="post" enctype="multipart/form-data" class="admin-catalog-form product-editor" data-product-editor <?= $isNew ? 'data-new-product' : 'data-edit-product' ?>>
@@ -307,7 +314,8 @@
                                 <small id="catalog-badge-help">A short label shown on the storefront product card.</small>
                             </div>
                             <label class="product-editor__visibility">
-                                <input type="checkbox" name="is_active" value="1" aria-label="Publish in Shop" aria-describedby="catalog-visibility-help" <?= $visible ? 'checked' : '' ?>>
+                                <?php if(!$catalogCanPrice): ?><input type="hidden" name="is_active" value="<?= $visible?'1':'0' ?>"><?php endif; ?>
+                                <input type="checkbox" <?= !$catalogCanPrice?'disabled':'' ?> name="is_active" value="1" aria-label="Publish in Shop" aria-describedby="catalog-visibility-help" <?= $visible ? 'checked' : '' ?>>
                                 <span>
                                     <strong>Publish in Shop</strong>
                                     <small id="catalog-visibility-help">Customers can browse and order when a variant has available stock.</small>
@@ -330,7 +338,8 @@
                             <small id="catalog-badge-help">A short label shown on the storefront product card.</small>
                         </div>
                         <label class="product-editor__visibility">
-                            <input type="checkbox" name="is_active" value="1" aria-label="Publish in Shop" aria-describedby="catalog-visibility-help" <?= $visible ? 'checked' : '' ?>>
+                            <?php if(!$catalogCanPrice): ?><input type="hidden" name="is_active" value="<?= $visible?'1':'0' ?>"><?php endif; ?>
+                            <input type="checkbox" <?= !$catalogCanPrice?'disabled':'' ?> name="is_active" value="1" aria-label="Publish in Shop" aria-describedby="catalog-visibility-help" <?= $visible ? 'checked' : '' ?>>
                             <span>
                                 <strong>Publish in Shop</strong>
                                 <small id="catalog-visibility-help">Customers can browse and order when a variant has available stock.</small>

@@ -165,7 +165,8 @@ final class DeliveryWorkflow
             $table=$kind==='ready'?'ready_pair_orders':'custom_design_requests';$ops->query("UPDATE $table SET updated_at=NOW() WHERE id=?",[$id]);
             $label=['inspection_issue'=>'Inspection issue reported','delivery_issue'=>'Delivery issue reported','exception_continue'=>'Inspection continuation approved','exception_retry'=>'Delivery retry approved','exception_return'=>'Return arranged','return_received'=>'Return received','confirm_assign'=>'Order confirmed and assigned','receive_shoes'=>'Shoes received','inspect_shoes'=>'Shoes inspected','start_production'=>'Production started','quality_check'=>'Quality check started','qc_pass'=>'Quality check passed','qc_fail'=>'qc fail','pack'=>'Packing started','ship'=>'Order shipped','deliver'=>'Order delivered','complete'=>'Order completed','cod_report'=>'COD collection reported'][$action]??str_replace('_',' ',$action);
             if($kind==='request'&&!in_array($action,['work_notes','reassign'],true))$ops->query('INSERT INTO custom_request_events(request_id,actor_id,label,message) VALUES(?,?,?,?)',[$id,$actor,$label==='qc fail'?'Rework recorded':$label,'']);
-            $ops->audit($actor,$kind,$id,$label,$before,$ops->work($kind,$order)+['reason'=>$in['reason']??'']);
+            $backup=$admin&&in_array($action,['receive_shoes','inspect_shoes','start_production','quality_check','qc_pass','qc_fail','pack','ship','deliver','complete','cod_report','inspection_issue','delivery_issue','return_received'],true);
+            $ops->audit($actor,$kind,$id,$backup?'Admin backup: '.$label:$label,$before,$ops->work($kind,$order)+['reason'=>$in['reason']??'','execution_mode'=>$backup?'admin_backup':($admin?'admin_decision':'assigned_staff')]);
             $this->db->commit();
         }catch(Throwable $e){if($this->db->inTransaction())$this->db->rollBack();throw $e;}
     }

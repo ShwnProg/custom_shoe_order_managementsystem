@@ -6,6 +6,7 @@ require_once __DIR__ . '/components/icon.php';
 require_once __DIR__ . '/components/page-header.php';
 $claimGuest = ($_GET['from'] ?? '') === 'storefront';
 $currentUser = authenticated_user($conn);
+enforce_customer_role($currentUser);
 if (!$currentUser) {
     auth_session_start();
     $_SESSION['cart_login_return'] = true;

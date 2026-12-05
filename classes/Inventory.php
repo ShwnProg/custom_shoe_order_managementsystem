@@ -14,7 +14,7 @@ final class Inventory
         $q->execute([$variant,$actor,$source,$before,$after,$reason,$kind,$context['ready_order']??$context['ready_order_id']??$context['request_id']??null,$key]);
     }
     public function move(int $actor,array $in): int {
-        if(!AdminAccess::allowed($this->db,$actor)&&!DeliveryWorkflow::staff($this->db,$actor))throw new DomainException('Administrator access required.');
+        if(!CatalogAccess::allowed($this->db,$actor))throw new DomainException('Admin or Staff access required to adjust stock.');
         if(!self::installed($this->db))throw new DomainException('Apply the inventory migration before adjusting stock.');
         $variant=filter_var($in['variant_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
         $quantity=filter_var($in['quantity']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>99999]]);

@@ -14,6 +14,7 @@ if ($isNew) {
 } else {
     $priceHelp = 'Default price for new variants. Existing order totals never change.';
 }
+if(empty($catalogCanPrice))$priceHelp=$isNew?'Admin sets the price before this draft is published.':'Price is managed by Admin. Your edits will preserve it.';
 ?>
 <div class="request-field">
     <label for="catalog-name">Product name</label>
@@ -33,7 +34,8 @@ if ($isNew) {
     </div>
     <div class="request-field">
         <label for="catalog-price">Default price (PHP)</label>
-        <input id="catalog-price" name="price" type="number" min="0" max="99999999.99" step=".01" placeholder="e.g. 2499.00" required aria-describedby="catalog-price-help" value="<?= $formValue('price', $product['base_price'] ?? '') ?>">
+        <input id="catalog-price" name="price" type="number" min="0" max="99999999.99" step=".01" placeholder="e.g. 2499.00" required <?= empty($catalogCanPrice)?'readonly':'' ?> <?= $productFormError&&str_contains(strtolower($productFormError),'price')?'aria-invalid="true" aria-describedby="catalog-price-help catalog-price-error"':'aria-describedby="catalog-price-help"' ?> value="<?= empty($catalogCanPrice)?request_escape($product['base_price']??'0.00'):$formValue('price', $product['base_price'] ?? '') ?>">
         <small id="catalog-price-help"><?= request_escape($priceHelp) ?></small>
+        <?php if($productFormError&&str_contains(strtolower($productFormError),'price')): ?><small class="ui-field-error" id="catalog-price-error" role="alert"><?= request_escape($productFormError) ?></small><?php endif; ?>
     </div>
 </div>

@@ -42,7 +42,7 @@ try {
         http_response_code(403);
         exit('You do not have access to customization administration.');
     }
-    if (($_GET['view']??'')==='staff') {http_response_code(410);exit('Staff management has been retired. VELTRA uses Customer and Admin.');}
+    if (($_GET['view']??'')==='staff') {http_response_code(410);exit('This old Staff permissions page has been retired. Use Settings → Staff accounts to manage Staff logins.');}
     if (($_GET['view']??'')==='security') {header('Location: '.admin_request_url(['view'=>'settings']),true,303);exit;}
     if (isset($_GET['view']) && (!is_string($_GET['view']) || !isset($sections[$_GET['view']]))) {
         http_response_code(400); exit('Choose an available admin view.');

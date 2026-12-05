@@ -56,6 +56,6 @@ final class AdminSettings
     /** Retired endpoint retained only to reject legacy callers. */
     public function staff(int $actor,array $in): void
     {
-        throw new DomainException('Staff permissions have been retired. VELTRA uses Customer and Admin accounts.');
+        throw new DomainException('Legacy permission groups have been retired. Use dedicated Staff accounts and the shared three-role permissions.');
     }
 }

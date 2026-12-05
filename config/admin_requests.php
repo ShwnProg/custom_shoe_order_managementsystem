@@ -49,6 +49,13 @@ function admin_sidebar_items(): array
     return $items;
 }
 
+/** Reuse catalog screens while retaining each employee's workspace and navigation. */
+function catalog_workspace_url(array $params=[]): string
+{
+    if(($GLOBALS['currentUser']['role']??'')==='staff')return app_url('views/staff/workspace.php').'?'.http_build_query($params);
+    return admin_request_url($params);
+}
+
 function admin_request_filters(string $view): array
 {
     if ($view === 'payments') return [''=>['All payment orders','1=1'],'awaiting'=>['Awaiting payment','1=1'],'verified'=>['Paid orders','1=1'],'cod'=>['Cash on delivery','1=1'],'entries'=>['Entries needing review','1=1']];

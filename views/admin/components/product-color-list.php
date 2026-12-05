@@ -60,7 +60,7 @@ foreach ($variantColors as $colorRow) {
                 <button type="button" class="ui-btn--secondary" data-toggle-sizes="<?= (int) $colorId ?>" aria-expanded="false" aria-controls="color-sizes-<?= (int) $colorId ?>">
                     <?= customer_icon('grid') ?><span>Manage Sizes</span>
                 </button>
-                <a class="ui-btn--secondary" href="<?= request_escape(admin_request_url(['view' => 'inventory', 'focus_product' => (int) $productId, 'focus_color' => (int) $colorId])) ?>" aria-label="<?= request_escape('Manage stock for ' . $first['color']) ?>">
+                <a class="ui-btn--secondary" href="<?= request_escape(catalog_workspace_url(['view' => 'inventory', 'focus_product' => (int) $productId, 'focus_color' => (int) $colorId])) ?>" aria-label="<?= request_escape('Manage stock for ' . $first['color']) ?>">
                     <?= customer_icon('inventory') ?><span>Manage Stock</span>
                 </a>
                 <?php if ($colorMeta): ?>
@@ -76,7 +76,7 @@ foreach ($variantColors as $colorRow) {
                             data-admin-confirm
                             data-product-name="<?= request_escape($product['name'] . ' · ' . $first['color']) ?>"
                             aria-label="<?= request_escape('Delete color ' . $first['color']) ?>">
-                        <i class="system-icon fa-regular fa-trash-can" aria-hidden="true"></i><span>Delete</span>
+                        <i class="system-icon fa-regular fa-trash-can" aria-hidden="true"></i><span>Archive</span>
                     </button>
                 </form>
                 <?php endif; ?>
@@ -138,7 +138,7 @@ foreach ($variantColors as $colorRow) {
                                        data-price-override="<?= request_escape($row['price_override'] !== null ? (string) $row['price_override'] : '') ?>"
                                        data-effective-price="<?= request_escape(number_format((float) $row['price'], 2, '.', '')) ?>"
                                        data-stock-qty="<?= $rowStock ?>"
-                                       data-stock-url="<?= request_escape(admin_request_url(['view' => 'inventory', 'variant' => (int) $row['id'], 'direction' => 'in', 'focus_product' => (int) $productId, 'focus_color' => (int) $row['color_id']])) ?>"
+                                       data-stock-url="<?= request_escape(catalog_workspace_url(['view' => 'inventory', 'variant' => (int) $row['id'], 'direction' => 'in', 'focus_product' => (int) $productId, 'focus_color' => (int) $row['color_id']])) ?>"
                                        aria-label="<?= request_escape('Edit ' . $row['color'] . ' size ' . $row['eu_size']) ?>">
                                         <?= customer_icon('edit') ?><span>Edit Size</span>
                                     </a>
@@ -153,7 +153,7 @@ foreach ($variantColors as $colorRow) {
                                                 value="delete_variant"
                                                 data-admin-confirm
                                                 data-product-name="<?= request_escape($product['name'] . ' · ' . $row['color'] . ' · Size ' . $row['eu_size']) ?>"
-                                                aria-label="<?= request_escape('Delete ' . $row['color'] . ' size ' . $row['eu_size']) ?>">
+                                                aria-label="<?= request_escape('Archive ' . $row['color'] . ' size ' . $row['eu_size']) ?>">
                                             <i class="system-icon fa-regular fa-trash-can" aria-hidden="true"></i><span>Delete</span>
                                         </button>
                                     </form>

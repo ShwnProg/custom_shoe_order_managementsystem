@@ -6,7 +6,7 @@ require_once __DIR__ . '/../../../config/ready_orders.php';
 require_once __DIR__ . '/page-header.php';
 require_once __DIR__ . '/icon.php';
 
-$currentUser = require_authenticated_user($conn);
+$currentUser = require_customer_user($conn);
 header('Cache-Control: private, no-store');
 $requests = new CustomDesignRequests($conn);
 $userId = (int) $currentUser['user_id'];

@@ -24,7 +24,7 @@ $renderSize = static function (string $group, string $index, array $row = []) us
     <?php
 };
 
-$renderGroup = static function (string $index, array $value = []) use ($renderSize, $variantColors, $variants, $product, $groupMode, $mainGroupKey): void {
+$renderGroup = static function (string $index, array $value = []) use ($renderSize, $variantColors, $variants, $product, $groupMode, $mainGroupKey, $catalogCanPrice): void {
     $isMain = $groupMode === 'product' && $index === $mainGroupKey;
     $val = static fn (string $key, string $fallback = '') => request_escape(is_scalar($value[$key] ?? null) ? (string) $value[$key] : $fallback);
     $rows = is_array($value['rows'] ?? null) ? $value['rows'] : [];
@@ -51,7 +51,7 @@ $renderGroup = static function (string $index, array $value = []) use ($renderSi
                                 <?php foreach ($variantColors as $color): ?>
                                     <option value="<?= (int) $color['id'] ?>"
                                             data-existing-sizes="<?= request_escape(implode(',', array_column(array_filter($variants, static fn ($variant) => (int) $variant['color_id'] === (int) $color['id']), 'eu_size'))) ?>"
-                                            data-stock-url="<?= request_escape(admin_request_url(['view' => 'inventory', 'focus_product' => (int) ($product['id'] ?? 0), 'focus_color' => (int) $color['id']])) ?>"
+                                            data-stock-url="<?= request_escape(catalog_workspace_url(['view' => 'inventory', 'focus_product' => (int) ($product['id'] ?? 0), 'focus_color' => (int) $color['id']])) ?>"
                                             <?= $val('color_id') === (string) $color['id'] ? 'selected' : '' ?>><?= request_escape($color['name']) ?></option>
                                 <?php endforeach; ?>
                             </select>
@@ -72,7 +72,7 @@ $renderGroup = static function (string $index, array $value = []) use ($renderSi
 
                 <p class="variant-main-price-note" data-main-price-note <?= !$isMain ? 'hidden' : '' ?>>Uses the default product price above.</p>
 
-                <div class="request-field variant-color-price" data-group-price <?= $isMain ? 'hidden' : '' ?>>
+                <div class="request-field variant-color-price" data-group-price <?= $isMain||!$catalogCanPrice ? 'hidden' : '' ?>>
                     <label>Price override (PHP) <span class="variant-price-optional">Optional</span><input type="number" name="groups[<?= $index ?>][price]" min="0" max="99999999.99" step=".01" placeholder="Leave blank for default price" value="<?= $val('price') ?>" <?= $isMain ? 'disabled' : '' ?>></label>
                     <small>Leave blank to inherit the product’s default price. Enter an amount only if these sizes cost differently.</small>
                 </div>
@@ -111,7 +111,7 @@ $renderGroup = static function (string $index, array $value = []) use ($renderSi
 };
 ?>
 <link rel="stylesheet" href="<?= request_escape(app_url('src/css/variant-groups.css?v=10')) ?>">
-<section class="variant-groups<?= $groupMode === 'product' ? ' variant-groups--product' : '' ?>" <?= $groupMode === 'product' ? 'id="initial-stock"' : '' ?> data-variant-groups data-base-group="<?= request_escape($mainGroupKey) ?>">
+<section class="variant-groups<?= $groupMode === 'product' ? ' variant-groups--product' : '' ?>" <?= $groupMode === 'product' ? 'id="initial-stock"' : '' ?> data-variant-groups data-can-price="<?= $catalogCanPrice?'true':'false' ?>" data-base-group="<?= request_escape($mainGroupKey) ?>">
     <header class="admin-section-heading">
         <h2><?= $groupMode === 'product' ? 'First color option' : 'Add color & sizes' ?></h2>
         <p><?= $groupMode === 'product' ? 'Set the first color, optional photo, and initial sizes with quantities.' : 'Choose an existing color or create a new one, then add sizes and initial quantities.' ?></p>
@@ -130,7 +130,7 @@ $renderGroup = static function (string $index, array $value = []) use ($renderSi
                 <header>
                     <div>
                         <h3>Additional color options</h3>
-                        <p data-draft-empty>Optional. Add more colors with their own photo, sizes, and optional price override.</p>
+                        <p data-draft-empty><?= !empty($catalogCanPrice)?'Optional. Add more colors with their own photo, sizes, and optional price override.':'Optional. Add more colors with their own photo and sizes. They use the Admin-set product price.' ?></p>
                     </div>
                     <button type="button" class="ui-btn--secondary" data-add-group><?= customer_icon('plus') ?> Add Another Color</button>
                 </header>
@@ -160,4 +160,4 @@ $renderGroup = static function (string $index, array $value = []) use ($renderSi
     </fieldset>
     <template data-group-template><?php $renderGroup('__INDEX__'); ?></template>
 </section>
-<script src="<?= request_escape(app_url('src/js/variant-groups.js?v=10')) ?>" defer></script>
+<script src="<?= request_escape(app_url('src/js/variant-groups.js?v=11')) ?>" defer></script>

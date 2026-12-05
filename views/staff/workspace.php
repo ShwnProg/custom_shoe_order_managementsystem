@@ -2,8 +2,8 @@
 require __DIR__.'/../../autoload.php';require_once __DIR__.'/../../config/admin_requests.php';require_once __DIR__.'/../customer/components/icon.php';
 header('Cache-Control: private, no-store');$currentUser=require_authenticated_user($conn);$actor=(int)$currentUser['user_id'];
 if(!DeliveryWorkflow::staff($conn,$actor)){http_response_code(403);exit('Staff access required.');}
-$section=is_string($_GET['view']??null)?$_GET['view']:'dashboard';if(!in_array($section,['dashboard','tasks','inventory','profile'],true)){http_response_code(404);exit;}
-$title=['dashboard'=>'Dashboard','tasks'=>'My Tasks','inventory'=>'Inventory','profile'=>'Profile'][$section];$context=[];$id=0;$ops=new AdminOperations($conn);$flash=request_take_flash();
+$section=is_string($_GET['view']??null)?$_GET['view']:'dashboard';if(!in_array($section,['dashboard','tasks','products','inventory','profile'],true)){http_response_code(404);exit;}
+$title=['dashboard'=>'Dashboard','tasks'=>'My Tasks','products'=>'Products','inventory'=>'Inventory','profile'=>'Profile'][$section];$context=[];$id=0;$ops=new AdminOperations($conn);$flash=request_take_flash();
 if($section==='profile'){require __DIR__.'/../customer/profile.php';exit;}
 $kind=is_string($_GET['kind']??null)?$_GET['kind']:'';$orderId=(int)($_GET['order']??0);
 if($orderId){$section='tasks';try{$wfOrder=(new DeliveryWorkflow($conn))->access($kind,$orderId,$actor);$wfKind=$kind;$title='Order '.($kind==='ready'?ready_order_number($orderId):request_number($orderId));}catch(DomainException){http_response_code(404);exit('Assigned order not found.');}}
@@ -71,6 +71,7 @@ if($orderId):
                     <?php if(trim((string)$wfOrder['notes'])!==''): ?><div class="order-design-notes"><h3>Design notes</h3><p class="request-text"><?= nl2br(request_escape($wfOrder['notes'])) ?></p></div><?php endif; ?>
                 </div>
             </div>
+            <?php if($wfOrder['shoe_source']==='studio'&&!empty($snapshot['configuration'])): $order3dId=$orderId; require __DIR__.'/../customer/components/order-design-3d.php'; endif; ?>
             <?php if(!empty($snapshot['components'])): ?>
             <details class="order-inline-disclosure">
                 <summary><span>Design specifications (<?= count($snapshot['components']) ?> parts)</span><?= customer_icon('chevron','order-disclosure-chevron') ?></summary>
@@ -98,7 +99,10 @@ if($orderId):
         </section>
     </aside>
 </div>
-<?php elseif($section==='inventory'):
+<?php elseif($section==='products'):
+    require __DIR__.'/../admin/components/catalog-controller.php';
+    require __DIR__.'/../admin/components/catalog-page.php';
+elseif($section==='inventory'):
     require __DIR__.'/../admin/components/inventory-controller.php';
     require __DIR__.'/../admin/components/inventory-page.php';
 else:

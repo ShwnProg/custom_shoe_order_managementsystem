@@ -164,3 +164,5 @@ body:has(.variant-add-modal[open]) { overflow:hidden; }
     .variant-add-modal [data-variant-modal-body] .variant-add-modal__footer { margin:14px -16px 0; }
     .variant-modal-stock-note { flex-direction:column; align-items:flex-start; }
 }
+
+@media (max-width:640px) { .product-list-filters .product-category-filter select { width:100%; } }

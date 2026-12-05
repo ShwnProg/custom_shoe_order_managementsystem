@@ -9,7 +9,7 @@ $orderMenuActive = in_array($orderMenuView, ['studio','ready','requests'], true)
 $operationsAvailable=AdminOperations::enabled($conn);
 $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->query('SELECT COUNT(*) FROM admin_notifications WHERE user_id=? AND read_at IS NULL',[(int)$currentUser['user_id']])->fetchColumn():0;
 $topbarTrail=$isStaffRole
-    ? (!empty($orderId)?'My Tasks':(['dashboard'=>'Workspace','tasks'=>'Workspace','inventory'=>'Workspace','profile'=>'Account'][$section]??'Staff'))
+    ? (!empty($orderId)?'My Tasks':(['dashboard'=>'Workspace','tasks'=>'Workspace','products'=>'Catalog','inventory'=>'Catalog','profile'=>'Account'][$section]??'Staff'))
     : (!empty($readyOrder)||!empty($order)?'Orders':(in_array($section,['orders','requests','studio','ready','payments'],true)?'Orders':(in_array($section,['products','inventory'],true)?'Catalog':(in_array($section,['settings','templates','accounts','audit'],true)?'Settings':($section==='reports'?'Administration':'Overview')))));
 ?>
 <!DOCTYPE html>
@@ -24,7 +24,7 @@ $topbarTrail=$isStaffRole
     <?php endforeach; ?>
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-polish.css?v=11')) ?>">
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/notifications.css?v=2')) ?>">
-    <script src="<?= request_escape(app_url('src/js/admin.js?v=products-11')) ?>" defer></script>
+    <script src="<?= request_escape(app_url('src/js/admin.js?v=products-12')) ?>" defer></script>
     <script src="<?= request_escape(app_url('src/js/notifications-live.js?v=3')) ?>" defer></script>
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/journey.css?v=1')) ?>">
     <script src="<?= request_escape(app_url('src/js/journey.js?v=2')) ?>" defer></script>
@@ -33,7 +33,7 @@ $topbarTrail=$isStaffRole
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-messages.css?v=5')) ?>">
     <script src="<?= request_escape(app_url('src/vendor/sweetalert2/sweetalert2.min.js')) ?>" defer></script>
     <script src="<?= request_escape(app_url('src/js/admin-messages.js?v=5')) ?>" defer></script>
-    <?php if($section==='products'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-product-editor.css?v=10')) ?>"><?php endif; ?>
+    <?php if($section==='products'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-product-editor.css?v=fix-10')) ?>"><?php endif; ?>
     <?php if(!empty($order)||!empty($readyOrder)||!empty($orderId)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-order-detail.css?v=7')) ?>"><?php endif; ?>
     <?php require __DIR__ . '/components/icons.php'; ?>
 <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/delivery-workflow.css?v=7'),ENT_QUOTES,'UTF-8') ?>">

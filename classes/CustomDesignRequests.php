@@ -255,6 +255,7 @@ final class CustomDesignRequests
 
     public function submit(int $user, string $key, array $design): int
     {
+        CustomerAccess::requireOwner($this->db,$user);
         $ownsTransaction = !$this->db->inTransaction();
         if ($ownsTransaction) $this->db->beginTransaction();
         try {

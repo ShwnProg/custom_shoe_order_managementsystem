@@ -28,7 +28,7 @@ try{
         if($action==='staff_create'){(new StaffAccounts($conn))->create($actor,$_POST);}
         else (new StaffAccounts($conn))->change($actor,$_POST);
     }elseif($action==='stock_move'){
-        $url=app_url('views/staff/workspace.php?view=inventory');(new Inventory($conn))->move($actor,$_POST);
+        $url=$admin?admin_request_url(['view'=>'inventory']):app_url('views/staff/workspace.php?view=inventory');(new Inventory($conn))->move($actor,$_POST);
     }else (new DeliveryWorkflow($conn))->act($kind,$id,$actor,$action,$_POST);
     if($action==='cod_report')unset($_SESSION['cod_collection_retry'][$codRetryKey]);
     unset($_SESSION['workflow_issue_retry'][$codRetryKey]);

@@ -37,8 +37,9 @@ final class ReadyPairOrders
     public function selection(int $variantId, bool $lock = false): ?array
     {
         $suffix = $lock ? ' FOR UPDATE' : '';
+        $price=(new Catalog($this->db))->hasPriceOverride()?'COALESCE(v.price_override, p.base_price)':'v.price';
         $row = $this->query(
-            'SELECT v.id, v.sku, v.price, v.stock_quantity, p.id AS product_id, p.slug, p.name,
+            'SELECT v.id, v.sku, '.$price.' AS price, v.stock_quantity, p.id AS product_id, p.slug, p.name,
                     c.name AS color, s.eu_size
              FROM product_variants v
              JOIN products p ON p.id = v.product_id
@@ -125,6 +126,7 @@ final class ReadyPairOrders
             if (!$selection || $quantity < 1 || $quantity > (int) $selection['stock_quantity']) {
                 throw new DomainException('A selected size or quantity is no longer available. Review your cart and try again.');
             }
+            if((int)$selection['unit_centavos']<1)throw new DomainException('This product is awaiting pricing and cannot be ordered yet.');
             $lines[$variantId] = $selection + ['quantity' => $quantity];
         }
         return $lines;
@@ -132,6 +134,7 @@ final class ReadyPairOrders
 
     public function createLines(int $user, array $quantities, array $expectedPrices, array $input, ?int $deliveryFee): int
     {
+        CustomerAccess::requireOwner($this->db,$user);
         $key = $input['checkout_key'] ?? null;
         if (!is_string($key) || !preg_match('/^[a-f0-9]{32}$/D', $key)) {
             throw new DomainException('Reopen checkout and try again.');

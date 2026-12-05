@@ -8,6 +8,7 @@ $respond = static function (int $status, array $data): never {
 };
 if (!$conn) $respond(503, ['error' => 'Saved designs are temporarily unavailable. Your working draft is kept.']);
 $user = authenticated_user($conn);
+enforce_customer_role($user,true);
 if (!$user) $respond(401, ['error' => 'Sign in again before saving this design. Your working draft is kept.']);
 $owner = (int) $user['user_id'];
 $record = static function (array $row) use ($owner): array {

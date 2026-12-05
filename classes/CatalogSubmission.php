@@ -4,7 +4,7 @@ final class CatalogSubmission
 {
     public function __construct(private PDO $db) {}
     public function save(int $actor,string $kind,int $product,array $input,?array $cover,array $photos=[]): int {
-        if(!AdminAccess::allowed($this->db,$actor))throw new DomainException('Administrator access required.');
+        if(!CatalogAccess::allowed($this->db,$actor))throw new DomainException('Admin or Staff catalog access required.');
         if(!Inventory::installed($this->db))throw new DomainException('Apply the inventory migration before adding products or variant groups.');
         $key=$input['submission_key']??'';
         if(!in_array($kind,['product','variants'],true)||!is_string($key)||!preg_match('/^[a-f0-9]{32}$/D',$key))throw new DomainException('Reload this form before saving.');
@@ -41,6 +41,11 @@ final class CatalogSubmission
                 $groupPosition++;
             }
             $ops->query('INSERT INTO catalog_submissions(submission_key,actor_id,kind,product_id,input_hash) VALUES(?,?,?,?,?)',[$key,$actor,$kind,$product,$hash]);
+            if($kind==='product'&&DeliveryWorkflow::staff($this->db,$actor)){
+                foreach($ops->query("SELECT user_id FROM users WHERE role='admin' AND active=1")->fetchAll(PDO::FETCH_COLUMN) as $admin){
+                    if(AdminAccess::allowed($this->db,(int)$admin))$ops->query("INSERT IGNORE INTO admin_notifications(user_id,event_key,order_kind,order_id,message) VALUES(?,?,'product',?,?)",[$admin,'catalog-draft:'.$product,$product,'Product draft needs pricing / '.mb_substr($input['name'],0,120)]);
+                }
+            }
             $this->db->commit();return $product;
         }catch(Throwable $e){if($this->db->inTransaction())$this->db->rollBack();throw $e;}
     }

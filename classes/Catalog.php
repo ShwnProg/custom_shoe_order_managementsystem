@@ -198,7 +198,7 @@ final class Catalog
         }
     }
 
-    public function products(bool $includeHidden = false, int $id = 0): array
+    public function products(bool $includeHidden = false, int $id = 0, bool $archived = false): array
     {
         $hasOverride = $this->hasPriceOverride();
         $priceExpr = $hasOverride ? 'COALESCE(v.price_override, p2.base_price)' : 'v.price';
@@ -233,7 +233,7 @@ final class Catalog
                  WHERE v.deleted_at IS NULL
                  GROUP BY v.product_id
              ) s ON s.product_id = p.id
-             WHERE p.deleted_at IS NULL AND (? OR p.is_active = 1) AND (? = 0 OR p.id = ?)
+             WHERE ".($archived?'p.deleted_at IS NOT NULL':'p.deleted_at IS NULL')." AND (? OR p.is_active = 1) AND (? = 0 OR p.id = ?)
              ORDER BY p.id",
             [(int) $includeHidden, $id, $id]
         )->fetchAll(PDO::FETCH_ASSOC);
@@ -268,8 +268,8 @@ final class Catalog
     {
         return $this->query(
             'SELECT c.mime, c.content FROM product_covers c JOIN products p ON p.id = c.product_id
-             WHERE p.id = ? AND p.deleted_at IS NULL AND (p.is_active = 1 OR ?)',
-            [$id, (int) $admin]
+             WHERE p.id = ? AND (p.deleted_at IS NULL OR ?) AND (p.is_active = 1 OR ?)',
+            [$id, (int) $admin, (int) $admin]
         )->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
@@ -525,7 +525,9 @@ final class Catalog
             $hasVersion = $this->hasProductVersion();
             $hasOverride = $this->hasPriceOverride();
             $formattedPrice = number_format((float) $price, 2, '.', '');
+            if($active && AdminOperations::money($formattedPrice)<1)throw new DomainException('Set a selling price before publishing.');
             if ($id === 0) {
+                if($actor&&!AdminAccess::allowed($this->db,$actor)&&((float)$price!==0.0||$active))throw new DomainException('Staff creates an unpriced draft. Admin sets the price and publishes it.');
                 $id = $this->reserveIds('product');
                 $slug = substr(trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-'), 0, 115);
                 $slug = ($slug ?: 'pair') . '-' . $id;
@@ -534,9 +536,18 @@ final class Catalog
                     [$id, $slug, $name, $category, $description, $formattedPrice, $badge ?: null, $active]
                 );
             } else {
-                $selectCols = $hasVersion ? 'base_price, version' : 'base_price';
+                $selectCols = $hasVersion ? 'base_price, is_active, version' : 'base_price, is_active';
                 $original = $this->query("SELECT $selectCols FROM products WHERE id = ? AND deleted_at IS NULL FOR UPDATE", [$id])->fetch(PDO::FETCH_ASSOC);
                 if (!$original) throw new DomainException('Product not found.');
+                if($active){
+                    $invalid=$hasOverride?'v.price_override IS NOT NULL AND v.price_override<=0':'v.price<=0';
+                    if($this->query("SELECT 1 FROM product_variants v WHERE v.product_id=? AND v.deleted_at IS NULL AND ($invalid) LIMIT 1",[$id])->fetchColumn())throw new DomainException('Set a positive selling price for every variant before publishing.');
+                }
+
+                if($actor&&!AdminAccess::allowed($this->db,$actor)){
+                    if($formattedPrice!==number_format((float)$original['base_price'],2,'.',''))throw new DomainException('Only Admin can change product prices.');
+                    if($active!==(int)$original['is_active'])throw new DomainException('Only Admin can publish or unpublish products.');
+                }
                 if ($hasVersion && array_key_exists('product_version', $input) && (string) $input['product_version'] !== '' && (string) $original['version'] !== (string) $input['product_version']) {
                     throw new DomainException('This product changed while you were editing. Reload before saving.');
                 }
@@ -598,7 +609,7 @@ final class Catalog
     public function delete(int $id, int $actor): array
     {
         $requests = new CustomDesignRequests($this->db);
-        if (!$requests->isAdmin($actor)) throw new DomainException('Administrator access required.');
+        if (!CatalogAccess::allowed($this->db,$actor)) throw new DomainException('Admin or Staff catalog access required.');
         $ops = AdminOperations::enabled($this->db) ? new AdminOperations($this->db) : null;
         if ($ops) $ops->require($actor, 'inventory');
         if ($id < 1) throw new DomainException('Choose a product to delete.');
@@ -611,7 +622,7 @@ final class Catalog
             $alreadyDeleted = $product['deleted_at'] !== null;
             if (!$alreadyDeleted) {
                 $this->query('UPDATE products SET is_active=0, deleted_at=CURRENT_TIMESTAMP WHERE id=?', [$id]);
-                if ($ops) $ops->audit($actor, 'product', $id, 'Product deleted from catalog', $product, ['is_active' => 0, 'deleted' => true, 'open_orders' => $refs['open_orders'], 'reservations' => $refs['reservations']]);
+                if ($ops) $ops->audit($actor, 'product', $id, 'Product archived', $product, ['is_active' => 0, 'archived' => true, 'open_orders' => $refs['open_orders'], 'reservations' => $refs['reservations']]);
             }
             if ($ownsTransaction) $this->db->commit();
             return $refs + ['already_deleted' => $alreadyDeleted, 'name' => $product['name']];
@@ -619,6 +630,20 @@ final class Catalog
             if ($ownsTransaction && $this->db->inTransaction()) $this->db->rollBack();
             throw $error;
         }
+    }
+
+    public function restore(int $id,int $actor,array $input): void
+    {
+        if(!AdminAccess::allowed($this->db,$actor))throw new DomainException('Only Admin can restore products.');
+        $this->db->beginTransaction();
+        try{
+            $p=$this->query('SELECT * FROM products WHERE id=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC);
+            if(!$p||!$p['deleted_at'])throw new DomainException('Choose an archived product.');
+            if((string)$p['version']!==($input['product_version']??''))throw new DomainException('This product changed. Reload before restoring.');
+            $this->query('UPDATE products SET deleted_at=NULL,is_active=0,version=version+1 WHERE id=?',[$id]);
+            (new AdminOperations($this->db))->audit($actor,'product',$id,'Product restored as draft',['archived_at'=>$p['deleted_at']],['published'=>false]);
+            $this->db->commit();
+        }catch(Throwable $e){if($this->db->inTransaction())$this->db->rollBack();throw $e;}
     }
 
     private function readCoverUpload(?array $file): ?array

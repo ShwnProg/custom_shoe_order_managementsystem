@@ -11,7 +11,7 @@
     // Category filter auto-submit on change in Product List
     const filterForm = document.querySelector('[data-product-filter-form]');
     if (filterForm) {
-        filterForm.querySelector('#product-category-filter')?.addEventListener('change', () => filterForm.requestSubmit());
+        filterForm.querySelectorAll('#product-category-filter, #catalog-state').forEach(select => select.addEventListener('change', () => filterForm.requestSubmit()));
     }
 
     // Compact Category Management modal on Product List

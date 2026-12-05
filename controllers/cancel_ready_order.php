@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit('Use My Orders to cancel an order.');
 }
 
-$customer = require_authenticated_user($conn);
+$customer = require_customer_user($conn);
 $csrf = $_POST['csrf_token'] ?? null;
 if (!csrf_is_valid(is_string($csrf) ? $csrf : null)) {
     http_response_code(403);

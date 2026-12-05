@@ -11,6 +11,7 @@ require_once __DIR__ . '/../customer/components/page-header.php';
 auth_session_start();
 header('Cache-Control: private, no-store');
 $currentUser = $conn ? authenticated_user($conn) : null;
+enforce_customer_role($currentUser);
 auth_session_start();
 $owner = $currentUser ? (int) $currentUser['user_id'] : null;
 $requests = $conn ? new CustomDesignRequests($conn) : null;

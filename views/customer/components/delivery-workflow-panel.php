@@ -49,6 +49,7 @@ elseif($wfWork['confirmed_at']){
     }
 }
 if(DeliveryWorkflow::paused($wfWork)){$wfButtons=[];$summary=DeliveryWorkflow::exceptionSummary($wfWork);$wfNext=$wfAdmin?match($wfWork['exception_status']){'pending'=>($wfWork['exception_type']==='inspection_issue'?'Review inspection issue':'Review delivery issue'),'returning'=>'Record physical return','returned'=>'Resolve returned order',default=>$summary['label']}:$summary['label'];$wfHelp=$summary['description'];$wfOwner=($wfWork['exception_status']??'')==='returning'?'Assigned Staff':'Admin';}
+if($wfAdmin&&$wfWork['confirmed_at']&&$wfOwner==='Assigned Staff'&&!$wfClosed&&!DeliveryWorkflow::paused($wfWork))$wfHelp='Assigned Staff normally records this step. Open Admin backup actions below only if you need to take over.';
 $wfStageLabel = ucfirst(str_replace('_', ' ', $wfStage));
 $wfStageTone = match ($wfStage) {
     'completed' => 'success',
@@ -109,6 +110,13 @@ $wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
 <?php endif; ?>
 
 <?php require __DIR__.'/order-exception-controls.php'; ?>
+<?php $wfCanReportCOD=!DeliveryWorkflow::paused($wfWork)&&!$wfPending&&$wfStage==='delivered'&&$wfIsCod&&$wfPaidAmount<(int)$wfOrder['due_centavos'];
+ $wfShowBackup=$wfAdmin&&($wfButtons||$wfCanReportCOD);
+ if($wfShowBackup): ?>
+<details class="order-inline-disclosure workflow-backup-actions" <?= !empty($wfRetry['error'])?'open':'' ?>>
+ <summary><span>Admin backup actions</span><?= customer_icon('chevron','order-disclosure-chevron') ?></summary>
+ <div class="order-inline-disclosure-body"><p class="workflow-help">Assigned Staff normally records these steps. Use these controls when you need to take over; your action is recorded as Admin backup.</p>
+<?php endif; ?>
 <?php if($wfButtons): ?>
 <form class="workflow-action-form" method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
     <?php if($wfStage==='quality_check'): ?>
@@ -129,7 +137,7 @@ $wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
 </form>
 <?php endif; ?>
 
-<?php if(!DeliveryWorkflow::paused($wfWork)&&!$wfPending&&$wfStage==='delivered'&&$wfIsCod&&$wfPaidAmount<(int)$wfOrder['due_centavos']): ?>
+<?php if($wfCanReportCOD): ?>
 <form class="workflow-action-form workflow-cod-form" method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
     <?php if(!empty($wfRetry['error'])): ?><p class="workflow-form-error" role="alert"><?= request_escape($wfRetry['error']) ?></p><?php endif; ?>
     <input type="hidden" name="submission_key" value="<?= bin2hex(random_bytes(16)) ?>">
@@ -142,7 +150,7 @@ $wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
     <div class="request-actions"><button class="request-primary" name="action" value="cod_report">Submit for Admin verification</button></div>
 </form>
 <?php endif; ?>
-
+<?php if($wfShowBackup): ?></div></details><?php endif; ?>
 <?php if($wfWork['tracking']): ?>
 <p class="workflow-tracking-line"><?= customer_icon('fulfillment') ?><span>Shipped via <strong><?= request_escape($wfWork['courier']) ?></strong> · Tracking <strong><?= request_escape($wfWork['tracking']) ?></strong></span></p>
 <?php endif; ?>

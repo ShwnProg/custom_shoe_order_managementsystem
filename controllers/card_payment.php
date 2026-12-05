@@ -7,6 +7,7 @@ $post=$_SERVER['REQUEST_METHOD']==='POST'; $action=($post?$_POST:$_GET)['action'
 $json=$post&&$action==='prepare';
 if ($json) header('Content-Type: application/json');
 $user=authenticated_user($conn);
+enforce_customer_role($user,$json);
 if (!$user) { if($json){http_response_code(401);echo json_encode(['error'=>'Sign in again to continue.']);}else header('Location: '.app_url('views/auth/login.php'),true,303);exit; }
 $owner=(int)$user['user_id']; $gateway=new StripeCardPayments($conn); $url=request_order_url();
 try {

@@ -1,4 +1,5 @@
 <link rel="stylesheet" href="<?= request_escape(app_url('src/css/inventory.css?v=14')) ?>">
+<?php if($inventoryCanMove): ?>
 <template data-stock-modal-template>
 <form method="post" action="<?= request_escape($stockLink()) ?>" class="stock-modal-form">
 <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>"><input type="hidden" name="variant_id"><input type="hidden" name="direction"><input type="hidden" name="expected_stock"><input type="hidden" name="submission_key">
@@ -10,6 +11,7 @@
 <div class="stock-modal-actions"><button class="ui-btn--secondary request-secondary" type="button" data-modal-cancel>Cancel</button><button class="veltra-message-button" type="submit" data-modal-save>Save stock movement</button></div>
 </form>
 </template>
+<?php else: ?><p class="workflow-help" role="status">View-only inventory. Contact Admin for stock adjustments.</p><?php endif; ?>
 
 <?php if ($inventoryError): ?>
 <p hidden data-admin-message="error" class="request-notice" role="alert"><?= request_escape($inventoryError) ?></p>
@@ -35,7 +37,7 @@
     </div>
 </dl>
 
-<?php if ($selectedStock): ?>
+<?php if ($inventoryCanMove && $selectedStock): ?>
 <section class="request-panel inventory-adjustment" id="stock-adjustment" data-stock-fallback hidden>
     <noscript><style>[data-stock-fallback][hidden]{display:block!important}</style></noscript>
     <header class="admin-section-heading">
@@ -115,9 +117,9 @@
     <?php if (!$stockRows): ?>
     <div class="ui-empty-card">
         <h2>No matching variants</h2>
-        <p>Try another search or availability filter, or add colors and sizes in Products.</p>
-        <?php if (($currentUser['role'] ?? '') === 'admin'): ?>
-            <a class="ui-btn--primary" href="<?= request_escape(admin_request_url(['view' => 'products'])) ?>">Open Products</a>
+        <p><?= $inventoryCanMove?'Try another search or availability filter, or add colors and sizes in Products.':'Try another search or availability filter. Ask Admin to add or update products.' ?></p>
+        <?php if (CatalogAccess::allowed($conn,(int)$currentUser['user_id'])): ?>
+            <a class="ui-btn--primary" href="<?= request_escape(catalog_workspace_url(['view' => 'products'])) ?>">Open Products</a>
         <?php endif; ?>
     </div>
     <?php else: ?>
@@ -205,7 +207,7 @@
                 <div class="inventory-size-wrap">
                     <header class="inventory-sizes-heading">
                         <h3>Stock by size</h3>
-                        <p>Select a size card to record stock in or stock out.</p>
+                        <p><?= $inventoryCanMove?'Select a size card to record stock in or stock out.':'Available pairs for each size. Contact Admin if stock needs to be corrected.' ?></p>
                     </header>
                     <ul class="inventory-size-grid" aria-label="<?= request_escape($stockProduct['name'] . ' ' . $first['color'] . ' stock by size') ?>">
                         <?php foreach ($sizes as $row):
@@ -224,10 +226,10 @@
                                 </span>
                             </div>
                             <p class="inventory-size-status"><span aria-hidden="true"></span><?= $quantity === 0 ? 'Out of stock' : ($quantity <= 5 ? 'Low stock' : 'In stock') ?></p>
-                            <a class="inventory-adjust-link" href="<?= request_escape($stockLink(['variant' => $row['id'], 'direction' => 'in', 'focus_product' => (int) $row['product_id'], 'focus_color' => (int) $row['color_id']])) ?>#stock-adjustment" data-stock-open data-stock="<?= $quantity ?>" data-variant="<?= (int) $row['id'] ?>" data-label="<?= request_escape($row['name'] . ' · ' . $row['color'] . ' · Size ' . $row['eu_size']) ?>" aria-label="<?= request_escape('Adjust stock for ' . $row['name'] . ' ' . $row['color'] . ' size ' . $row['eu_size']) ?>">
+                            <?php if($inventoryCanMove): ?><a class="inventory-adjust-link" href="<?= request_escape($stockLink(['variant' => $row['id'], 'direction' => 'in', 'focus_product' => (int) $row['product_id'], 'focus_color' => (int) $row['color_id']])) ?>#stock-adjustment" data-stock-open data-stock="<?= $quantity ?>" data-variant="<?= (int) $row['id'] ?>" data-label="<?= request_escape($row['name'] . ' · ' . $row['color'] . ' · Size ' . $row['eu_size']) ?>" aria-label="<?= request_escape('Adjust stock for ' . $row['name'] . ' ' . $row['color'] . ' size ' . $row['eu_size']) ?>">
                                 <span>Adjust stock</span>
                                 <span class="inventory-adjust-arrow" aria-hidden="true">↗</span>
-                            </a>
+                            </a><?php endif; ?>
                         </li>
                         <?php endforeach; ?>
                     </ul>

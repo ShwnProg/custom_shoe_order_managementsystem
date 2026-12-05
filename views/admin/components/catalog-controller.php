@@ -1,7 +1,12 @@
 <?php
 
 $catalog = new Catalog($conn);
-$catalogUrl = admin_request_url(['view' => 'products']);
+$catalogCanPrice=AdminAccess::allowed($conn,(int)$currentUser['user_id']);
+$catalogState=in_array($_GET['catalog_state']??'', ['needs_pricing','draft','archived'],true)?$_GET['catalog_state']:'';
+$catalogContext=['view'=>'products'];
+foreach(['q','category','pp'] as $field)if(is_string($_GET[$field]??null)&&$_GET[$field]!=='')$catalogContext[$field]=mb_substr($_GET[$field],0,100);
+if($catalogState!=='')$catalogContext['catalog_state']=$catalogState;
+$catalogUrl = catalog_workspace_url($catalogContext);
 $productKey = $_GET['product'] ?? '';
 $productId = filter_var($productKey, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
 $isNew = $productKey === 'new';
@@ -22,25 +27,31 @@ $postAction = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
 $variantAction = in_array($postAction, ['save_variant', 'save_variant_group', 'delete_variant', 'save_color', 'delete_color'], true);
 $categoryAction = in_array($postAction, ['save_category', 'delete_category'], true);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $postAction === 'delete_product') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($postAction,['delete_product','restore_product','restore_variant'],true)) {
     try {
         if (!csrf_is_valid(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {
             throw new DomainException('This form expired. Reload the page and try again.');
         }
         $deleteId = filter_var($_POST['product_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if (!$deleteId) throw new DomainException('Choose a product to delete.');
-        $result = $catalog->delete($deleteId, (int) $currentUser['user_id']);
-        $note = ($result['open_orders'] ?? 0) > 0 || ($result['reservations'] ?? 0) > 0
-            ? 'Product archived from the shop. Active orders, reservations, and history remain intact.'
-            : 'Product deleted. Existing orders and their history are preserved.';
+        if($postAction==='restore_product'){
+            $catalog->restore($deleteId,(int)$currentUser['user_id'],$_POST);
+            $note='Product restored as an unpublished draft. Review its price before publishing.';
+        }elseif($postAction==='restore_variant'){
+            $variantService->restore($deleteId,(int)($_POST['variant_id']??0),(int)$currentUser['user_id'],$_POST);
+            $note='Size restored. Its quantity and history are unchanged.';
+        }else{
+            $catalog->delete($deleteId, (int) $currentUser['user_id']);
+            $note='Product archived from the shop. Orders, reservations, and history remain intact.';
+        }
         request_flash($note);
     } catch (DomainException $failure) {
         request_flash($failure->getMessage(), true);
     } catch (Throwable $failure) {
         error_log('Product deletion failed: ' . $failure->getMessage());
-        request_flash('The product could not be deleted. Please try again.', true);
+        request_flash('The catalog change could not be saved. Please try again.', true);
     }
-    header('Location: ' . $catalogUrl, true, 303);
+    header('Location: ' . $catalogUrl.($postAction==='restore_variant'?'&product='.$deleteId.'&panel=variants#product-variants':''), true, 303);
     exit;
 }
 
@@ -97,10 +108,10 @@ if ($productId > 0 && !$product) {
             $colorId = filter_var($_POST['color_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if (!$colorId) throw new DomainException('Choose a product color.');
             $variantService->deleteColor($productId, $colorId, (int) $currentUser['user_id'], $_POST);
-            request_flash('Color removed from the shop. Existing orders and inventory history are preserved.');
+            request_flash('Color archived from the shop. Existing orders and inventory history are preserved.');
         } elseif ($postAction === 'delete_variant') {
             $variantService->delete($productId, $variantId, (int) $currentUser['user_id'], $_POST);
-            request_flash('Size removed. Existing order history is preserved.');
+            request_flash('Size archived. Existing orders and inventory history are preserved.');
         } elseif ($postAction === 'save_variant_group') {
             (new CatalogSubmission($conn))->save((int) $currentUser['user_id'], 'variants', $productId, $_POST, null, $_FILES['group_photos'] ?? []);
             request_flash('Color and size variants added with their quantities.');
@@ -127,7 +138,7 @@ if ($productId > 0 && !$product) {
                 ? (new CatalogSubmission($conn))->save((int) $currentUser['user_id'], 'product', 0, $_POST, $_FILES['cover'] ?? null, $_FILES['group_photos'] ?? [])
                 : $catalog->save($productId, $_POST, $_FILES['cover'] ?? null, (int) $currentUser['user_id']);
             request_flash($isNew
-                ? (!empty($_POST['initial_enabled']) ? 'Product created with colors, sizes and quantities.' : 'Product created. Add color and size variants when you are ready.')
+                ? (!$catalogCanPrice?'Product draft created. Admin will set the price and publish it.':(!empty($_POST['initial_enabled']) ? 'Product created with colors, sizes and quantities.' : 'Product created. Add color and size variants when you are ready.'))
                 : 'Product details saved.');
             header('Location: ' . $catalogUrl . '&product=' . $savedId, true, 303);
             exit;
@@ -146,6 +157,7 @@ if ($editing) {
     $title = $isNew ? 'Add Product' : 'Edit Product';
     $inventory = $productId ? $catalog->inventory($productId) : [];
     $variants = $productId ? $variantService->listing($productId) : [];
+    $archivedVariants = $productId ? $variantService->listing($productId,true) : [];
     $variantColors = $productId ? $variantService->colors($productId) : [];
     $variantSizes = $variantService->sizes();
     $variantKey = is_string($_GET['variant'] ?? null) ? $_GET['variant'] : '';
@@ -159,7 +171,7 @@ if ($editing) {
         $variantFormError = 'This variant is no longer available. Choose one from the table.';
     }
 } else {
-    $allProducts = $catalog->products(true);
+    $allProducts = $catalog->products(true,0,$catalogState==='archived');
     $totalAllProducts = count($allProducts);
     $productSearch = is_string($_GET['q'] ?? null) ? trim(mb_substr($_GET['q'], 0, 100)) : '';
     $categoryFilter = is_string($_GET['category'] ?? null) ? trim($_GET['category']) : '';
@@ -167,7 +179,10 @@ if ($editing) {
     if ($categoryFilter !== '' && !in_array($categoryFilter, $validCategoryNames, true)) {
         $categoryFilter = '';
     }
-    $filteredProducts = array_values(array_filter($allProducts, static function (array $item) use ($productSearch, $categoryFilter): bool {
+    $filteredProducts = array_values(array_filter($allProducts, static function (array $item) use ($productSearch, $categoryFilter,$catalogState): bool {
+        $needsPricing=empty($item['is_active'])&&((float)$item['base_price']<=0||(float)$item['min_price']<=0);
+        if($catalogState==='needs_pricing'&&!$needsPricing)return false;
+        if($catalogState==='draft'&&(!empty($item['is_active'])||$needsPricing))return false;
         if ($categoryFilter !== '' && $item['category'] !== $categoryFilter) {
             return false;
         }

@@ -1,7 +1,8 @@
 <?php
 if(($currentUser['role']??'')==='staff'){
  $staffGroups=[
-  'Workspace'=>['dashboard'=>['Dashboard','dashboard'],'tasks'=>['My Tasks','orders'],'inventory'=>['Inventory','ready']],
+  'Workspace'=>['dashboard'=>['Dashboard','dashboard'],'tasks'=>['My Tasks','orders']],
+  'Catalog'=>['products'=>['Products','products'],'inventory'=>['Inventory','ready']],
   'Account'=>['profile'=>['Profile','user']],
  ];
  foreach($staffGroups as $groupLabel=>$items){

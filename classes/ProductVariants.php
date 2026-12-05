@@ -24,7 +24,7 @@ final class ProductVariants
         return self::$overrideCache[$key];
     }
 
-    public function listing(int $product): array
+    public function listing(int $product, bool $archived = false): array
     {
         $hasOverride = $this->hasPriceOverride();
         $priceSelect = $hasOverride
@@ -39,7 +39,7 @@ final class ProductVariants
              JOIN products p ON p.id = v.product_id
              JOIN product_colors c ON c.id = v.color_id
              JOIN sizes s ON s.id = v.size_id
-             WHERE v.product_id = ? AND v.deleted_at IS NULL
+             WHERE v.product_id = ? AND ".($archived?'v.deleted_at IS NOT NULL':'v.deleted_at IS NULL')."
              ORDER BY c.name, s.eu_size",
             [$product]
         )->fetchAll(PDO::FETCH_ASSOC);
@@ -162,8 +162,8 @@ final class ProductVariants
 
     private function authorize(int $actor): ?AdminOperations
     {
-        if (!(new CustomDesignRequests($this->db))->isAdmin($actor)) {
-            throw new DomainException('Administrator access required.');
+        if (!CatalogAccess::allowed($this->db,$actor)) {
+            throw new DomainException('Admin or Staff catalog access required.');
         }
         $ops = AdminOperations::enabled($this->db) ? new AdminOperations($this->db) : null;
         if ($ops) $ops->require($actor, 'inventory');
@@ -203,7 +203,7 @@ final class ProductVariants
         $own = !$this->db->inTransaction();
         if ($own) $this->db->beginTransaction();
         try {
-            $productRow = $this->query('SELECT id, base_price FROM products WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [$product])->fetch(PDO::FETCH_ASSOC);
+            $productRow = $this->query('SELECT id, base_price, is_active FROM products WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [$product])->fetch(PDO::FETCH_ASSOC);
             if (!$productRow) throw new DomainException('Product not found.');
 
             $basePriceFormatted = number_format((float) $productRow['base_price'], 2, '.', '');
@@ -213,6 +213,20 @@ final class ProductVariants
 
             $old = $id ? $this->query('SELECT * FROM product_variants WHERE id = ? AND product_id = ? AND deleted_at IS NULL FOR UPDATE', [$id, $product])->fetch(PDO::FETCH_ASSOC) : null;
             if ($id && !$old) throw new DomainException('This variant is no longer available.');
+            if(!AdminAccess::allowed($this->db,$actor)){
+                if($old){
+                    $savedOverride=$hasOverride?$old['price_override']:$old['price'];
+                    $savedOverride=$savedOverride===null?null:number_format((float)$savedOverride,2,'.','');
+                    $requestedOverride=$hasOverride?$overrideFormatted:$effectivePriceFormatted;
+                    $hasPriceInput=$hasExplicitOverrideField||$rawVariantPrice!==''||$priceMode!==''||array_key_exists('inherit_default',$input);
+                    if($hasPriceInput&&$requestedOverride!==$savedOverride)throw new DomainException('Only Admin can change variant prices.');
+                    $wantsDefault=$hasOverride&&$savedOverride===null;
+                    $overrideFormatted=$savedOverride;
+                    $effectivePriceFormatted=$savedOverride??$basePriceFormatted;
+                    $priceCentavos=(int)round((float)$effectivePriceFormatted*100);
+                }elseif(!$wantsDefault)throw new DomainException('New Staff-created sizes must use the product default price. Only Admin can set overrides.');
+            }
+            if(!empty($productRow['is_active'])&&$priceCentavos<1)throw new DomainException('Published variants need a positive selling price.');
             if ($old && ((string) $old['version'] !== (string) ($input['variant_version'] ?? ''))) {
                 throw new DomainException('This variant changed while you were editing. Reload before saving.');
             }
@@ -247,6 +261,7 @@ final class ProductVariants
                 }
             }
             $duplicate = $this->query('SELECT * FROM product_variants WHERE product_id = ? AND color_id = ? AND size_id = ? FOR UPDATE', [$product, $color, $size])->fetch(PDO::FETCH_ASSOC);
+            if($duplicate&&$duplicate['deleted_at']!==null&&!AdminAccess::allowed($this->db,$actor))throw new DomainException('This size is archived. Ask Admin to restore it.');
             if ($duplicate && (int) $duplicate['id'] !== $id && ($id || $duplicate['deleted_at'] === null)) {
                 throw new DomainException('This color and size already exists. Use Inventory to add stock, or choose a new size.');
             }
@@ -331,6 +346,7 @@ final class ProductVariants
     private function saveGroupRows(int $product, int $actor, array $in, ?array $photo, bool $allowPriceOverride): void
     {
         $this->authorize($actor);
+        if(!AdminAccess::allowed($this->db,$actor)&&trim((string)($in['price']??''))!=='')throw new DomainException('Only Admin can set a color price override.');
         $productRow = $this->query('SELECT id, base_price FROM products WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [$product])->fetch(PDO::FETCH_ASSOC);
         if (!$productRow) throw new DomainException('Product not found.');
         $sizes = $in['sizes'] ?? [];
@@ -382,6 +398,25 @@ final class ProductVariants
         }
     }
 
+    public function restore(int $product,int $id,int $actor,array $input): void
+    {
+        if(!AdminAccess::allowed($this->db,$actor))throw new DomainException('Only Admin can restore variants.');
+        $this->db->beginTransaction();
+        try{
+            $p=$this->query('SELECT id,is_active,base_price,deleted_at FROM products WHERE id=? FOR UPDATE',[$product])->fetch(PDO::FETCH_ASSOC);
+            if(!$p||$p['deleted_at'])throw new DomainException('Restore the product as a draft before restoring sizes.');
+            $v=$this->query('SELECT * FROM product_variants WHERE id=? AND product_id=? FOR UPDATE',[$id,$product])->fetch(PDO::FETCH_ASSOC);
+            if(!$v||!$v['deleted_at'])throw new DomainException('Choose an archived size.');
+            if((string)$v['version']!==($input['variant_version']??''))throw new DomainException('This variant changed. Reload before restoring.');
+            if($this->query('SELECT 1 FROM product_variants WHERE product_id=? AND color_id=? AND size_id=? AND id<>? AND deleted_at IS NULL',[$product,$v['color_id'],$v['size_id'],$id])->fetchColumn())throw new DomainException('This color and size already exists.');
+            $price=$this->hasPriceOverride()?($v['price_override']??$p['base_price']):$v['price'];
+            if($p['is_active']&&(float)$price<=0)throw new DomainException('Unpublish this product and set a positive variant price before restoring.');
+            $this->query('UPDATE product_variants SET deleted_at=NULL,version=version+1 WHERE id=?',[$id]);
+            (new AdminOperations($this->db))->audit($actor,'inventory',$id,'Variant restored',['archived_at'=>$v['deleted_at']],['product'=>$product,'quantity'=>$v['stock_quantity']]);
+            $this->db->commit();
+        }catch(Throwable $e){if($this->db->inTransaction())$this->db->rollBack();throw $e;}
+    }
+
     public function delete(int $product, int $id, int $actor, array $input): array
     {
         $ops = $this->authorize($actor);
@@ -396,7 +431,7 @@ final class ProductVariants
                     throw new DomainException('Stock or variant details changed. Reload before deleting.');
                 }
                 $this->query('UPDATE product_variants SET deleted_at = NOW(), version = version + 1 WHERE id = ?', [$id]);
-                if ($ops) $ops->audit($actor, 'inventory', $id, 'Variant deleted', $old, ['product' => $product] + $refs);
+                if ($ops) $ops->audit($actor, 'inventory', $id, 'Variant archived', $old, ['product' => $product] + $refs);
             }
             if ($own) $this->db->commit();
             return $refs;

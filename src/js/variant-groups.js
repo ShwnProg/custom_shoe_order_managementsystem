@@ -3,6 +3,7 @@ document.querySelectorAll('[data-variant-groups]').forEach(workspace => {
     const list = workspace.querySelector('[data-group-list]');
     const addColor = workspace.querySelector('[data-add-group]');
     const productMode = workspace.classList.contains('variant-groups--product');
+    const canPrice = workspace.dataset.canPrice !== 'false';
     const baseKey = workspace.dataset.baseGroup;
     const urls = new Map();
     let nextColor = Math.max(100, ...[...list.children].map(group => Number(group.querySelector('[data-group-color]').name.match(/groups\[(\d+)\]/)?.[1] || 0) + 1));
@@ -15,9 +16,9 @@ document.querySelectorAll('[data-variant-groups]').forEach(workspace => {
             if (titleEl) titleEl.textContent = main ? 'First color option' : `Color option ${i + 1}`;
             const price = group.querySelector('[data-group-price]');
             if (price) {
-                price.hidden = main;
+                price.hidden = main || !canPrice;
                 const priceInput = price.querySelector('input');
-                if (priceInput) priceInput.disabled = main;
+                if (priceInput) priceInput.disabled = main || !canPrice;
             }
             const note = group.querySelector('[data-main-price-note]');
             if (note) note.hidden = !main;

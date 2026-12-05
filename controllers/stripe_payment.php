@@ -4,6 +4,7 @@ require_once __DIR__.'/../config/custom_requests.php';
 require_once __DIR__.'/../config/ready_orders.php';
 header('Cache-Control: private, no-store');
 $user = authenticated_user($conn);
+enforce_customer_role($user);
 if (!$user) { header('Location: '.app_url('views/auth/login.php'),true,303); exit; }
 $owner = (int)$user['user_id'];
 $gateway = new StripePayments($conn);

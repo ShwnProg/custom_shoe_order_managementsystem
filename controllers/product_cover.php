@@ -10,7 +10,7 @@ if (!$id || !$conn instanceof PDO) {
 
 $catalog = new Catalog($conn);
 $image = $catalog->cover($id, false);
-if (!$image && ($user = authenticated_user($conn)) && (new CustomDesignRequests($conn))->isAdmin((int) $user['user_id'])) {
+if (!$image && ($user = authenticated_user($conn)) && CatalogAccess::allowed($conn,(int) $user['user_id'])) {
     $image = $catalog->cover($id, true);
 }
 header('Cache-Control: private, no-store');

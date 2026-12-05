@@ -121,7 +121,7 @@ final class AdminOperations
                 if(!$rules['workEditable'])throw new DomainException('Workshop details can only be edited for active, placed orders.');
                 if(!$rules['own']&&trim((string)($in['receipt_notes']??''))!=='')throw new DomainException('Shoe receipt and inspection notes apply only to customer-owned shoes.');
                 $due=self::text($in,'due_date',10);if($due!==''&&!self::validDate($due))throw new DomainException('Enter a valid target date.');
-                if(array_key_exists('assignee',$in))throw new DomainException('Assignments have been removed. Admin manages each order directly.');
+                if(array_key_exists('assignee',$in))throw new DomainException('Use the delivery workflow to assign Staff for current orders. Historical workshop forms do not change assignments.');
                 $this->query('UPDATE admin_order_work SET due_date=?,internal_notes=?,receipt_notes=? WHERE order_kind=? AND order_id=?',[$due?:null,self::text($in,'internal_notes',3000),$rules['own']?self::text($in,'receipt_notes',3000):($work['receipt_notes']??''),$kind,$id]);
             }elseif($admin&&in_array($action,['qc_pass','qc_fail','rework'],true)){
                 $this->require($actor,'production');if($kind!=='request'||$order['status']!=='quality_check')throw new DomainException('This order is not in quality control.');

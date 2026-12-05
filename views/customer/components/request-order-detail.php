@@ -100,6 +100,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
             </details>
             <?php endif; ?>
             <?php if ($studio && isset($shoe['configuration'])): ?>
+                <?php $order3dId=$id; require __DIR__.'/order-design-3d.php'; ?>
                 <script type="application/json" data-studio-request-preview><?= json_encode(['config' => $shoe['configuration'], 'version' => $shoe['presentation_version'] ?? null], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
                 <script type="module" src="<?= request_escape(app_url('src/js/studio/request-preview.js')) ?>"></script>
             <?php endif; ?>

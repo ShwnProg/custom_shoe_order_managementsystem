@@ -40,3 +40,24 @@ function require_authenticated_user(PDO $conn): array
     return $user;
 }
 
+/** Shared account/profile pages remain available to all roles; shopping does not. */
+function enforce_customer_role(?array $user, bool $json = false): void
+{
+    if ($user === null || ($user['role'] ?? '') === 'customer') return;
+    if ($json) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success'=>false,'error'=>'Customer access required. Use a separate Customer account to shop.','message'=>'Customer access required. Use a separate Customer account to shop.']);
+        exit;
+    }
+    header('Location: '.app_url(($user['role']??'')==='admin'?'views/admin/customization-requests.php?view=dashboard':'views/staff/workspace.php'),true,303);
+    exit;
+}
+
+function require_customer_user(PDO $conn): array
+{
+    $user = require_authenticated_user($conn);
+    enforce_customer_role($user);
+    return $user;
+}
+

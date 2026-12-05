@@ -1,2 +1,2 @@
 <?php
-http_response_code(410);exit('Staff management has been retired. VELTRA uses Customer and Admin.');
+http_response_code(410);exit('This old permissions page has been retired. Use Settings → Staff accounts.');

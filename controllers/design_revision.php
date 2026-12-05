@@ -3,6 +3,7 @@ require_once __DIR__.'/../autoload.php';require_once __DIR__.'/../config/custom_
 header('Content-Type: application/json; charset=utf-8');header('Cache-Control: private, no-store');
 function revision_response(int $status,array $data): never {http_response_code($status);echo json_encode($data,JSON_THROW_ON_ERROR);exit;}
 $user=authenticated_user($conn);if(!$user)revision_response(401,['error'=>'Sign in to revise your order.']);
+enforce_customer_role($user,true);
 if(!AdminOperations::enabled($conn))revision_response(503,['error'=>'Design revisions need the admin operations migration.']);
 $ops=new AdminOperations($conn);$owner=(int)$user['user_id'];
 try{

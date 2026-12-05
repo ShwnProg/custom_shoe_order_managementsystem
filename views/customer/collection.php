@@ -4,7 +4,7 @@ require_once __DIR__ . '/../../config/auth_guard.php';
 require_once __DIR__ . '/components/icon.php';
 require_once __DIR__ . '/components/page-header.php';
 
-$currentUser = require_authenticated_user($conn);
+$currentUser = require_customer_user($conn);
 $activePage = 'templates';
 $title = 'Customize';
 $additionalStyles = ['src/css/shop.css?v=9'];

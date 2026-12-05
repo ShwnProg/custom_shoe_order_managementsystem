@@ -64,6 +64,19 @@ final class AdminDashboard
     public function attention(int $limit=5): array
     {
         $limit=max(1,min(10,$limit));$items=[];
+        if(DeliveryWorkflow::installed($this->db)){
+            foreach(OrderFlow::page($this->db,null,['stage'=>'admin'],$limit)['rows'] as $row){
+                $action=match(true){
+                    (int)($row['pending_financial']??0)>0=>'Review payment',
+                    in_array($row['exception_status']??'', ['pending','returned'],true)=>'Resolve reported issue',
+                    $row['status']==='under_review'=>'Review design',
+                    $row['fulfillment_status']==='unconfirmed'=>'Confirm and assign',
+                    default=>'Review order',
+                };
+                $items[]=$row+['relevant_date'=>$row['updated_at'],'action'=>$action];
+            }
+            return $items;
+        }
         if($this->can('review')){
             $items=$this->ops->query("SELECT 'request' AS kind,id,shoe_source AS source,created_at AS relevant_date,'Review design' AS action,2 AS priority FROM custom_design_requests WHERE status='under_review' AND shoe_source IN ('own','catalog') ORDER BY created_at,id LIMIT $limit")->fetchAll(PDO::FETCH_ASSOC);
         }

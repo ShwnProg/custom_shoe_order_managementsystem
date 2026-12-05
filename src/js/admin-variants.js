@@ -199,7 +199,7 @@
         let saving = false;
 
         const syncResetButton = () => {
-            resetPriceBtn.hidden = overrideInput.value.trim() === '';
+            resetPriceBtn.hidden = overrideInput.readOnly || overrideInput.value.trim() === '';
         };
         const closeDialog = () => { if (!saving && sizeDialog.open) sizeDialog.close(); };
 

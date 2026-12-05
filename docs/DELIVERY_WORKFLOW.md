@@ -6,6 +6,10 @@ New orders use delivery only. Ready-to-wear, fixed-price 3D designs and accepted
 
 Admin confirms an eligible order and assigns one active Staff member in the same transaction. Card requires verified payment; COD does not. Staff sees only assigned orders in Dashboard/My Tasks and cannot verify payments, send quotes, change prices, grant roles or record refunds. Admin can monitor every order and perform authorized operational actions.
 
+Shopping pages and order/design creation actions require an active Customer account. Signed-in Admin and Staff are returned to their own workspace from customer-only pages; customer-only APIs reject employee accounts with 403. Shared profile and own-account actions remain available to all roles. Guests retain the existing public browsing and draft-before-login flow.
+
+Staff can create product drafts, edit catalog details and photos, add/archive colors and sizes, and record Stock In/Stock Out with reasons. Prices and publication remain Admin-only. Search, filters, pagination and movement history stay within the Staff workspace; automatic reservations are unchanged. For managed orders, operational takeover controls are grouped under **Admin backup actions**. Backup updates retain normal assignment, stage and payment checks and are recorded with the actual Admin actor and `execution_mode=admin_backup`; Staff updates use `assigned_staff`.
+
 Ready-to-wear: confirmation/assignment -> packing -> shipped -> delivered -> completed.
 
 Custom: confirmation/assignment -> receipt/inspection when customer shoes are required -> production -> QC -> packing -> shipped -> delivered -> completed. Failed QC returns to production. Fixed 3D designs never require a separate quote.
@@ -40,7 +44,7 @@ While shipped, Staff can report failed delivery or customer refusal. For deliver
 
 Admin can approve retry while the courier still holds an undelivered shipment, or arrange return. Staff records physical receipt and condition. Only then may Admin prepare a fresh shipment or cancel a returned order. Retrying a physically returned shipment starts at packing and clears the old delivery timestamp; fresh shipment/delivery are required. A delivered-but-uncollected order requires physical return before reshipment.
 
-No returned pair is automatically made sellable, and no return action credits money or sends a refund. Inventory adjustments and actual external refunds remain separate Admin-controlled operations. Cancellation of customer-owned shoes still requires return arrangements.
+No returned pair is automatically made sellable, and no return action credits money or sends a refund. Inventory adjustments are separate audited Admin/Staff operations; actual external refunds remain Admin-controlled. Cancellation of customer-owned shoes still requires return arrangements.
 
 Exception metadata describes the current incident; every report, receipt and decision is recorded in the existing audit history. Repeated submissions/stale versions, unauthorized decisions and normal progress during an unresolved incident are rejected. Reassignment preserves the incident and revokes previous-assignee access.
 
@@ -58,7 +62,7 @@ Customer: Customize/Shop, My Orders, Saved Designs, Profile.
 
 Admin: Dashboard, Orders, Payments, Products, Inventory, Reports, Settings. Settings contains Staff accounts, where Admin creates dedicated Staff logins and activates/deactivates access. Historical operational URLs remain available under Admin authorization even though duplicate Production/Fulfillment sidebar destinations are removed.
 
-Staff: Dashboard, My Tasks, Inventory, Profile. Profile reuses the shared account/password service and profile components within the Staff layout. Inventory reuses the existing Stock In/Stock Out modal, validation and movement history. Product creation, deletion and pricing remain Admin-only.
+Staff: Dashboard, My Tasks, Products, Inventory, Profile. Profile reuses the shared account/password service and profile components within the Staff layout. Inventory reuses the existing Stock In/Stock Out modal, validation and movement history. Product details and archiving are shared; pricing, publication, categories and recovery remain Admin-only.
 
 Reassignment requires a reason and preserves existing progress. Previous Staff loses order and protected-image access. Active assignments must be reassigned before deactivation of Staff access. Account changes invalidate sessions. Stale order/account forms are rejected.
 
@@ -119,3 +123,19 @@ Browser review also verified the four Customer entry links, preselected customer
 ## Boundaries
 
 Courier updates are recorded manually; there is no automated courier integration or courier account. Refund controls record an externally completed refund and do not send funds. Pre-revision orders are preserved rather than forcibly converted. Deployment-specific Stripe delivery/webhook and real courier operations still require their own acceptance checks.
+
+## Catalog handoff and recovery
+
+Staff prepares product details, shared color photos, sizes and initial quantities. New Staff products remain unpriced unpublished drafts. Creation sends one Admin notification linking to the product editor; retries reuse the original product and notification. Products offers Needs pricing, Priced drafts and Archived filters alongside search/category filters. Needs pricing means an unpublished product has no positive default or effective variant price; priced unpublished products remain distinguishable.
+
+Admin must set a positive default and positive effective prices for every active variant before publication. Published variants cannot be changed to zero. Checkout independently rejects nonpositive product prices before order creation, even with a delivery charge. Accepted historical prices remain unchanged.
+
+Archive removes catalog availability without changing quantities, order snapshots or reservations. Admin can restore an archived product as an unpublished draft from Archived, and restore individual archived sizes within the product editor. Staff cannot restore through direct actions or by adding an archived size again. Recovery keeps identifiers, quantities, pricing and history; restoring a size never activates its parent product.
+
+Admin dashboard Needs attention uses the same Admin-action classification as the order queue. Assigned production and fulfillment remain Staff work. Admin backup actions are still available and audited in order details.
+
+For a local demonstration, run `php tools/expire-reservations.php` manually when demonstrating expired unpaid holds. On deployment, schedule it every five minutes and monitor failures. It reconciles provider attempts before releasing eligible unpaid reservations. COD, paid, confirmed and uncertain/processing payments must retain their protection. The existence of the command does not verify that a host scheduler is installed. Stripe callback and live courier acceptance require deployment-specific checks; local tests use isolated databases and simulated provider responses.
+
+Verification on 2026-12-05: the core suite passed 32 tests. The extended catalog regression also passed after adding search/pagination, archived-cover privacy and snapshot/movement preservation cases. Browser checks covered Staff draft creation, the Admin notification/editor handoff, zero-price publication rejection, product archive/recovery, status filters and a mobile layout without horizontal page overflow. Syntax checks passed. Tests use disposable databases and simulated payment-provider responses; no real payment was made.
+
+Recovery preserves each variant’s price override or default-inheritance setting. Inherited prices follow the current Admin-set default consistently in the catalog and checkout; accepted order snapshots keep their original price.

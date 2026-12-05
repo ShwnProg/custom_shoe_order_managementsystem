@@ -185,10 +185,10 @@ document.addEventListener("submit", event => {
     const deleting = ['delete_product','delete_variant','delete_color'].includes(button.value);
     const destructive = deleting || ['cancel','reject','payment_reject','qc_fail'].includes(button.value)
         || (button.value === 'staff_account' && event.target.elements.account_action?.value === 'deactivate');
-    const deleteHeading = button.value === 'delete_variant' ? 'Delete size?' : (button.value === 'delete_color' ? 'Delete color?' : 'Delete product?');
+    const deleteHeading = button.value === 'delete_variant' ? 'Archive size?' : (button.value === 'delete_color' ? 'Archive color?' : 'Archive product?');
     dialog.querySelector('h2').textContent = deleting ? deleteHeading : button.textContent.trim();
-    dialog.querySelector('[data-confirm-apply]').textContent = deleting ? 'Delete' : button.textContent.trim();
-    dialog.querySelector("p").textContent = deleting ? 'Delete “' + button.dataset.productName + '”? ' + message : message;
+    dialog.querySelector('[data-confirm-apply]').textContent = deleting ? 'Archive' : button.textContent.trim();
+    dialog.querySelector("p").textContent = deleting ? 'Archive “' + button.dataset.productName + '”? ' + message : message;
     dialog.classList.toggle('admin-confirm--delete', destructive);
     dialog.showModal();
 });

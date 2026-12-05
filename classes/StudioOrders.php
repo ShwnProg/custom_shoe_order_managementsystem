@@ -24,6 +24,7 @@ final class StudioOrders
     }
 
     public static function place(PDO $db, int $owner, array $draft, array $input, ?int $fee): array {
+        CustomerAccess::requireOwner($db,$owner);
         if (($draft['user']??null) !== $owner || ($input['checkout_key']??null) !== ($draft['key']??null)) throw new DomainException('This checkout expired. Reopen your cart.');
         self::prepare($db,$owner,$draft);
         if ($fee!==null && $fee<0) throw new DomainException('Delivery pricing is unavailable. Please contact VELTRA.');

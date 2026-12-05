@@ -11,10 +11,10 @@ Keep the project understandable with exactly three roles: Customer, Admin and St
 | Role | Responsibilities | Restrictions |
 | --- | --- | --- |
 | Customer | Shop, customize, upload references, accept or decline quotes, choose Card/COD, provide an address, track own orders | Access only their own designs, orders and payments |
-| Admin | Review reference requests, send quotes, confirm orders, assign/reassign Staff, manage products/prices, review stock history, manage Staff accounts, review collections/refunds and reports | Financial corrections and account permissions stay with Admin |
-| Staff | Work from My Tasks; receive/inspect customer shoes, produce custom shoes, record QC, pack, dispatch and record delivery updates for assigned orders; record stock adjustments and reported COD collections | No quotes/prices, role management, settings, refunds or financial verification; only assigned-order operational customer/contact information |
+| Admin | Review reference requests, send quotes, confirm orders, assign/reassign Staff, manage products/prices and stock, review movement history, manage Staff accounts, review collections/refunds and reports | Financial corrections and account permissions stay with Admin; operational takeover uses audited backup actions |
+| Staff | Work from My Tasks; receive/inspect customer shoes, produce custom shoes, record QC, pack, dispatch and record delivery updates for assigned orders; manage product details, colors/sizes/photos and stock; report COD collections | No pricing/publication changes, quotes, role management, settings, refunds or financial verification; only assigned-order operational customer/contact information |
 
-Staff is one role covering production and fulfillment. Do not introduce separate cashier, warehouse, production or delivery roles. The courier is external; Staff records actual courier updates. No extra Admin approval is required for each valid production update.
+Staff is one role covering production, fulfillment and catalog/inventory operations. Do not introduce separate cashier, warehouse, production or delivery roles. The courier is external; Staff records actual courier updates. No extra Admin approval is required for each valid production update.
 
 ## Audit corrections implemented
 
@@ -78,13 +78,13 @@ Customer navigation: Customize/Shop, My Orders, Saved Designs, Profile.
 
 Admin navigation: Dashboard, Orders, Payments, Products, Inventory, Reports, Settings. Operational progress remains visible in order details; avoid duplicating the Staff workspace as another required Admin task.
 
-Staff navigation: Dashboard, My Tasks, Inventory, Profile. My Tasks contains only assigned orders, with production and delivery stage filters. Ready-to-wear skips production/QC gates intended for custom work.
+Staff navigation: Dashboard, My Tasks, Products, Inventory, Profile. My Tasks contains only assigned orders, with production and delivery stage filters. Ready-to-wear skips production/QC gates intended for custom work.
 
 Remove Store pickup from new checkout forms, quote forms, transitions, customer instructions and Settings. Preserve historical pickup orders as historical records with their original details.
 
 ## Inventory, cancellation and records
 
-Product setup retains color photos, dynamic sizes, initial quantities and optional variant prices. Later Stock In/Stock Out uses Inventory modals with reasons and movement history. Staff may adjust inventory; prices and variant creation/deletion stay with Admin.
+Product setup retains color photos, dynamic sizes, initial quantities and optional variant prices. Later Stock In/Stock Out uses shared Admin/Staff Inventory modals with reasons and movement history. Staff manages product details, photos, colors/sizes and initial quantities; new products are unpriced drafts. Only Admin changes prices, publishes products, manages categories or restores archived records. Archiving preserves orders, reservations and stock history. Automatic order reservations continue to use the existing transaction rules.
 
 Ready-to-wear reserves stock once at checkout. Define and validate the stock source for custom orders separately: catalog shoes reserve the selected variant at the applicable checkout/quote acceptance step; customer-owned shoes never subtract catalog stock. Do not treat ready-to-wear inventory and custom production capacity as interchangeable.
 

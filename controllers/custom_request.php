@@ -47,6 +47,7 @@ try {
         finish_request($return, 'This form expired. Refresh the page and try again.', 403);
     }
     $user = authenticated_user($conn);
+    if(!$admin||$action==='submit')enforce_customer_role($user,true);
     $owner = $user ? (int) $user['user_id'] : null;
     $requests = new CustomDesignRequests($conn);
     if ($action === 'submit') {

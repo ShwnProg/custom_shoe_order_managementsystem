@@ -136,10 +136,10 @@ $defaultPriceFormatted = request_money((int) round((float) $product['base_price'
                     <div class="request-field">
                         <label for="modal-variant-override">Price override (PHP) <small class="ui-optional-inline">Optional</small></label>
                         <div class="product-price-override-row">
-                            <input id="modal-variant-override" name="price_override" type="number" min="0" max="99999999.99" step="0.01" placeholder="Default (<?= request_escape(number_format((float) $product['base_price'], 2)) ?>)" data-modal-price-override>
+                            <input id="modal-variant-override" <?= $catalogCanPrice?'name="price_override"':'readonly' ?> type="number" min="0" max="99999999.99" step="0.01" placeholder="Default (<?= request_escape(number_format((float) $product['base_price'], 2)) ?>)" data-modal-price-override>
                             <button type="button" class="ui-btn--ghost" data-modal-reset-price hidden>Use default</button>
                         </div>
-                        <small data-modal-price-status>Leave blank to inherit the product default price (<?= request_escape($defaultPriceFormatted) ?>).</small>
+                        <small data-modal-price-status><?= $catalogCanPrice?'Leave blank to inherit the product default price ('.request_escape($defaultPriceFormatted).').':'Pricing is managed by Admin and stays unchanged.' ?></small>
                     </div>
                 </div>
                 <div class="variant-modal-stock-note">
@@ -185,12 +185,12 @@ $defaultPriceFormatted = request_money((int) round((float) $product['base_price'
         <div class="request-two-columns">
             <div class="request-field">
                 <label for="variant-price">Price override (PHP) <small class="ui-optional-inline">Optional</small></label>
-                <input id="variant-price" name="price_override" type="number" min="0" max="99999999.99" step="0.01" placeholder="Default (<?= request_escape(number_format((float) $product['base_price'], 2)) ?>)" value="<?= $variantValue('price_override', $selectedOverride) ?>">
-                <small>Leave blank to inherit the default price (<?= request_escape($defaultPriceFormatted) ?>).</small>
+                <input id="variant-price" <?= $catalogCanPrice?'name="price_override"':'readonly' ?> type="number" min="0" max="99999999.99" step="0.01" placeholder="Default (<?= request_escape(number_format((float) $product['base_price'], 2)) ?>)" value="<?= $variantValue('price_override', $selectedOverride) ?>">
+                <small><?= $catalogCanPrice?'Leave blank to inherit the default price ('.request_escape($defaultPriceFormatted).').':'Pricing is managed by Admin and stays unchanged.' ?></small>
             </div>
             <div class="request-field">
                 <label>Available stock</label>
-                <p><strong><?= (int) ($selectedVariant['stock_quantity'] ?? 0) ?> pairs</strong> · <a class="request-link" href="<?= request_escape(admin_request_url(['view' => 'inventory', 'variant' => (int) ($selectedVariant['id'] ?? 0), 'direction' => 'in', 'focus_product' => (int) $productId, 'focus_color' => (int) $selectedVariant['color_id']])) ?>">Adjust in Inventory</a></p>
+                <p><strong><?= (int) ($selectedVariant['stock_quantity'] ?? 0) ?> pairs</strong> · <a class="request-link" href="<?= request_escape(catalog_workspace_url(['view' => 'inventory', 'variant' => (int) ($selectedVariant['id'] ?? 0), 'direction' => 'in', 'focus_product' => (int) $productId, 'focus_color' => (int) $selectedVariant['color_id']])) ?>">Adjust in Inventory</a></p>
             </div>
         </div>
         <div class="admin-form-actions">
@@ -209,5 +209,19 @@ $defaultPriceFormatted = request_money((int) round((float) $product['base_price'
     <?php else: ?>
         <?php require __DIR__ . '/product-color-list.php'; ?>
     <?php endif; ?>
+<?php if($archivedVariants): ?>
+<details class="order-inline-disclosure">
+    <summary>Archived sizes (<?= count($archivedVariants) ?>)</summary>
+    <div class="ui-table-scroll"><table class="request-table"><caption class="sr-only">Archived sizes</caption>
+    <thead><tr><th>Color</th><th>Size</th><th>Stored quantity</th><th>Action</th></tr></thead><tbody>
+    <?php foreach($archivedVariants as $archivedVariant): ?><tr>
+        <td><?= request_escape($archivedVariant['color']) ?></td><td><?= (int)$archivedVariant['eu_size'] ?></td><td><?= (int)$archivedVariant['stock_quantity'] ?> pairs</td>
+        <td><?php if($catalogCanPrice): ?><form method="post" action="<?= request_escape($variantBase) ?>">
+            <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>">
+            <input type="hidden" name="product_id" value="<?= (int)$productId ?>"><input type="hidden" name="variant_id" value="<?= (int)$archivedVariant['id'] ?>"><input type="hidden" name="variant_version" value="<?= (int)$archivedVariant['version'] ?>">
+            <button class="ui-btn--secondary" name="action" value="restore_variant">Restore size</button></form><?php else: ?>Admin can restore<?php endif; ?></td>
+    </tr><?php endforeach; ?></tbody></table></div>
+</details>
+<?php endif; ?>
 </section>
-<script src="<?= request_escape(app_url('src/js/admin-variants.js?v=4')) ?>" defer></script>
+<script src="<?= request_escape(app_url('src/js/admin-variants.js?v=5')) ?>" defer></script>

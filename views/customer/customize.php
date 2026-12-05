@@ -2,7 +2,7 @@
 if (isset($_GET['draft'])) { require __DIR__ . '/customize-legacy.php'; exit; }
 require_once __DIR__ . '/../../autoload.php';
 require_once __DIR__ . '/../../config/auth_guard.php';
-$currentUser = require_authenticated_user($conn);
+$currentUser = require_customer_user($conn);
 $activePage = 'templates';
 $title = 'Customize';
 $additionalStyles = ['src/css/shop.css?v=8','src/css/studio.css','src/css/workspace.css'];
