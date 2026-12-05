@@ -15,10 +15,10 @@ try {
         unset($_SESSION['password_change_attempt']); session_regenerate_id(true);
         request_flash('Password changed. Other signed-in sessions have been signed out.');
     } elseif (($_POST['action'] ?? '') === 'personal') {
-        $accounts->update((int) $user['user_id'], $_POST); request_flash('Your account details were saved.');
+        $accounts->update((int) $user['user_id'], $_POST); unset($_SESSION['profile_input']); request_flash('Your account details were saved.');
     } else throw new DomainException('Choose an available account action.');
 } catch (DomainException $error) {
     request_flash($error->getMessage(), true);
     if (($_POST['action'] ?? '') === 'personal') $_SESSION['profile_input'] = array_intersect_key($_POST, array_flip(['firstName','lastName','phone']));
 } catch (Throwable $error) { error_log('Account update failed: ' . $error->getMessage()); request_flash('Your changes could not be saved. Please try again.', true); }
-header('Location: ' . app_url($user['role']==='staff'?'views/staff/workspace.php?view=profile':'views/customer/profile.php'), true, 303);
+header('Location: ' . app_url(match($user['role']){'admin'=>'views/admin/customization-requests.php?view=settings','staff'=>'views/staff/workspace.php?view=profile',default=>'views/customer/profile.php'}), true, 303);

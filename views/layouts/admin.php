@@ -32,7 +32,7 @@ $topbarTrail=$isStaffRole
     <link rel="stylesheet" href="<?= request_escape(app_url('src/vendor/sweetalert2/sweetalert2.min.css')) ?>">
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-messages.css?v=5')) ?>">
     <script src="<?= request_escape(app_url('src/vendor/sweetalert2/sweetalert2.min.js')) ?>" defer></script>
-    <script src="<?= request_escape(app_url('src/js/admin-messages.js?v=5')) ?>" defer></script>
+    <script src="<?= request_escape(app_url('src/js/admin-messages.js?v=6')) ?>" defer></script>
     <?php if($section==='products'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-product-editor.css?v=fix-10')) ?>"><?php endif; ?>
     <?php if(!empty($order)||!empty($readyOrder)||!empty($orderId)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-order-detail.css?v=7')) ?>"><?php endif; ?>
     <?php require __DIR__ . '/components/icons.php'; ?>
@@ -40,6 +40,7 @@ $topbarTrail=$isStaffRole
 <?php if($section==='profile'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/profile.css?v=2')) ?>"><script src="<?= request_escape(app_url('src/js/profile.js?v=1')) ?>" defer></script><?php endif; ?>
 <link rel="stylesheet" href="<?= request_escape(app_url('src/css/ui.css?v=16')) ?>">
 <?php if(!empty($order)||!empty($readyOrder)||!empty($orderId)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/order-tracker.css?v=2')) ?>"><?php endif; ?>
+    <?php if($section==='settings'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-settings.css?v=1')) ?>"><?php endif; ?>
 </head>
 <body class="customer-page admin-page<?= $isStaffRole?' is-staff-role':'' ?>" data-admin-id="<?= (int) $currentUser['user_id'] ?>" data-admin-section="<?= request_escape($section) ?>" <?= !empty($order)||!empty($readyOrder)||!empty($orderId)?'data-order-detail':'' ?>>
     <a class="skip-link" href="#main-content">Skip to content</a>

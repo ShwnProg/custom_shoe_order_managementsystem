@@ -2,7 +2,7 @@
   "name": "veltra-project-checks",
   "private": true,
   "scripts": {
-    "test:core": "node --test --test-concurrency=1 tests/reservation-flow.test.cjs tests/admin-operations.test.cjs tests/studio-fixed-checkout.test.cjs tests/inventory-workflow.test.cjs tests/quote-delivery.test.cjs tests/journey-ui.test.cjs tests/staff-access.test.cjs tests/release-security.test.cjs tests/variant-management.test.cjs tests/order-navigation.test.cjs tests/delivery-workflow.test.cjs tests/workflow-exceptions.test.cjs tests/card-payment-response.test.cjs tests/card-payment-endpoint.test.cjs tests/card-fields-feedback.test.cjs tests/order-payment-methods.test.cjs tests/order-design-3d.test.cjs tests/role-boundaries.test.cjs tests/staff-catalog.test.cjs tests/catalog-consistency.test.cjs",
+    "test:core": "node --test --test-concurrency=1 tests/reservation-flow.test.cjs tests/admin-operations.test.cjs tests/studio-fixed-checkout.test.cjs tests/inventory-workflow.test.cjs tests/quote-delivery.test.cjs tests/journey-ui.test.cjs tests/staff-access.test.cjs tests/release-security.test.cjs tests/variant-management.test.cjs tests/order-navigation.test.cjs tests/delivery-workflow.test.cjs tests/workflow-exceptions.test.cjs tests/card-payment-response.test.cjs tests/card-payment-endpoint.test.cjs tests/card-fields-feedback.test.cjs tests/order-payment-methods.test.cjs tests/order-design-3d.test.cjs tests/role-boundaries.test.cjs tests/staff-catalog.test.cjs tests/catalog-consistency.test.cjs tests/admin-general-settings.test.cjs",
     "test": "node --test --test-concurrency=1 tests/*.test.cjs"
   },
   "devDependencies": {

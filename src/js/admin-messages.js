@@ -76,7 +76,7 @@
         });
         return;
     }
-    if (!guide) return;
+    if (!guide || document.body.dataset.adminSection === 'settings') return;
     const key = 'veltra.payment-guide.v1';
     try { if (sessionStorage.getItem(key)) return; } catch {}
     toast({
