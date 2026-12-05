@@ -1,6 +1,9 @@
 <?php
 /**
  * View context supplied by the including page/controller.
+ * @var PDO $conn
+ * @var string $opKind
+ * @var AdminOperations $ops
  * @var string $opAction
  * @var bool $opAdmin
  * @var Closure $opFields
@@ -9,6 +12,8 @@
  */
 
 require_once __DIR__.'/icon.php';
+if(RefundRequests::blocked($conn,$opKind,(int)$opOrder['id']))return;
+if(!$opAdmin&&RefundRequests::installed($conn)&&$ops->totals($opKind,(int)$opOrder['id'])['received']>0)return;
 if(!DeliveryWorkflow::managed($opOrder)||in_array($opOrder['status'],['cancelled','rejected','completed'],true)||(in_array($opWork['fulfillment'],['shipped','delivered','completed','cancelled'],true)&&!($opAdmin&&($opWork['exception_status']??'')==='returned'&&!empty($opWork['return_received_at']))))return;
 if(!$opAdmin&&$opWork['confirmed_at']){ ?><p class="order-muted">This order is confirmed. Contact VELTRA to request cancellation.</p><?php return; }
 ?>

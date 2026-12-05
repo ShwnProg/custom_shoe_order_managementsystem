@@ -18,8 +18,8 @@ $orderMenuActive = in_array($orderMenuView, ['studio','ready','requests'], true)
 $operationsAvailable=AdminOperations::enabled($conn);
 $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->query('SELECT COUNT(*) FROM admin_notifications WHERE user_id=? AND read_at IS NULL',[(int)$currentUser['user_id']])->fetchColumn():0;
 $topbarTrail=$isStaffRole
-    ? (!empty($orderId)?'My Tasks':(['dashboard'=>'Workspace','tasks'=>'Workspace','products'=>'Catalog','inventory'=>'Catalog','profile'=>'Account'][$section]??'Staff'))
-    : (!empty($readyOrder)||!empty($order)?'Orders':(in_array($section,['orders','requests','studio','ready','payments'],true)?'Orders':(in_array($section,['products','inventory'],true)?'Catalog':(in_array($section,['settings','templates','accounts','audit'],true)?'Settings':($section==='reports'?'Administration':'Overview')))));
+    ? (!empty($orderId)?'My Tasks':(['dashboard'=>'Workspace','tasks'=>'Workspace','returns'=>'Workspace','products'=>'Catalog','inventory'=>'Catalog','profile'=>'Account'][$section]??'Staff'))
+    : (!empty($readyOrder)||!empty($order)?'Orders':(in_array($section,['orders','requests','studio','ready','payments','returns'],true)?'Orders':(in_array($section,['products','inventory'],true)?'Catalog':(in_array($section,['settings','templates','accounts','audit'],true)?'Settings':($section==='reports'?'Administration':'Overview')))));
 ?>
 <!DOCTYPE html>
 <html lang="en">

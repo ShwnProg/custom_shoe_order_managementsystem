@@ -1,6 +1,7 @@
 <?php
 /**
  * View context supplied by the including page/controller.
+ * @var PDO $conn
  * @var string $opAction
  * @var bool $opAdmin
  * @var int|false $opDue
@@ -28,13 +29,15 @@
  <?php if($opWork['legacy_verified'] && $opAdmin): ?><p class="request-notice">This order has a historical verified-payment flag. Its original received amount and reference were not recorded. Existing approval is preserved; the ledger below shows only recorded entries.</p><?php endif; ?>
  <dl class="request-pricing"><div><dt><?= in_array($opOrder['status'],['cancelled','rejected'],true)?'Original order total':'Order total' ?></dt><dd><?= $opDue!==false?request_money((int)$opDue):'Awaiting quote' ?></dd></div><div><dt>Payments received</dt><dd><?= request_money($opTotals['received']) ?></dd></div><?php if($opAdmin || $opTotals['refunded']): ?><div><dt>Refunded</dt><dd><?= request_money($opTotals['refunded']) ?></dd></div><?php endif; ?><?php if($opAdmin || $opTotals['refund_pending']): ?><div><dt>Pending refunds</dt><dd><?= request_money($opTotals['refund_pending']) ?></dd></div><?php endif; ?><div><dt>Balance due</dt><dd><?= in_array($opOrder['status'],['cancelled','rejected'],true)?'No further payment due':($opDue!==false?request_money(max(0,(int)$opDue-$opTotals['received'])):'Awaiting quote') ?></dd></div></dl>
  <?php if ($opPayments): ?><details class="order-inline-disclosure" <?= $opAdmin&&$opPending?'open':'' ?>><summary><span>Payment history (<?= count($opPayments) ?>)</span><?= customer_icon('chevron','order-disclosure-chevron') ?></summary><?php endif; ?>
+ <?php $linkedRefundPayments=[];if(RefundRequests::installed($conn))$linkedRefundPayments=array_column($ops->query('SELECT id,payment_id FROM refund_requests WHERE order_kind=? AND order_id=? AND payment_id IS NOT NULL',[$opKind,$opOrder['id']])->fetchAll(PDO::FETCH_ASSOC),'id','payment_id'); ?>
  <?php foreach($opPayments as $payment): ?>
  <article class="ops-entry"><h3><?= ucfirst($payment['entry_kind']) ?> #<?= (int)$payment['id'] ?> &middot; <?= request_money((int)$payment['amount_centavos']) ?></h3>
  <p><?= request_escape(ucfirst($payment['status']).' / '.strtoupper($payment['method'])) ?> &middot; <?= request_escape($payment['payment_date']??'Date awaiting confirmation') ?><br>Reference: <?= request_escape($payment['reference']?:'Cash / not supplied') ?></p>
  <?php if($payment['reason']): ?><p><?= request_escape($payment['reason']) ?></p><?php endif; ?>
  <?php if($opAdmin): ?><p><small>Submitted by <?= request_escape($payment['firstname'].' '.$payment['lastname']) ?><?php if($payment['verified_at']): ?> &middot; <?= $payment['method']==='card'&&!$payment['verifier_firstname']?'Confirmed automatically by Stripe':'Reviewed by '.request_escape($payment['verifier_firstname'].' '.$payment['verifier_lastname']) ?> on <?= request_escape($payment['verified_at']) ?><?php endif; ?></small></p><?php endif; ?>
  <?php if($payment['proof_mime']&&(!$opAdmin||$ops->can($opActor,'payments'))): ?><a class="request-link" href="<?= request_escape(app_url('controllers/operation_image.php?id='.$payment['id'])) ?>">View payment proof</a><?php endif; ?>
- <?php if($opAdmin&&$payment['status']==='pending'&&$ops->can($opActor,'payments')): ?>
+ <?php if($opAdmin&&isset($linkedRefundPayments[$payment['id']])): ?><a class="request-link" href="<?= request_escape(admin_request_url(['view'=>'returns']).'&refund='.$linkedRefundPayments[$payment['id']]) ?>">View return/refund request</a><?php endif; ?>
+ <?php if($opAdmin&&$payment['status']==='pending'&&!isset($linkedRefundPayments[$payment['id']])&&$ops->can($opActor,'payments')): ?>
  <?php if($payment['method']==='card'&&$payment['entry_kind']==='payment'): ?><p class="request-notice">This payment needs reconciliation. Check the provider reference and stock. If this order cannot be fulfilled, cancel it, reconcile the actual collection, then record the completed external refund. Do not reject money actually received.</p><?php endif; ?>
  <form action="<?= request_escape($opAction) ?>" method="post"><?php $opFields(); ?><input type="hidden" name="payment_id" value="<?= (int)$payment['id'] ?>">
  <?php if($payment['entry_kind']==='refund'): ?><div class="request-field"><label for="refund-date-<?= (int)$payment['id'] ?>">Actual refund completion date</label><input id="refund-date-<?= (int)$payment['id'] ?>" type="date" name="refund_date" max="<?= date('Y-m-d') ?>"></div><div class="request-field"><label for="refund-method-<?= (int)$payment['id'] ?>">Actual refund method</label><select id="refund-method-<?= (int)$payment['id'] ?>" name="refund_method"><option value="bank">Bank transfer</option><option value="gcash">GCash</option><option value="cash">Cash</option><option value="card">Card refund recorded externally</option></select></div><div class="request-field"><label for="refund-ref-<?= (int)$payment['id'] ?>">Completed refund reference (except cash)</label><input id="refund-ref-<?= (int)$payment['id'] ?>" name="refund_reference" maxlength="120"></div><?php endif; ?>
@@ -46,7 +49,7 @@
  <?php if($opAdmin&&!$opStripeActive&&$ops->can($opActor,'payments')):
  $paymentModes=[];
  if($opRecordPayment&&$opKind==='ready'&&$opOrder['payment_method']==='cod'&&$opWork['fulfillment']==='shipped'&&!DeliveryWorkflow::managed($opOrder))$paymentModes['cod_collect']='Record COD collection';
- if($opRecordRefund)$paymentModes['refund_record']='Record completed refund';
+ if($opRecordRefund&&!RefundRequests::blocked($conn,$opKind,(int)$opOrder['id']))$paymentModes['refund_record']='Record completed refund';
  if($opRecordPayment&&!DeliveryWorkflow::managed($opOrder))$paymentModes['payment_reconcile']='Reconcile an external payment';
  foreach($paymentModes as $entryAction=>$entryTitle):$isRefund=$entryAction==='refund_record';$isCOD=$entryAction==='cod_collect';$entryPrefix=str_replace('_','-',$entryAction);
  ?>

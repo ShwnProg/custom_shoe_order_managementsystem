@@ -54,6 +54,7 @@ final class AdminDashboard
         if(!$this->can('payments')||!$this->installed)return [];
         $limit=max(1,min(100,$limit));$offset=max(0,$offset);
         $where="p.status='pending' AND (o.id IS NOT NULL OR r.shoe_source IN ('own','catalog','studio'))";$args=[];
+        if(RefundRequests::installed($this->db))$where.=' AND NOT EXISTS(SELECT 1 FROM refund_requests rf WHERE rf.payment_id=p.id)';
         if($search!==''){
             $where.=" AND (LOCATE(?,CONCAT(IF(p.order_kind='ready','VP-','VR-'),LPAD(p.order_id,GREATEST(5,CHAR_LENGTH(p.order_id)),'0')))>0 OR LOCATE(?,CONCAT_WS(' ',u.firstname,u.lastname))>0 OR LOCATE(?,p.reference)>0)";
             $args=[$search,$search,$search];

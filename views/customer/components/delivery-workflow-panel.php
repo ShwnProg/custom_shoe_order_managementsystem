@@ -9,6 +9,12 @@
 
 require_once __DIR__.'/icon.php';
 $wfOps=new AdminOperations($conn);$wfId=(int)$wfOrder['id'];$wfWork=$wfOps->work($wfKind,$wfOrder);
+if(RefundRequests::blocked($conn,$wfKind,$wfId)){
+    $pausedRefund=(new RefundRequests($conn))->latest($wfKind,$wfId);
+    $canReviewRefund=AdminAccess::allowed($conn,(int)$currentUser['user_id'])||(int)$pausedRefund['assignee']===(int)$currentUser['user_id'];
+    $reviewRefundUrl=AdminAccess::allowed($conn,(int)$currentUser['user_id'])?admin_request_url(['view'=>'returns']):app_url('views/staff/workspace.php?view=returns');
+    ?><section class="request-panel"><h2>Return/refund in progress</h2><p>Order actions are paused while this request is resolved.</p><?php if($canReviewRefund): ?><a class="request-secondary" href="<?= request_escape($reviewRefundUrl.'&refund='.$pausedRefund['id']) ?>">View request</a><?php else: ?><p class="order-muted">Admin is reviewing the next step.</p><?php endif; ?></section><?php return;
+}
 $wfAdmin=AdminAccess::allowed($conn,(int)$currentUser['user_id']);$wfStage=$wfWork['fulfillment'];
 $wfClosed=in_array($wfOrder['status'],['cancelled','rejected','completed'],true)||in_array($wfStage,['cancelled','completed'],true);
 $wfStaff=$wfOps->query("SELECT user_id,CONCAT_WS(' ',firstname,lastname) AS name FROM users WHERE role='staff' AND active=1 ORDER BY firstname,lastname")->fetchAll(PDO::FETCH_ASSOC);

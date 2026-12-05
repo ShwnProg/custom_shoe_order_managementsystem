@@ -46,3 +46,4 @@ if($referenceRevisions): ?><details class="request-panel"><summary>Reference rev
 <?php endforeach; ?></details><?php endif;endif; ?>
 <?php if(empty($opDeferWorkspace)) require __DIR__ . '/order-workspace.php'; ?>
 <?php if(empty($opDeferSecondary)) require __DIR__.'/delivery-cancellation.php'; ?>
+<?php require __DIR__.'/refund-panel.php'; ?>

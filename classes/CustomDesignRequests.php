@@ -301,6 +301,7 @@ final class CustomDesignRequests
                 throw new DomainException('This request has changed. Reload it and try again.');
             }
             $status = $request['status'];
+            if(RefundRequests::blocked($this->db,'request',$id))throw new DomainException('Resolve the active return/refund request before changing this order.');
             if (DeliveryWorkflow::managed($request)) {
                 if ($admin && !in_array($action,['quote','request_changes'],true)) throw new DomainException('Use the assigned delivery workflow for this order.');
                 if (!$admin && $action==='accept') {

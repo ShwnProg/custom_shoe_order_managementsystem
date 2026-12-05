@@ -9,5 +9,5 @@ try {
     if (strlen($body)>1048576) throw new DomainException('Payload too large.');
     $event = StripePayments::webhookEvent($body,$_SERVER['HTTP_STRIPE_SIGNATURE']??'',(string)getenv('STRIPE_WEBHOOK_SECRET'));
 } catch (Throwable $e) { http_response_code(400); exit('{"error":"Invalid event"}'); }
-try { (new StripePayments($conn))->handleEvent($event); if(StripeCardPayments::installed($conn))(new StripeCardPayments($conn))->handleEvent($event); echo '{"received":true}'; }
+try { (new StripePayments($conn))->handleEvent($event); if(StripeCardPayments::installed($conn))(new StripeCardPayments($conn))->handleEvent($event); if(RefundRequests::installed($conn))(new RefundRequests($conn))->handleEvent($event); echo '{"received":true}'; }
 catch (Throwable $e) { error_log('Stripe webhook processing failed: '.get_class($e)); http_response_code(500); echo '{"error":"Retry delivery"}'; }

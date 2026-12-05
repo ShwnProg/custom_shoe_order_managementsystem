@@ -3,12 +3,12 @@ const {fixture}=require('./helpers/fixture.cjs');
 test('sidebar destinations are grouped, active and accessible without duplicate section tabs',{timeout:180000},async()=>{
  const f=await fixture();try{
   const admin=f.client();await f.login(admin);
-  const destinations=['dashboard','orders','requests','studio','ready','payments','products','inventory','reports','settings','templates','accounts','audit'];
+  const destinations=['dashboard','orders','requests','studio','ready','returns','payments','products','inventory','reports','settings','templates','accounts','audit'];
   for(const view of destinations){
    const response=await admin('/views/admin/customization-requests.php?view='+view),html=await response.text();assert.equal(response.status,200,view);assert(!/Fatal error|Warning:|SQLSTATE/.test(html),view);
    const nav=html.match(/<nav class="admin-navigation"[\s\S]*?<\/nav>/)?.[0];assert(nav,view);assert.equal((nav.match(/aria-current="page"/g)||[]).length,1,view);
    assert(nav.includes('view='+view+'" aria-current="page"'),view+' has correct active leaf');
-   for(const group of ['orders','settings']){const active=group==='orders'?['orders','requests','studio','ready'].includes(view):['settings','templates','accounts','audit'].includes(view);if(active)assert(new RegExp('data-nav-group="'+group+'" data-nav-active="true"').test(nav));}
+   for(const group of ['orders','settings']){const active=group==='orders'?['orders','requests','studio','ready','returns'].includes(view):['settings','templates','accounts','audit'].includes(view);if(active)assert(new RegExp('data-nav-group="'+group+'" data-nav-active="true"').test(nav));}
    const leaves=[...nav.matchAll(/href="[^"]*view=([^"&]+)/g)].map(m=>m[1]);assert.deepEqual(leaves,destinations,view+' has ordered sidebar destinations');
    assert(!html.includes('class="admin-orders-menu"'));assert(!html.includes('class="admin-order-types"'));assert(!html.includes('aria-label="Settings sections"'));
   }

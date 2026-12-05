@@ -60,7 +60,8 @@ final class AdminOperations
             foreach($users as $user){
                 if((int)$user!==$owner&&!($this->can((int)$user,'review')||$this->can((int)$user,'payments')||$this->can((int)$user,'production')))continue;
                 if((int)$user===$owner&&in_array($action,['work save','work notes','reassign','qc fail','rework'],true))continue;
-                $this->query('INSERT IGNORE INTO admin_notifications(user_id,event_key,order_kind,order_id,message) VALUES(?,?,?,?,?)',[$user,'audit:'.$event,$kind,$id,mb_substr($action.' / '.($kind==='ready'?'Ready-to-wear order':'Customization').' #'.$id,0,250)]);
+                $refundId=is_array($after)?(int)($after['refund_request']??0):0;
+                $this->query('INSERT IGNORE INTO admin_notifications(user_id,event_key,order_kind,order_id,message) VALUES(?,?,?,?,?)',[$user,'audit:'.$event,$refundId&&(int)$user!==$owner?'refund':$kind,$refundId&&(int)$user!==$owner?$refundId:$id,mb_substr($action.' / '.($kind==='ready'?'Ready-to-wear order':'Customization').' #'.$id,0,250)]);
             }
         }
     }
@@ -76,6 +77,8 @@ final class AdminOperations
         $this->db->beginTransaction();
         try{
             $order=$this->order($kind,$id,$admin?null:$actor,true);$work=$this->work($kind,$order,true);
+            if(RefundRequests::blocked($this->db,$kind,$id)&&!in_array($action,['payment_verify','payment_reject','work_save'],true))throw new DomainException('Resolve the active return/refund request before changing this order.');
+            if(!$admin&&$action==='cancel'&&$this->totals($kind,$id)['received']>0&&RefundRequests::installed($this->db))throw new DomainException(($order['payment_method']??'card')==='card'?'Use Cancel & request refund for a paid order.':'This order has recorded collections. Contact VELTRA for cancellation/refund review.');
             $rules=OrderManagement::rules($kind,$order,$work,$this->totals($kind,$id)['received']);
             if(in_array($action,['payment_entry','payment_verify','cod_collect','refund_record','payment_reconcile','cancel','reject','switch_payment_method'],true))StripePayments::guardManual($this->db,$kind,$id);
             if($admin&&!AdminAccess::allowed($this->db,$actor))throw new DomainException('Administrator access required.');
@@ -170,6 +173,7 @@ final class AdminOperations
         if (!$admin) throw new DomainException('Pay by card from your order details. Cash on Delivery is available for delivery orders.');
         if(!in_array($in['entry_kind']??'payment',['payment','refund'],true))throw new DomainException('Choose an available entry type.');
         $refund=($in['entry_kind']??'payment')==='refund';if($admin)$this->require($actor,'payments');elseif($refund)throw new DomainException('Only Admin can record a refund request.');
+        if($refund&&RefundRequests::blocked($this->db,$kind,(int)$order['id']))throw new DomainException('Handle this refund from Returns & Refunds to avoid duplicate payouts.');
         if($refund&&!in_array($order['status'],['cancelled','rejected','completed'],true)&&$this->work($kind,$order)['fulfillment']!=='completed')throw new DomainException('Refunds require a cancelled or completed order and a recorded reason.');
         if(!$order['due_centavos']||in_array($order['status'],['under_review','changes_requested','quoted','declined'],true))throw new DomainException($kind==='request'&&$order['shoe_source']==='studio'?'The customer must complete 3D checkout before payment can be recorded.':'The customer must accept the quote before payment can be recorded.');
         if(!$refund&&in_array($order['status'],['cancelled','rejected'],true))throw new DomainException('This order is closed. New payments cannot be recorded.');
@@ -189,6 +193,7 @@ final class AdminOperations
     {
         $p=$this->query('SELECT * FROM admin_payments WHERE id=? AND order_kind=? AND order_id=? FOR UPDATE',[(int)($in['payment_id']??0),$kind,$order['id']])->fetch(PDO::FETCH_ASSOC);
         if(!$p||$p['status']!=='pending')throw new DomainException('This payment entry was already reviewed.');
+        if(RefundRequests::installed($this->db)&&$this->query('SELECT 1 FROM refund_requests WHERE payment_id=?',[$p['id']])->fetchColumn())throw new DomainException('Handle this refund from Returns & Refunds.');
         $t=$this->totals($kind,(int)$order['id']);
         $gatewayException=false;
         if($p['entry_kind']==='payment'&&$p['method']==='card'){
@@ -257,6 +262,15 @@ final class AdminOperations
             $this->query("UPDATE ready_pair_orders SET status='cancelled',cancelled_at=NOW() WHERE id=?",[$order['id']]);
         }
         $this->query("UPDATE admin_order_work SET fulfillment='cancelled',stock_state=IF(stock_state='consumed','consumed','released'),internal_notes=CONCAT(COALESCE(internal_notes,''),?) WHERE order_kind=? AND order_id=?",["\nCancellation: ".$reason.($shoeReturn!==''?"\nShoe return: ".$shoeReturn:''),$kind,$order['id']]);
+    }
+    /** Called only inside the request approval transaction, after locking the order. */
+    public function cancelForRefund(string $kind,array $order,int $actor,array $in): void
+    {
+        $this->require($actor,'payments');
+        if(!$this->db->inTransaction())throw new LogicException('Refund approval requires a transaction.');
+        StripePayments::guardManual($this->db,$kind,(int)$order['id']);
+        $work=$this->work($kind,$order,true);
+        $this->cancel($kind,$order,$work,['_actor'=>$actor,'reason'=>$in['decision'],'return_details'=>$in['return_details']??''],true);
     }
     private function switchPaymentMethod(string $kind,array $order,array $work,int $actor,bool $admin,array $in): void
     {

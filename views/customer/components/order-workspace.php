@@ -1,6 +1,7 @@
 <?php
 /**
  * View context supplied by the including page/controller.
+ * @var PDO $conn
  * @var string $opAction
  * @var bool $opAdmin
  * @var Closure $opFields
@@ -11,6 +12,7 @@
  */
 
 if(DeliveryWorkflow::managed($opOrder??$order??$readyOrder??[]))return;
+if(RefundRequests::blocked($conn,$opKind,(int)$opOrder['id']))return;
  if($opKind==='ready'&&$opAdmin): ?><section class="request-panel" id="order-fulfillment"><h2>Fulfillment</h2><p><?= request_escape(ucfirst(str_replace('_',' ',$opWork['fulfillment']))) ?></p><?php if($opWork['courier']||$opWork['tracking']): ?><p><?= request_escape($opWork['courier'].' / '.$opWork['tracking']) ?></p><?php endif; ?>
  <?php if($opAdmin&&$ops->can($opActor,'production')&&$opRules['nextReady']!==null):
  $stage=$opRules['nextReady'];$stageLabel=['confirmed'=>'Confirm order','packing'=>'Start packing','shipped'=>'Mark shipped','pickup'=>'Ready for pickup','completed'=>'Mark completed'][$stage]; ?>

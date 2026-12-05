@@ -52,6 +52,7 @@ final class DeliveryWorkflow
             $admin=AdminAccess::allowed($this->db,$actor);$staff=self::staff($this->db,$actor);
             if(!self::managed($order)||(!$admin&&(!$staff||(int)$work['assignee']!==$actor)))throw new DomainException('This order is not assigned to you.');
             if((string)$work['version']!==($in['work_version']??''))throw new DomainException('This order changed. Reload before continuing.');
+            if(RefundRequests::blocked($this->db,$kind,$id)&&!in_array($action,['work_notes','reassign'],true))throw new DomainException('An active return/refund request pauses this order. Review Returns & Refunds before continuing.');
             if(in_array($order['status'],['cancelled','rejected','completed'],true)||$work['fulfillment']==='completed')throw new DomainException('This order is closed.');
             $before=$work;$stage=$work['fulfillment'];$paid=$ops->totals($kind,$id)['received']>=(int)$order['due_centavos'];
             $cod=self::payment($order)==='cod';$next=$stage;

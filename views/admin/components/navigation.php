@@ -8,7 +8,7 @@
  */
 if(($currentUser['role']??'')==='staff'){
  $staffGroups=[
-  'Workspace'=>['dashboard'=>['Dashboard','dashboard'],'tasks'=>['My Tasks','orders']],
+  'Workspace'=>['dashboard'=>['Dashboard','dashboard'],'tasks'=>['My Tasks','orders'],'returns'=>['Returns & Refunds','request']],
   'Catalog'=>['products'=>['Products','products'],'inventory'=>['Inventory','ready']],
   'Account'=>['profile'=>['Profile','user']],
  ];

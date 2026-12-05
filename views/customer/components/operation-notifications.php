@@ -45,6 +45,8 @@ $notificationCsrf=csrf_token();
     if ($notificationIsAdmin) $notificationLink=admin_request_url($notification['order_kind']==='ready'?['view'=>'ready']:[],(int)$notification['order_id']);
     if(($currentUser['role']??'')==='staff')$notificationLink=app_url('views/staff/workspace.php?kind='.$notification['order_kind'].'&order='.(int)$notification['order_id']);
     if($notificationIsAdmin&&$notification['order_kind']==='product')$notificationLink=admin_request_url(['view'=>'products','product'=>(int)$notification['order_id']]);
+    if($notification['order_kind']==='refund')$notificationLink=($currentUser['role']==='staff'?app_url('views/staff/workspace.php?view=returns'):admin_request_url(['view'=>'returns'])).'&refund='.(int)$notification['order_id'];
+    elseif(str_starts_with($notification['message'],'Return/refund'))$notificationLink.='#order-refunds';
     $notificationMessage = str_ireplace(['ready-made', 'ready-pair'], 'ready-to-wear', $notification['message']);
     $notificationParts = explode(' / ', $notificationMessage, 2);
     $notificationDate = new DateTimeImmutable($notification['created_at']);

@@ -61,7 +61,7 @@ try {
         $orderPage=OrderFlow::page($conn,null,$_GET,20);$orderCards=$orderPage['rows'];
     } elseif ($section==='payments' && !$id && ($context['status']??'')!=='entries') {
         $paymentPage=OrderFlow::paymentPage($conn,$_GET);$orderCards=$paymentPage['rows'];
-    } elseif(in_array($section,['templates','reports','notifications','audit','settings','accounts'],true)) {
+    } elseif(in_array($section,['templates','reports','notifications','audit','settings','accounts','returns'],true)) {
         // Shared operations pages authorize before querying their records.
     } elseif ($section === 'inventory') {
         require __DIR__.'/components/inventory-controller.php';
@@ -136,6 +136,8 @@ ob_start();
     <a class="admin-back" href="<?= request_escape(admin_request_url(($context['from']??'')==='orders'?['view'=>'orders']:$context)) ?>"><?= customer_icon('arrow') ?>Back to <?= request_escape(($context['from']??'')==='orders'?'Orders':$sectionTitle) ?></a>
     <?php require __DIR__.'/components/order-management-header.php'; ?>
     <?php require __DIR__ . '/../customer/components/request-order-detail.php'; ?>
+<?php elseif ($section === 'returns'): ?>
+    <?php require __DIR__.'/../shared/refund-workspace.php'; ?>
 <?php elseif ($section === 'orders'): ?>
     <?php $adminList=true; require __DIR__ . '/../customer/components/unified-orders-list.php'; ?>
 <?php elseif ($section === 'payments' && ($context['status']??'')!=='entries'): ?>
