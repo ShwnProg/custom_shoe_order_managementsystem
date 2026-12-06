@@ -1305,6 +1305,22 @@ body.admin-page .ui-count {
 }
 
 /* KPI Summary Row (Plain white cards; emphasis on Needs action only) */
+body.admin-page .ui-kpi-grid.staff-dashboard-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+body.admin-page .staff-refund-list { list-style: none; padding: 0; margin: 0; }
+body.admin-page .staff-refund-list li + li { border-top: var(--ui-border); }
+body.admin-page .staff-refund-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 20px; align-items: center; padding: 16px 24px; color: var(--ui-gray-900); text-decoration: none; }
+body.admin-page .staff-refund-row:hover { background: var(--ui-gray-50); }
+body.admin-page .staff-refund-row:focus-visible { outline: 2px solid var(--ui-primary, #193c2e); outline-offset: -3px; }
+body.admin-page .staff-refund-identity { min-width: 0; overflow-wrap: anywhere; }
+body.admin-page .staff-refund-identity strong { display: block; font-size: 13px; font-weight: 600; }
+body.admin-page .staff-refund-identity small { display: block; margin-top: 5px; color: var(--ui-gray-500); }
+body.admin-page .staff-refund-next { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+@media(max-width:1100px) { body.admin-page .ui-kpi-grid.staff-dashboard-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:768px) {
+  body.admin-page .ui-kpi-grid.staff-dashboard-metrics { grid-template-columns: minmax(0,1fr); }
+  body.admin-page .staff-refund-row { grid-template-columns: minmax(0,1fr) auto; gap: 12px; padding: 16px; }
+  body.admin-page .staff-refund-next { grid-column: 1 / -1; }
+}
 body.admin-page .ui-kpi-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

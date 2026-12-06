@@ -29,7 +29,7 @@
   });
   document.addEventListener("submit", (event) => {
     const form = event.target;
-    if (!form.matches(".refund-form")) return;
+    if (event.defaultPrevented || !form.matches(".refund-form")) return;
     if (form.getAttribute("aria-busy") === "true") {
       event.preventDefault();
       return;

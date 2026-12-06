@@ -1,5 +1,22 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {fixture}=require('./helpers/fixture.cjs');
+test('delivery confirmation retains entries, saves an earlier delivery and prevents duplicate recording',{timeout:120000},async()=>{
+ const f=await fixture();try{
+  const id=f.php(`$conn->exec("UPDATE users SET role='staff' WHERE user_id=3");$ops=new AdminOperations($conn);$wf=new DeliveryWorkflow($conn);
+   $id=(new ReadyPairOrders($conn))->createLines(2,[10036=>1],[10036=>'820000'],['checkout_key'=>bin2hex(random_bytes(16)),'payment_method'=>'cod','delivery_centavos'=>'12500','contact_name'=>'Demo Customer','contact_phone'=>'09123456789','fulfillment'=>'delivery','delivery_address'=>'Demo address'],12500);
+   foreach(['confirm_assign','pack','ship'] as $a){$w=$ops->work('ready',$ops->order('ready',$id));$wf->act('ready',$id,$a==='confirm_assign'?1:3,$a,['work_version'=>(string)$w['version'],'assignee'=>'3','courier'=>'Saved Courier','tracking'=>'SAVED-TRACK']);}
+   $ops->query("UPDATE ready_pair_orders SET created_at=DATE_SUB(NOW(),INTERVAL 3 DAY) WHERE id=?",[$id]);$ops->query("UPDATE admin_audit SET created_at=DATE_SUB(NOW(),INTERVAL 2 DAY) WHERE order_kind='ready' AND order_id=?",[$id]);echo $id;`);
+  const staff=f.client();await f.login(staff,'other');const path='/views/staff/workspace.php?kind=ready&order='+id;
+  const post=async(date)=>{const html=await(await staff(path)).text();return staff('/controllers/delivery_workflow.php',{method:'POST',body:new URLSearchParams({csrf_token:f.token(html),action:'deliver',order_kind:'ready',order_id:id,work_version:html.match(/name="work_version" value="([^"]+)"/)[1],delivered_at:date,reason:'Optional delivery note',courier:'Forged Courier',tracking:'FORGED'})});};
+  const early=f.php("echo date('Y-m-d\\TH:i',strtotime((string)$conn->query('SELECT DATE_SUB(NOW(),INTERVAL 4 DAY)')->fetchColumn()));");
+  assert.equal((await post(early)).status,303);let html=await(await staff(path)).text();assert(html.includes('Delivery must be after shipment'));assert(html.includes('data-delivery-retry'));assert(html.includes('Optional delivery note'));assert(html.includes('value="'+early+'"'));
+  const valid=f.php("echo date('Y-m-d\\TH:i',strtotime((string)$conn->query('SELECT DATE_SUB(NOW(),INTERVAL 1 DAY)')->fetchColumn()));");
+  assert.equal((await post(valid)).status,303);html=await(await staff(path)).text();assert(html.includes('Delivery confirmed. Date and shipment reference saved.'));assert(!html.includes('data-delivery-open'));assert(html.includes('Report COD collection'));
+  const saved=()=>JSON.parse(f.php(`echo json_encode($conn->query("SELECT delivered_at,courier,tracking,fulfillment FROM admin_order_work WHERE order_kind='ready' AND order_id=${id}")->fetch(PDO::FETCH_ASSOC));`));
+  const before=saved();assert.equal(before.delivered_at,valid.replace('T',' ')+':00');assert.equal(before.courier,'Saved Courier');assert.equal(before.tracking,'SAVED-TRACK');assert.equal(before.fulfillment,'delivered');
+  await post(valid);assert.deepEqual(saved(),before);
+ }finally{await f.close();}
+});
 test('eight delivery/payment paths, single Staff assignment, authorization, QC and COD verification',{timeout:180000},async()=>{
  const f=await fixture();try{
   const {defaultDesign}=await import('../src/js/studio/state.js');const config=defaultDesign(101);config.size=40;
@@ -46,8 +63,9 @@ test('COD reference conflicts preserve form entries and allow a corrected report
   assert.equal(f.php(`echo $conn->query("SELECT COUNT(*) FROM admin_payments WHERE order_kind='ready' AND order_id=${ids[1]}")->fetchColumn();`),'0');
   body.csrf_token=f.token(html);body.work_version=field(html,'work_version');body.submission_key=field(html,'submission_key');body.reference='COLLECTION-CORRECTED';
   assert.equal((await staff('/controllers/delivery_workflow.php',{method:'POST',body:new URLSearchParams(body)})).status,303);
-  html=await (await staff(path)).text();assert(html.includes('Waiting for Admin verification'));assert(!html.includes('workflow-form-error'));
-  f.php(`$ops=new AdminOperations($conn);$id=`+ids[1]+`;$p=$ops->query("SELECT id FROM admin_payments WHERE order_kind='ready' AND order_id=?",[$id])->fetchColumn();$w=$ops->work('ready',$ops->order('ready',$id));$ops->act('ready',$id,1,true,'payment_verify',['payment_id'=>(string)$p,'work_version'=>(string)$w['version'],'reason'=>'Remittance verified']);`);
+  html=await (await staff(path)).text();assert(html.includes('Verify COD receipt'));assert(!html.includes('workflow-form-error'));
+  const pid=f.php(`echo $conn->query("SELECT id FROM admin_payments WHERE order_kind='ready' AND order_id=${ids[1]} AND status='pending'")->fetchColumn();`);
+  assert.equal((await staff('/controllers/delivery_workflow.php',{method:'POST',body:new URLSearchParams({csrf_token:f.token(html),action:'cod_verify',order_kind:'ready',order_id:String(ids[1]),payment_id:pid,work_version:field(html,'work_version'),reason:'Remittance matched and received',received_confirmed:'1'})})).status,303);
   html=await (await staff(path)).text();assert(html.includes('value="complete"'));assert.equal((await staff('/controllers/delivery_workflow.php',{method:'POST',body:new URLSearchParams({csrf_token:f.token(html),action:'complete',order_kind:'ready',order_id:String(ids[1]),work_version:field(html,'work_version')})})).status,303);
   assert((await (await staff(path)).text()).includes('Order completed'));
   assert.equal(f.php(`echo $conn->query("SELECT COUNT(*) FROM admin_payments WHERE order_kind='ready' AND order_id=${ids[1]}")->fetchColumn();`),'1');

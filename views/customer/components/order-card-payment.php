@@ -19,7 +19,7 @@
 <p data-card-error class="request-error" role="alert" hidden></p>
 <button type="submit" class="request-primary" hidden>Pay <?= request_money(max(0,(int)$opDue-$opTotals['received'])) ?></button>
 </form>
-<script src="<?= request_escape(app_url('src/js/card-payment.js?v=payment-response-3')) ?>" defer></script>
+<script src="<?= request_escape(app_url('src/js/card-payment.js?v=card-only-4')) ?>" defer></script>
 <?php endif; ?>
 <?php if($opCardActive): ?>
 <form method="post" action="<?= request_escape(app_url('controllers/card_payment.php')) ?>"><?php $opFields(); ?><input type="hidden" name="attempt" value="<?= request_escape($opCardActive['id']) ?>">

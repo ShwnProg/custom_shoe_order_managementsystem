@@ -36,6 +36,7 @@ $opAction=app_url('controllers/admin_operations.php');
 <?php endif; ?>
 <?php if(DeliveryWorkflow::managed($opOrder)&&$opAdmin&&in_array($opOrder['status'],['accepted','in_production','quality_check','shipped','completed','paid','cod_pending','awaiting_payment','cancelled'],true)){$wfKind=$opKind;$wfOrder=$opOrder;require __DIR__.'/delivery-workflow-panel.php';} ?>
 <?php if(empty($opDeferWorkspace)) require __DIR__ . '/order-payment-records.php'; ?>
+<?php if(!$opAdmin&&$opKind==='ready'&&!empty($customerReadyDetail)&&!empty($readyCodDetail))require __DIR__.'/customer-fulfillment.php'; ?>
 <?php if(!$opAdmin&&$opKind==='request'&&($opPaymentStage||$opPayments)):require __DIR__.'/customer-fulfillment.php';endif; ?>
 <?php if($opKind==='request' && $opOrder['shoe_source']!=='studio'):
 $referenceRevisions=$ops->query('SELECT revision,configuration_snapshot,notes,created_at FROM admin_design_revisions WHERE request_id=? ORDER BY revision DESC',[$opId])->fetchAll(PDO::FETCH_ASSOC);

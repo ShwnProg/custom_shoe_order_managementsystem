@@ -16,6 +16,38 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.refund-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  list-style: none;
+  padding: 14px;
+  margin: 0;
+  border: 1px solid var(--ui-gray-200, #e0e5df);
+  border-radius: 8px;
+  background: var(--ui-gray-50, #f5f7f5);
+}
+.refund-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #56615a;
+}
+.refund-step-marker {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  height: 24px;
+  border: 1px solid #cbd4cc;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 12px;
+}
+.refund-steps [aria-current="step"] { color: #193c2e; font-weight: 600; }
+.refund-steps [aria-current="step"] .refund-step-marker { color: #fff; background: #193c2e; border-color: #193c2e; }
+.refund-steps .is-done .refund-step-marker { color: #193c2e; background: #e5eee7; }
+.refund-form header p { margin-top: 6px; }
 .refund-meta {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

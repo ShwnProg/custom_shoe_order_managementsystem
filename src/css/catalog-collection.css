@@ -1,0 +1,473 @@
+/* Shared minimalist ready-to-wear styling across shop, collection, and related products. */
+.shop-page .ready-pairs__header {
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+}
+
+.shop-page .ready-pairs__header h2 {
+    font-size: 24px;
+    line-height: 30px;
+    letter-spacing: -0.02em;
+}
+
+.shop-page .ready-pairs__count {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.shop-page .ready-pairs .shop-toolbar {
+    align-items: flex-end;
+    gap: 12px 24px;
+    margin: 14px 0 24px;
+    border-bottom: 1px solid var(--border);
+}
+
+.shop-page .ready-pairs .category-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    min-width: 0;
+}
+
+.shop-page .ready-pairs .category-tabs a {
+    position: relative;
+    height: auto;
+    min-height: 40px;
+    padding: 8px 0 10px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    transition: color 160ms ease-out;
+}
+
+.shop-page .ready-pairs .category-tabs a::after {
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 2px;
+    background: var(--text);
+    content: "";
+    opacity: 0;
+    transition: opacity 160ms ease-out;
+}
+
+.shop-page .ready-pairs .category-tabs a:hover {
+    border-color: transparent;
+    background: transparent;
+    color: var(--text);
+}
+
+.shop-page .ready-pairs .category-tabs a.is-active {
+    border-color: transparent;
+    background: transparent;
+    color: var(--text);
+    font-weight: 600;
+}
+
+.shop-page .ready-pairs .category-tabs a.is-active::after {
+    opacity: 1;
+}
+
+.shop-page .ready-pairs .shop-search {
+    width: 248px;
+    height: 38px;
+    margin-bottom: 8px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--surface);
+    transition: border-color 160ms ease-out;
+}
+
+.shop-page .ready-pairs .shop-search:hover {
+    border-color: var(--border-strong);
+}
+
+.shop-page .ready-pairs .shop-search:focus-within {
+    border-color: var(--text);
+    outline: none;
+    box-shadow: 0 0 0 1px var(--text);
+}
+
+.shop-page .ready-pairs .shop-search input {
+    font-size: 13px;
+}
+
+/* Shared product grid and card system (Ready-to-wear + You May Also Like). */
+.shop-page :is(.ready-pairs, .related-section) .product-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--surface);
+    transition:
+        border-color 200ms ease-out,
+        box-shadow 220ms ease-out;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card:not(.is-sold-out):hover {
+    border-color: var(--border-strong);
+    box-shadow: 0 10px 26px rgba(25, 25, 25, 0.06);
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card__media {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    background: var(--image-bg);
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card:not(.is-sold-out):hover .product-card__media img {
+    transform: scale(1.03);
+}
+
+.shop-page :is(.ready-pairs, .related-section) .badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 1;
+    padding: 4px 8px;
+    border-radius: 0;
+    background: rgba(25, 25, 25, 0.92);
+    color: var(--surface);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 14px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0;
+    padding: 16px 18px 18px;
+    border-top: 1px solid var(--border);
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .stock {
+    gap: 6px;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card__title-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 12px;
+    row-gap: 2px;
+    margin-bottom: 16px;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card__name {
+    min-width: 0;
+    margin: 0;
+    overflow: visible;
+    overflow-wrap: break-word;
+    white-space: normal;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 21px;
+    letter-spacing: -0.015em;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card__name a {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card__name a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card__price {
+    margin: 0;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 21px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card__price a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card__actions {
+    display: flex;
+    align-items: center;
+    margin-top: auto;
+    padding: 0;
+}
+
+.shop-page :is(.ready-pairs, .related-section) :is(.product-card__cart, .catalog-card-action) {
+    width: 100%;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .catalog-card-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--text);
+    border-radius: 0;
+    background: var(--text);
+    color: var(--surface);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 16px;
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background-color 180ms ease-out,
+        border-color 180ms ease-out,
+        color 180ms ease-out;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .catalog-card-action:hover {
+    border-color: #303030;
+    background: #303030;
+    color: var(--surface);
+}
+
+.shop-page :is(.ready-pairs, .related-section) .catalog-card-action:active {
+    border-color: #111111;
+    background: #111111;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .catalog-card-action--muted {
+    border-color: var(--border-strong);
+    background: var(--surface);
+    color: var(--text-secondary);
+}
+
+.shop-page :is(.ready-pairs, .related-section) .catalog-card-action--muted:hover {
+    border-color: var(--text);
+    background: var(--tint, #efede8);
+    color: var(--text);
+}
+
+.shop-page :is(.ready-pairs, .related-section) :is(a, button):focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+.shop-page :is(.ready-pairs, .related-section) .product-card__media:focus-visible {
+    outline-offset: -3px;
+}
+
+/* Related section ("You May Also Like") alignment with Ready-to-wear. */
+.shop-page .related-section {
+    margin-top: 40px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
+}
+
+.shop-page .related-heading {
+    align-items: flex-end;
+    margin-bottom: 24px;
+}
+
+.shop-page .related-heading h2 {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 32px;
+    letter-spacing: -0.02em;
+}
+
+.shop-page .related-heading a {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1px solid var(--border-strong);
+    padding-bottom: 2px;
+    white-space: nowrap;
+    transition: border-color 160ms ease-out;
+}
+
+.shop-page .related-heading a:hover {
+    border-color: var(--text);
+}
+
+.shop-page .ready-pairs .catalog-empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    margin: 0;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.shop-page .ready-pairs .catalog-empty p {
+    margin: 0;
+}
+
+.shop-page .ready-pairs .catalog-empty__reset {
+    min-height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 0;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        background-color 160ms ease-out,
+        border-color 160ms ease-out;
+}
+
+.shop-page .ready-pairs .catalog-empty__reset:hover {
+    border-color: var(--text);
+    background: var(--tint, #efede8);
+}
+
+.shop-page .ready-pairs :is(.product-card, .catalog-empty)[hidden] {
+    display: none;
+}
+
+@media (max-width: 1023px) {
+    .shop-page .ready-pairs .shop-toolbar {
+        align-items: stretch;
+        gap: 14px;
+        border-bottom: 0;
+    }
+
+    .shop-page .ready-pairs .category-tabs {
+        border-bottom: 1px solid var(--border);
+    }
+
+    .shop-page .ready-pairs .shop-search {
+        width: 100%;
+        height: 42px;
+        margin-bottom: 0;
+    }
+
+    .shop-page :is(.ready-pairs, .related-section) .product-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 639px) {
+    .shop-page .ready-pairs .category-tabs {
+        flex-wrap: nowrap;
+        gap: 18px;
+    }
+
+    .shop-page .ready-pairs .category-tabs a {
+        height: auto;
+        min-height: 44px;
+        padding: 10px 0 12px;
+    }
+
+    .shop-page .ready-pairs .shop-search {
+        height: 44px;
+    }
+
+    .shop-page :is(.ready-pairs, .related-section) .product-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .shop-page .related-heading {
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+    }
+
+    .shop-page .related-heading h2 {
+        font-size: 22px;
+        line-height: 28px;
+    }
+}
+
+@media (max-width: 359px) {
+    .shop-page :is(.ready-pairs, .related-section) .product-card__title-row {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 4px;
+    }
+
+    .shop-page :is(.ready-pairs, .related-section) .product-card__price {
+        text-align: left;
+    }
+}
+
+@media (hover: none) {
+    .shop-page :is(.ready-pairs, .related-section) .product-card:not(.is-sold-out):hover {
+        box-shadow: none;
+    }
+
+    .shop-page :is(.ready-pairs, .related-section) .product-card:not(.is-sold-out):hover .product-card__media img {
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shop-page :is(.ready-pairs, .related-section) .product-card,
+    .shop-page :is(.ready-pairs, .related-section) .product-card__media img,
+    .shop-page :is(.ready-pairs, .related-section) .catalog-card-action {
+        transition-duration: 0s !important;
+        transform: none !important;
+    }
+}

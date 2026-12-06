@@ -6,7 +6,7 @@ import {
   finishes,
   root as siteRoot,
 } from "./data.js";
-import * as repo from "./repository.js";
+import * as repo from "./repository.js?v=draft-list-1";
 import { validateDesign } from "./state.js";
 import { priceDesign, peso } from "./pricing.js";
 const host = document.querySelector("[data-studio-page]"),
@@ -278,11 +278,24 @@ async function renderDraftRecovery() {
   const section = el("section", undefined, "studio-draft-recovery");
   section.setAttribute("aria-label", "Unfinished designs");
   section.append(el("h2", "Unfinished designs"));
+  const names = new Map();
   for (const draft of drafts) {
+    const name = draft.config.name || "Untitled design";
+    names.set(name, (names.get(name) ?? 0) + 1);
+  }
+  const positions = new Map();
+  for (const draft of drafts) {
+    const name = draft.config.name || "Untitled design";
+    const position = (positions.get(name) ?? 0) + 1;
+    positions.set(name, position);
+    const label = names.get(name) > 1 ? `${name} (draft ${position})` : name;
     const row = el("p");
-    row.append(el("span", draft.config.name + " "), link("Resume draft", "customize", {
+    const resume = link("Resume draft", "customize", {
       mode: "resume", template: getTemplate(draft.config.templateId).slug, session: draft.sessionId,
-    }, "text-button"));
+    }, "text-button");
+    resume.setAttribute("aria-label", `Resume draft: ${label}`);
+    const size = draft.config.size ? `Size ${draft.config.size}` : "Size not set";
+    row.append(el("span", `${label} · ${size} `), resume);
     section.append(row);
   }
   root.append(section);
@@ -599,7 +612,7 @@ if (host) {
     const screen = host.dataset.studioPage;
     if (screen === "templates") await renderTemplates();
     else if (screen === "customize") {
-      const { mountWorkspace } = await import("./workspace.js?v=workflow-exceptions-1");
+      const { mountWorkspace } = await import("./workspace.js?v=review-ui-2");
       await mountWorkspace(root, { url, guide, confirmChange, badges });
     }
     else if (screen === "saved") await renderSaved();

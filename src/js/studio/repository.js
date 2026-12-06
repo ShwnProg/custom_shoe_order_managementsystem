@@ -202,7 +202,21 @@ export async function listWorkspaceDrafts() {
     if (draft?.customerId === customerId && draft.config && draft.sessionId &&
         JSON.stringify(draft.config) !== draft.baseline) drafts.push(clone(draft));
   }
-  return drafts.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+  drafts.sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+  const seen = new Set();
+  return drafts.filter((draft) => {
+    // The same design name can describe different work. Compare both the
+    // design and its context before grouping copies in the recovery list.
+    const details = Object.entries(draft.requestDetails ?? {}).sort(([a], [b]) => a.localeCompare(b));
+    const signature = JSON.stringify([
+      draft.config, draft.savedId ?? null, details, draft.submissionKey ?? null,
+      draft.legacyCartKey ?? null, draft.revisionRequestId ?? null,
+      draft.revisionVersion ?? null, draft.revisionNotes ?? "",
+    ]);
+    if (seen.has(signature)) return false;
+    seen.add(signature);
+    return true;
+  });
 }
 export async function recoverCartDesign(itemKey) {
   const row=(await getCart()).find(r => (r.cartItemId || r.variantId || r.id) === itemKey && r.type === 'custom_design' && r.customerId === customerId);

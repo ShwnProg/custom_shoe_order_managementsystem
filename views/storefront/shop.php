@@ -12,7 +12,9 @@ $products = $catalog->products();
 $shopCategories = $catalog->categories();
 $publicCatalog = true;
 $searchQuery = is_string($_GET['q'] ?? null) ? $_GET['q'] : '';
-$shopCategory = is_string($_GET['category'] ?? null) ? $_GET['category'] : 'all';
+$requestedCategory = is_string($_GET['category'] ?? null) ? $_GET['category'] : 'all';
+$validCategorySlugs = array_column($shopCategories, 'slug');
+$shopCategory = in_array($requestedCategory, $validCategorySlugs, true) ? $requestedCategory : 'all';
 require_once __DIR__ . '/../../config/public_customer.php';
 redirect_signed_in_storefront('collection');
 ?>
@@ -25,7 +27,8 @@ redirect_signed_in_storefront('collection');
     <title>Customize &amp; Shop | VELTRA</title>
     <link rel="icon" type="image/png" href="assets/brand/veltra-symbol.png">
     <link rel="stylesheet" href="src/css/storefront.css?v=9">
-<link rel="stylesheet" href="src/css/product.css">
+    <link rel="stylesheet" href="src/css/product.css">
+    <link rel="stylesheet" href="src/css/catalog-collection.css?v=3">
     <?php require __DIR__ . '/../layouts/components/icons.php'; ?>
 </head>
 <body data-request-csrf="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">
@@ -98,18 +101,15 @@ redirect_signed_in_storefront('collection');
 
             <section class="ready-pairs" id="ready-pairs" aria-labelledby="ready-pairs-title">
                 <header class="ready-pairs__header">
-                    <div>
-                        <h2 id="ready-pairs-title">Ready-to-wear shoes</h2>
-                        <p>Prefer a ready-to-wear pair? Shop these styles as shown or request customization.</p>
-                    </div>
-                    <p class="ready-pairs__count" aria-live="polite"><?= count($products) ?> pairs</p>
+                    <h2 id="ready-pairs-title">Ready-to-wear shoes</h2>
+                    <p class="ready-pairs__count" aria-live="polite"><?= count($products) ?> <?= count($products)===1?'style':'styles' ?></p>
                 </header>
 
                 <div class="shop-toolbar">
                     <nav class="category-tabs" aria-label="Shop categories">
-                        <a class="is-active" href="<?= htmlspecialchars(storefront_url('shop', ['category' => 'all', 'q' => $searchQuery]), ENT_QUOTES, 'UTF-8') ?>" data-category-filter="all" aria-current="page">All</a>
-                        <?php foreach ($shopCategories as $catRow): ?>
-                            <a href="<?= htmlspecialchars(storefront_url('shop', ['category' => $catRow['slug'], 'q' => $searchQuery]), ENT_QUOTES, 'UTF-8') ?>" data-category-filter="<?= htmlspecialchars($catRow['slug'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($catRow['name'], ENT_QUOTES, 'UTF-8') ?></a>
+                        <a<?= $shopCategory === 'all' ? ' class="is-active" aria-current="page"' : '' ?> href="<?= htmlspecialchars(storefront_url('shop', ['category' => 'all', 'q' => $searchQuery]), ENT_QUOTES, 'UTF-8') ?>" data-category-filter="all">All</a>
+                        <?php foreach ($shopCategories as $catRow): $isCurrentCategory = $shopCategory === $catRow['slug']; ?>
+                            <a<?= $isCurrentCategory ? ' class="is-active" aria-current="page"' : '' ?> href="<?= htmlspecialchars(storefront_url('shop', ['category' => $catRow['slug'], 'q' => $searchQuery]), ENT_QUOTES, 'UTF-8') ?>" data-category-filter="<?= htmlspecialchars($catRow['slug'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($catRow['name'], ENT_QUOTES, 'UTF-8') ?></a>
                         <?php endforeach; ?>
                     </nav>
                     <form class="shop-search" method="get" action="<?= htmlspecialchars(app_url('index.php'), ENT_QUOTES, 'UTF-8') ?>" role="search"><input type="hidden" name="page" value="shop"><input type="hidden" name="category" value="<?= htmlspecialchars($shopCategory, ENT_QUOTES, 'UTF-8') ?>">
@@ -119,10 +119,14 @@ redirect_signed_in_storefront('collection');
                     </form>
                 </div>
 
-                <?php if (!$products): ?><p>No pairs are available right now.</p><?php endif; ?>
+                <?php if (!$products): ?><p class="catalog-empty">No pairs are available right now.</p><?php endif; ?>
                 <ul class="product-grid">
                     <?php foreach ($products as $product) { require __DIR__ . '/../customer/components/catalog-card.php'; } ?>
                 </ul>
+                <div class="catalog-empty" data-catalog-empty hidden>
+                    <p>No shoes match your current filter.</p>
+                    <button class="catalog-empty__reset" type="button" data-catalog-reset>Show all shoes</button>
+                </div>
             </section>
         </div>
     </main>
@@ -135,7 +139,7 @@ redirect_signed_in_storefront('collection');
         <a href="views/customer/profile.php"><?= customer_icon('user') ?><span>Profile</span></a>
     </nav>
 
-    <script src="src/js/shop.js?v=2" defer></script>
+    <script src="src/js/shop.js?v=4" defer></script>
 
 <dialog id="static-cart" aria-labelledby="cart-title"><div class="dialog-heading"><h2 id="cart-title">Your cart</h2><button type="button" data-close aria-label="Close cart">&times;</button></div><div id="static-cart-content"></div><p>Prototype cart &middot; No payment or order processing.</p></dialog>
 <?php require __DIR__ . '/../customer/components/catalog-data.php'; ?>

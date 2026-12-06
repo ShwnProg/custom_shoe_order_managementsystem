@@ -40,7 +40,7 @@ $shopValue=static function(string $key,string $fallback)use($shopInput):string{r
                 <summary><?= customer_icon('payments') ?><span>How payments work</span><?= customer_icon('chevron') ?></summary>
                 <div data-payment-guide-copy>
                     <p><strong>Card payments</strong><br>Customers pay securely through Stripe. Successful payments are confirmed automatically.</p>
-                    <p><strong>Cash on Delivery</strong><br>Staff reports the collection. Admin verifies the remittance before the order can be completed.</p>
+                    <p><strong>Cash on Delivery</strong><br>Assigned Staff records the collection and verifies receipt of the remittance before completing the order. Admin can assist as backup.</p>
                 </div>
             </details>
         </div>

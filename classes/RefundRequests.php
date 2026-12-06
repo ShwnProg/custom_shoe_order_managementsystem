@@ -8,6 +8,18 @@ final class RefundRequests
     private AdminOperations $ops;
     private StripePayments $stripe;
     public function __construct(private PDO $db, ?Closure $transport=null) { $this->ops=new AdminOperations($db);$this->stripe=new StripePayments($db,$transport); }
+
+    public static function step(array $request): string {
+        if ($request['status']==='inspecting' && trim((string)$request['inspection'])!=='') {
+            return 'decision';
+        }
+        return $request['status'];
+    }
+
+    public static function statusLabel(array $request): string {
+        $step=self::step($request);
+        return $step==='decision'?'Inspection complete':(self::STATES[$step]??'Request update');
+    }
     public static function installed(PDO $db): bool {
         return (bool)$db->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='refund_requests'")->fetchColumn();
     }
@@ -20,19 +32,26 @@ final class RefundRequests
     public function listing(int $actor,string $search,string $filter,int $page): array {
         $admin=AdminAccess::allowed($this->db,$actor);
         if(!$admin&&!DeliveryWorkflow::staff($this->db,$actor))throw new DomainException('Staff or Admin access required.');
-        $where=$admin?'1=1':'r.assignee=?';$args=$admin?[]:[$actor];
+        $where=$admin?'1=1':'COALESCE(r.assignee,w.assignee)=?';$args=$admin?[]:[$actor];
         if($filter==='open')$where.=" AND r.status NOT IN ('rejected','refunded')";
         elseif(isset(self::STATES[$filter])){$where.=' AND r.status=?';$args[]=$filter;}
         if($search!==''){$where.=" AND LOCATE(?,CONCAT('RF-',LPAD(r.id,5,'0'),' ',IF(r.order_kind='ready','VP-','VR-'),LPAD(r.order_id,5,'0'),' ',u.firstname,' ',u.lastname,' ',u.email))>0";$args[]=$search;}
-        $base=' FROM refund_requests r JOIN users u ON u.user_id=r.customer_id WHERE '.$where;
+        $base=' FROM refund_requests r JOIN users u ON u.user_id=r.customer_id LEFT JOIN admin_order_work w ON w.order_kind=r.order_kind AND w.order_id=r.order_id WHERE '.$where;
         $count=(int)$this->ops->query('SELECT COUNT(*)'.$base,$args)->fetchColumn();$pages=max(1,(int)ceil($count/20));$page=max(1,min($page,$pages));
         return ['rows'=>$this->ops->query('SELECT r.*,u.firstname,u.lastname'.$base.' ORDER BY r.id DESC LIMIT 20 OFFSET '.(($page-1)*20),$args)->fetchAll(PDO::FETCH_ASSOC),'pages'=>$pages,'page'=>$page,'total'=>$count];
     }
     public function access(int $id,int $actor,bool $lock=false): array {
         $r=$this->ops->query('SELECT * FROM refund_requests WHERE id=?'.($lock?' FOR UPDATE':''),[$id])->fetch(PDO::FETCH_ASSOC);
         if(!$r)throw new DomainException('Return/refund request not found.');
+        if(!$r['assignee'])$r['assignee']=$this->ops->query('SELECT assignee FROM admin_order_work WHERE order_kind=? AND order_id=?',[$r['order_kind'],$r['order_id']])->fetchColumn()?:null;
         $role=$this->ops->query('SELECT role FROM users WHERE user_id=? AND active=1',[$actor])->fetchColumn();
         if(!AdminAccess::allowed($this->db,$actor)&&!($role==='customer'&&(int)$r['customer_id']===$actor)&&!($role==='staff'&&(int)$r['assignee']===$actor))throw new DomainException('Return/refund request not found.');
+        return $r;
+    }
+    /** Financial access stays scoped to this request, never all customer payments. */
+    public function requireHandler(int $id,int $actor,bool $lock=false): array {
+        $r=$this->access($id,$actor,$lock);
+        if(!AdminAccess::allowed($this->db,$actor)&&(!DeliveryWorkflow::staff($this->db,$actor)||(int)$r['assignee']!==$actor))throw new DomainException('Only assigned Staff or Admin backup can handle this refund.');
         return $r;
     }
     public function eligibility(string $kind,array $order): array {
@@ -81,6 +100,11 @@ final class RefundRequests
             if($e['type']==='return'&&!$photos)throw new DomainException('Attach supporting photos for your return request.');
             $this->ops->query('INSERT INTO refund_requests(order_kind,order_id,customer_id,request_type,reason,description,submission_key) VALUES(?,?,?,?,?,?,?)',[$kind,$id,$actor,$e['type'],$reason,$description,$key]);
             $request=(int)$this->db->lastInsertId();$this->images($request,'customer',$photos);
+            $work=$this->ops->work($kind,$order,true);
+            if(!empty($work['assignee'])){
+                $this->ops->query('UPDATE refund_requests SET assignee=? WHERE id=?',[$work['assignee'],$request]);
+                if(DeliveryWorkflow::staff($this->db,(int)$work['assignee']))(new DeliveryWorkflow($this->db))->notify((int)$work['assignee'],'refund',$request,'Review the return/refund request for your order','refund-submitted:'.$request);
+            }
             $this->ops->query('UPDATE admin_order_work SET version=version+1 WHERE order_kind=? AND order_id=?',[$kind,$id]);
             $this->ops->audit($actor,$kind,$id,'Return/refund requested',null,['refund_request'=>$request]);
             $this->db->commit();return $request;
@@ -98,7 +122,7 @@ final class RefundRequests
         // External requests have their own durable, idempotent processing path.
         if(in_array($action,['process','retry'],true)){$this->process($id,$actor,$action==='retry');return;}
         if($action==='reconcile'){
-            $this->ops->require($actor,'payments');$r=$this->access($id,$actor);
+            $r=$this->requireHandler($id,$actor);
             if(!in_array($r['status'],['processing','failed'],true))throw new DomainException('Only an unresolved Stripe refund needs reconciliation.');
             $provider=AdminOperations::text($in,'provider_id',255,true);
             if(!preg_match('/^re_[a-zA-Z0-9]+$/D',$provider))throw new DomainException('Enter the Stripe refund ID beginning with re_.');
@@ -114,38 +138,41 @@ final class RefundRequests
             $r=$this->access($id,$actor,true);$admin=AdminAccess::allowed($this->db,$actor);
             if((string)$r['version']!==($in['version']??''))throw new DomainException('This request changed. Reload before continuing.');
             $status=$r['status'];$next=$status;
+            $step=self::step($r);
             if($action==='receive'){
                 if(!$admin&&(!DeliveryWorkflow::staff($this->db,$actor)||(int)$r['assignee']!==$actor))throw new DomainException('Only assigned Staff or Admin can receive this return.');
                 if($status!=='awaiting_return')throw new DomainException('This return is not awaiting receipt.');
                 $this->ops->query('UPDATE refund_requests SET received_at=NOW() WHERE id=?',[$id]);$next='inspecting';
             }elseif($action==='inspect'){
                 if(!$admin&&(!DeliveryWorkflow::staff($this->db,$actor)||(int)$r['assignee']!==$actor))throw new DomainException('Only assigned Staff or Admin can inspect this return.');
+                if($step==='decision')throw new DomainException('Inspection is already saved. Review the findings and record a refund decision.');
                 if($status!=='inspecting'||!$photos)throw new DomainException('Receive the return and attach inspection photos first.');
                 $notes=AdminOperations::text($in,'inspection',1500,true);
                 $this->ops->query('UPDATE refund_requests SET inspection=? WHERE id=?',[$notes,$id]);$this->images($id,'inspection',$photos);
-                // Admin makes the financial decision; inspection never restocks shoes automatically.
+                // The assigned handler reviews the findings; inspection never restocks shoes automatically.
             }else{
-                if(!$admin)throw new DomainException('Only Admin can approve requests or handle refunds.');
+                $this->requireHandler($id,$actor);
                 if($action==='reassign'){
-                    if(!in_array($status,['awaiting_return','inspecting'],true))throw new DomainException('Only an active return can be reassigned.');
+                    if(!$admin)throw new DomainException('Only Admin can reassign a refund request.');
+                    if(in_array($status,['refunded','rejected'],true))throw new DomainException('Only an open request can be reassigned.');
                     $staff=(int)($in['assignee']??0);$user=$this->ops->query('SELECT role,active FROM users WHERE user_id=? FOR UPDATE',[$staff])->fetch(PDO::FETCH_ASSOC);
                     if(!$user||$user['role']!=='staff'||!$user['active'])throw new DomainException('Choose active Staff.');
                     $this->ops->query('UPDATE refund_requests SET assignee=? WHERE id=?',[$staff,$id]);
                     (new DeliveryWorkflow($this->db))->notify($staff,'refund',$id,'Return assigned to you','refund-assignment:'.$id.':'.$r['version']);
                 }elseif(in_array($action,['reject','approve_return','approve_refund'],true)){
                     $decision=AdminOperations::text($in,'decision',1500,true);$in['decision']=$decision;
-                    if(!in_array($status,['under_review','inspecting'],true))throw new DomainException('This request is no longer awaiting a decision.');
+                    if($step==='inspecting')throw new DomainException('Save the return inspection before recording a decision.');
+                    if(!in_array($step,['under_review','decision'],true))throw new DomainException('This request is no longer awaiting a decision.');
                     if($action==='reject')$next='rejected';
                     elseif($action==='approve_return'){
                         if($r['request_type']!=='return'||$status!=='under_review')throw new DomainException('Only a new return request can require a return.');
-                        $staff=filter_var($in['assignee']??null,FILTER_VALIDATE_INT);
+                        $staff=$admin?filter_var($in['assignee']??$r['assignee'],FILTER_VALIDATE_INT):$actor;
                         $active=$this->ops->query("SELECT role,active FROM users WHERE user_id=? FOR UPDATE",[$staff?:0])->fetch(PDO::FETCH_ASSOC);
                         if(!$active||$active['role']!=='staff'||!$active['active'])throw new DomainException('Choose active Staff for the return.');
                         $instructions=AdminOperations::text($in,'return_instructions',1500,true);
                         $this->ops->query('UPDATE refund_requests SET assignee=?,return_instructions=? WHERE id=?',[$staff,$instructions,$id]);$next='awaiting_return';
                         (new DeliveryWorkflow($this->db))->notify($staff,'refund',$id,'Return assigned to you','refund-assignment:'.$id.':'.$r['version']);
                     }else{
-                        if($status==='inspecting'&&trim($r['inspection'])==='')throw new DomainException('Staff must submit inspection findings first.');
                         if($r['request_type']==='cancellation')$this->ops->cancelForRefund($r['order_kind'],$order,$actor,$in);
                         $this->reserve($r,$actor,$in);$next='approved';
                     }
@@ -168,11 +195,11 @@ final class RefundRequests
     }
     /** Provider calls run after the durable plan commits. A timeout reuses the same key. */
     public function process(int $id,int $actor,bool $retry=false): void {
-        $this->ops->require($actor,'payments');$r=$this->access($id,$actor);
+        $r=$this->requireHandler($id,$actor);
         if($r['status']==='refunded')return;
         $this->db->beginTransaction();
         try{
-            $order=$this->ops->order($r['order_kind'],(int)$r['order_id'],null,true);$r=$this->access($id,$actor,true);
+            $order=$this->ops->order($r['order_kind'],(int)$r['order_id'],null,true);$r=$this->requireHandler($id,$actor,true);
             if(!in_array($r['status'],['approved','processing','failed'],true)||($order['payment_method']??'card')!=='card')throw new DomainException('This request is not ready for a card refund.');
             $parts=$this->ops->query('SELECT * FROM refund_request_parts WHERE request_id=?',[$id])->fetchAll(PDO::FETCH_ASSOC);
             if(!$parts){

@@ -538,3 +538,15 @@ body.admin-page .workflow-cancel-panel button.request-secondary:hover { backgrou
 }
 .workflow-exception { border-left:3px solid #a78139; padding:16px 20px; background:#fbfaf5; margin:16px 0; }
 #order-cancellation { scroll-margin-top:100px; }
+.delivery-confirm-dialog { width:min(480px,calc(100vw - 32px)); max-height:calc(100dvh - 40px); overflow:auto; margin:auto; padding:24px; border:1px solid var(--ui-gray-200,#e6e8e3); border-radius:12px; background:var(--ui-white,#fff); color:var(--ui-gray-900,#141714); box-shadow:0 20px 60px #0002; }
+.delivery-confirm-dialog::backdrop { background:#0006; }
+.delivery-confirm-dialog .workflow-action-form { display:grid; gap:16px; margin:0; padding:0; border:0; }
+.delivery-confirm-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+.delivery-confirm-heading h2 { margin:0; font-size:18px; }
+.delivery-confirm-dialog p,.delivery-confirm-dialog .request-field { margin:0; }
+.delivery-confirm-dialog small { display:block; margin-top:6px; font-size:12px; color:var(--ui-gray-500,#5c635a); }
+.delivery-confirm-shipment { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:0; padding:14px; border-radius:8px; background:var(--ui-gray-50,#fafbf9); }
+.delivery-confirm-shipment dt { font-size:12px; color:var(--ui-gray-500,#5c635a); margin-bottom:5px; }
+.delivery-confirm-shipment dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
+.delivery-confirm-dialog footer { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; margin:4px 0 0; }
+@media(max-width:480px) { .delivery-confirm-dialog { padding:20px; }.delivery-confirm-shipment { grid-template-columns:1fr; gap:12px; } }

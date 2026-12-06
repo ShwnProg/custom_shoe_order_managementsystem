@@ -401,6 +401,21 @@
     align-items:flex-start;
 }
 .order-detail-page .order-payment-method__copy { flex:1; min-width:0; }
+.order-detail-page .customer-order-grid--cod { align-items:start; }
+.order-detail-page .order-costs > .order-cost-on-delivery {
+    align-items:center;
+    margin:16px 0 0;
+    padding:12px 14px;
+    border:1px solid #dce6de;
+    border-radius:7px;
+    background:#f3f7f3;
+    color:#193c2e;
+    font-size:15px;
+    font-weight:600;
+}
+.order-detail-page .order-cost-on-delivery dt { color:inherit; }
+.order-detail-page .order-payment-method-block--cod .order-payment-method { padding-bottom:0; }
+.order-detail-page .customer-order-grid--cod .order-address { overflow-wrap:anywhere; }
 .order-detail-page .payment-method-switch { margin-top:12px; }
 .order-detail-page .payment-method-switch__trigger {
     display:inline-flex;

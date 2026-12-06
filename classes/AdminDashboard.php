@@ -31,7 +31,8 @@ final class AdminDashboard
             ]];
         }
         if($this->can('payments')){
-            $count=$this->installed?$this->count("SELECT COUNT(*) FROM admin_payments p LEFT JOIN custom_design_requests r ON p.order_kind='request' AND r.id=p.order_id LEFT JOIN ready_pair_orders o ON p.order_kind='ready' AND o.id=p.order_id WHERE p.status='pending' AND (o.id IS NOT NULL OR r.shoe_source IN ('own','catalog','studio'))"):$this->count("SELECT COUNT(*) FROM custom_design_requests WHERE status='accepted' AND payment_verified=0");
+            $staffFinancial=OrderFlow::staffFinancialCondition($this->db);
+            $count=$this->installed?$this->count("SELECT COUNT(*) FROM admin_payments p LEFT JOIN custom_design_requests r ON p.order_kind='request' AND r.id=p.order_id LEFT JOIN ready_pair_orders o ON p.order_kind='ready' AND o.id=p.order_id WHERE p.status='pending' AND NOT ($staffFinancial) AND (o.id IS NOT NULL OR r.shoe_source IN ('own','catalog','studio'))"):$this->count("SELECT COUNT(*) FROM custom_design_requests WHERE status='accepted' AND payment_verified=0");
             $cards[]=['key'=>'payments','label'=>'Payment review','count'=>$count,'unit'=>$this->installed?'entries':'orders','links'=>[
                 ['label'=>$this->installed?'Review entries':'Awaiting payment','context'=>['view'=>'payments']+($this->installed?['status'=>'entries']:[])],
             ]];

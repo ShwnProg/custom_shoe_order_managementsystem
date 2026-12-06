@@ -72,17 +72,36 @@ foreach(['ready','studio','reference','catalog'] as $category)foreach(['card','c
  }else $act($kind,$id,'pack');
  $act($kind,$id,'ship',['courier'=>'Demo courier','tracking'=>'TRACK-'.$kind.$id]);
  $screen=$renderWorkflow($kind,$id);$check(str_contains($screen,'Completion requirements')&&str_contains($screen,'disabled aria-describedby="completion-help"'),'completion stays visible with delivery blocker');
- $act($kind,$id,'deliver',['reason'=>'Courier confirms receipt by recipient today']);
+ $future=(new DateTimeImmutable((string)$conn->query('SELECT NOW()')->fetchColumn()))->modify('+1 day')->format('Y-m-d\TH:i');
+ $deny(fn()=>$act($kind,$id,'deliver',['delivered_at'=>$future]));
+ $deny(fn()=>$act($kind,$id,'deliver',['delivered_at'=>'invalid-date']));
+ $check(str_contains($screen,'data-delivery-dialog')&&str_contains($screen,'Notes (optional)')&&!str_contains($screen,'Actual delivery date and courier confirmation'),'delivery confirmation reuses shipment details');
+ $act($kind,$id,'deliver');
+ $deliveredWork=$ops->work($kind,$ops->order($kind,$id));
+ $check(!empty($deliveredWork['delivered_at'])&&$deliveredWork['tracking']==='TRACK-'.$kind.$id,'delivery stores automatic date and retains tracking without notes');
  if($method==='cod'){
   $screen=$renderWorkflow($kind,$id);$check(str_contains($screen,'Report COD collection')&&str_contains($screen,'Payment pending'),'unpaid delivery explains collection next step');
   $deny(fn()=>$act($kind,$id,'complete'));$amount=number_format($ops->order($kind,$id)['due_centavos']/100,2,'.','');
   $report=['amount'=>$amount,'payment_date'=>date('Y-m-d'),'reference'=>'COD-'.$kind.$id,'reason'=>'Courier cash collection report','submission_key'=>bin2hex(random_bytes(16))];$act($kind,$id,'cod_report',$report);
-  $screen=$renderWorkflow($kind,$id);$check(str_contains($screen,'Admin must verify the remittance')&&str_contains($screen,'COD reported'),'Staff sees who blocks completion');
-  $adminScreen=$renderWorkflow($kind,$id,1);$check(str_contains($adminScreen,'href="#payment-records-title"'),'Admin can navigate to payment review');
+  $screen=$renderWorkflow($kind,$id);$check(str_contains($screen,'Verify COD receipt')&&str_contains($screen,'COD reported'),'Staff can verify the reported collection');
+  $flowRows=OrderFlow::page($conn,null,[],100)['rows'];$flowRow=array_values(array_filter($flowRows,static fn($row)=>$row['kind']===$kind&&(int)$row['id']===$id))[0];
+  $check((int)$flowRow['flow_admin']===0&&(int)$flowRow['flow_staff']===1,'assigned COD verification belongs to Staff queue');
+  $adminScreen=$renderWorkflow($kind,$id,1);$check(str_contains($adminScreen,'Admin backup actions')&&str_contains($adminScreen,'value="cod_verify"'),'Admin retains backup verification');
   $deny(fn()=>$act($kind,$id,'cod_report',$report));$check($ops->totals($kind,$id)['received']===0,'report does not verify money');
   $pid=$ops->query("SELECT id FROM admin_payments WHERE order_kind=? AND order_id=? AND status='pending'",[$kind,$id])->fetchColumn();
+  if($kind==='ready'){
+   $reviewWork=$ops->work($kind,$ops->order($kind,$id));
+   $ops->reviewAssignedCod($kind,$id,3,['payment_id'=>(string)$pid,'work_version'=>(string)$reviewWork['version'],'reason'=>'Courier remittance reference needs correction'],false);
+   $check($ops->totals($kind,$id)['received']===0,'rejected COD never credits money');
+   $report['submission_key']=bin2hex(random_bytes(16));$act($kind,$id,'cod_report',$report);
+   $pid=$ops->query("SELECT id FROM admin_payments WHERE order_kind=? AND order_id=? AND status='pending'",[$kind,$id])->fetchColumn();
+  }
   $work=$ops->work($kind,$ops->order($kind,$id));$deny(fn()=>$ops->act($kind,$id,3,true,'payment_verify',['payment_id'=>(string)$pid,'work_version'=>(string)$work['version']]));
-  $ops->act($kind,$id,1,true,'payment_verify',['payment_id'=>(string)$pid,'reason'=>'Remittance received','work_version'=>(string)$work['version']]);
+  $deny(fn()=>$ops->reviewAssignedCod($kind,$id,2,['payment_id'=>(string)$pid,'work_version'=>(string)$work['version'],'reason'=>'Not authorized','received_confirmed'=>'1'],true));
+  $deny(fn()=>$ops->reviewAssignedCod($kind,$id,$second,['payment_id'=>(string)$pid,'work_version'=>(string)$work['version'],'reason'=>'Wrong Staff','received_confirmed'=>'1'],true));
+  $deny(fn()=>$ops->reviewAssignedCod($kind,$id,3,['payment_id'=>(string)$pid,'work_version'=>(string)$work['version'],'reason'=>'Not received'],true));
+  $ops->reviewAssignedCod($kind,$id,3,['payment_id'=>(string)$pid,'reason'=>'Remittance received','received_confirmed'=>'1','work_version'=>(string)$work['version']],true);
+  $deny(fn()=>$ops->reviewAssignedCod($kind,$id,3,['payment_id'=>(string)$pid,'reason'=>'Duplicate','received_confirmed'=>'1','work_version'=>(string)$work['version']],true));
  }
  $screen=$renderWorkflow($kind,$id);$check(str_contains($screen,'value="complete"')&&!str_contains($screen,'disabled aria-describedby="completion-help"'),'settled delivered order has actionable completion');
  $act($kind,$id,'complete');$check($ops->work($kind,$ops->order($kind,$id))['fulfillment']==='completed','delivered and settled completes');

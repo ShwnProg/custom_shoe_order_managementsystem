@@ -1073,7 +1073,7 @@ export async function mountWorkspace(
       : null;
     const reviewHeader = el("div", undefined, "workspace-review-header");
     reviewHeader.append(
-      button("Back to Edit", () => {
+      button("Back to edit", () => {
         review.hidden = true;
         editor.hidden = false;
         renderPriceAndStatus();
@@ -1101,12 +1101,18 @@ export async function mountWorkspace(
         await persist();
       }),
     );
+    const designCard = el("section", undefined, "workspace-review-card");
+    designCard.append(el("h2", "Your pair"));
+    const nameField = el("div", undefined, "workspace-review-field");
+    nameField.append(designLabel, designName);
     const sizeHead = el("div", undefined, "workspace-size-header");
+    const sizeTitle = el("h3", "Size");sizeTitle.id="review-size-title";
     sizeHead.append(
-      el("h2", "Select Size"),
-      button("Size Guide", () => guide.showModal(), "text-button"),
+      sizeTitle,
+      button("Size guide", () => guide.showModal(), "text-button"),
     );
     const sizes = el("div", undefined, "workspace-sizes");
+    sizes.setAttribute("role", "group");sizes.setAttribute("aria-labelledby", sizeTitle.id);
     for (const s of template.sizes) {
       const b = button(s.value, async () => {
         config.size = s.value;
@@ -1139,33 +1145,40 @@ export async function mountWorkspace(
         renderReview();
       }),
     );
+    const qtyField=el("div",undefined,"workspace-review-field");qtyField.append(qtyLabel,qty);
+    designCard.append(nameField,sizeHead,sizes,qtyField);
     const p = priceDesign(config),
-      bill = el("div", undefined, "workspace-review-bill");
-    bill.append(
-      el("p", "Base pair " + peso(p.baseCentavos)),
-      ...p.upgrades.map((x) => el("p", x.label + " +" + peso(x.centavos))),
-      el("strong", "Design subtotal " + peso(p.lineCentavos)),
-      el("small", peso(p.unitCentavos) + " per pair \u00d7 " + config.quantity),
-    );
+      bill = el("section", undefined, "workspace-review-card workspace-review-bill");
+    bill.append(el("h2","Price summary"));
+    const priceLines=el("dl",undefined,"workspace-price-lines");
+    for(const [label,amount] of [["Base pair",peso(p.baseCentavos)],...p.upgrades.map(x=>[x.label,"+"+peso(x.centavos)])]){
+      const row=el("div");row.append(el("dt",label),el("dd",amount));priceLines.append(row);
+    }
+    const total=el("div",undefined,"workspace-review-total");
+    total.append(el("span","Design subtotal"),el("strong",peso(p.lineCentavos)));
+    bill.append(priceLines,total,el("small",peso(p.unitCentavos)+" per pair \u00d7 "+config.quantity));
     const revisionNotes = el('textarea');revisionNotes.id='revision-notes';revisionNotes.maxLength=1500;revisionNotes.value=session.revisionNotes||'';
     revisionNotes.addEventListener('input',()=>{session.revisionNotes=revisionNotes.value;run(persist);});
-    const contactFields = el('div', undefined, 'workspace-request-fields');
+    const contactFields = el('section', undefined, 'workspace-review-card workspace-request-fields');
+    contactFields.append(el('h2','Delivery details'),el('p','Delivery fee is calculated at checkout.','workspace-review-help'));
     session.requestDetails ||= {};
     const details = session.requestDetails;
     function requestField(labelText, name, initial = '', type = 'text') {
-      const label = el('label', labelText), field = el('input');
-      field.id = 'request-' + name; field.name = name; field.type = type;
+      const multiline=['delivery_address','notes'].includes(name);
+      const label = el('label', labelText), field = el(multiline?'textarea':'input');
+      field.id = 'request-' + name; field.name = name;if(multiline)field.rows=name==='notes'?3:2;else field.type = type;
       field.value = details[name] ?? initial; field.maxLength = name === 'notes' ? 1500 : name === 'delivery_address' ? 400 : name === 'contact_name' ? 120 : 32;
       label.htmlFor = field.id;
       field.autocomplete = name === 'contact_name' ? 'name' : name === 'contact_phone' ? 'tel' : name === 'delivery_address' ? 'street-address' : 'off';
       field.addEventListener('input', () => { details[name] = field.value; run(persist); });
-      contactFields.append(label,field); return field;
+      const wrapper=el('div',undefined,'workspace-review-field');wrapper.append(label,field);
+      contactFields.append(wrapper); return field;
     }
     requestField('Full contact name', 'contact_name', document.body.dataset.contactName || '');
     requestField('Contact number', 'contact_phone', document.body.dataset.contactPhone || '', 'tel');
     const method = el('input');method.type='hidden';method.name='fulfillment';method.value='delivery';
-    details.fulfillment='delivery';contactFields.append(method,el('p','Delivery — fee shown at checkout','field-help'));
-    requestField('Delivery address (required for delivery)', 'delivery_address');
+    details.fulfillment='delivery';contactFields.append(method);
+    requestField('Delivery address', 'delivery_address');
     requestField('Design notes (optional)', 'notes');
     const add = button(
       session.revisionRequestId ? "Submit revised design" : "Continue to checkout",
@@ -1181,7 +1194,7 @@ export async function mountWorkspace(
             const result=await response.json();if(!response.ok)throw Error(result.error);await repo.discardWorkspace(session.sessionId);navigateAway(new URL(result.redirect,siteRoot).href);return;
           }
           session.submissionKey ||= crypto.randomUUID().replaceAll('-', '');
-          for(const field of contactFields.querySelectorAll('input')) details[field.name]=field.value;
+          for(const field of contactFields.querySelectorAll('input,textarea')) details[field.name]=field.value;
           details.fulfillment=method.value;
           await persist();
           const response=await fetch(new URL('../../../controllers/studio_request.php',import.meta.url), {
@@ -1200,28 +1213,20 @@ export async function mountWorkspace(
       },
       "studio-primary",
     );
-    info.append(
-      designLabel,
-      designName,
-      sizeHead,
-      sizes,
-      qtyLabel,
-      qty,
-      bill,
-      ...(session.revisionRequestId ? [] : [contactFields]),
-      reviewError,
-      add,
-      button("Save Draft", () => {
+    const actions=el("div",undefined,"workspace-review-actions");
+    actions.append(reviewError,add,button("Save draft", () => {
         config.name = designName.value.trim();
         openSave();
-      }),
+      },"workspace-review-save"),
       el(
         "p",
         "Your selected options determine the price. Confirm delivery and payment at checkout.",
         "studio-privacy",
       ),
     );
-    if(session.revisionRequestId){const label=el('label','Explain your revision');label.htmlFor='revision-notes';info.append(label,revisionNotes);qty.disabled=true;}
+    info.append(designCard,bill,...(session.revisionRequestId?[]:[contactFields]));
+    if(session.revisionRequestId){const label=el('label','Explain your revision');label.htmlFor='revision-notes';const revisionCard=el('section',undefined,'workspace-review-card workspace-review-field');revisionCard.append(label,revisionNotes);info.append(revisionCard);qty.disabled=true;}
+    info.append(actions);
     const selected = el("details", undefined, "workspace-selection-summary");
     selected.append(el("summary", "All selected parts"));
     for (const c of visibleComponents(template)) {
@@ -1258,8 +1263,10 @@ export async function mountWorkspace(
         ),
       );
     const grid = el("div", undefined, "workspace-review-grid");
-    grid.append(image, info);
-    review.replaceChildren(reviewHeader, grid, selected);
+    const preview=el("div",undefined,"workspace-review-preview");
+    preview.append(image,selected);
+    grid.append(preview, info);
+    review.replaceChildren(reviewHeader, grid);
     if (focusedId)
       review
         .querySelector("#" + CSS.escape(focusedId))

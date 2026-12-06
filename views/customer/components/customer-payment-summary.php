@@ -23,6 +23,9 @@ $summaryStudio=$opKind==='request'&&($opOrder['shoe_source']??'')==='studio';
 $summaryPaid=$summaryLegacy||($opDue!==false&&(int)$opDue>0&&$opTotals['received']>=(int)$opDue);
 $summaryCOD=($opOrder['payment_method']??'card')==='cod';
 $summaryBalance=in_array($opOrder['status'],['cancelled','rejected'],true)?0:($opDue!==false?max(0,(int)$opDue-$opTotals['received']):null);
+$summaryDueOnDelivery=$summaryCOD&&$summaryBalance>0&&!$summaryPaid&&$opPending===0
+    &&!DeliveryWorkflow::paused($opWork)&&!in_array($opWork['fulfillment'],['delivered','completed','cancelled'],true);
+$summaryShowSingleTotal=$summaryDueOnDelivery&&(int)$opTotals['received']===0;
 [$summaryState,$summaryTone]=match(true){
  $opTotals['refunded']>0&&$opTotals['refunded']>=$opTotals['received']=>['Refunded','neutral'],
  $opTotals['refunded']>0=>['Partially refunded','neutral'],
@@ -30,6 +33,7 @@ $summaryBalance=in_array($opOrder['status'],['cancelled','rejected'],true)?0:($o
  $summaryPaid=>['Paid','paid'],
  $opPending>0=>['Under review','pending'],
  in_array($opOrder['status'],['cancelled','rejected'],true)=>[$opTotals['received']>0?'Payment recorded':'No payment collected','neutral'],
+ $summaryCOD&&in_array($opWork['fulfillment'],['delivered','completed'],true)=>['COD collection pending','pending'],
  $summaryCOD=>['Pay on delivery','neutral'],
  $opStripeActive!==null=>['Payment in progress','pending'],
  $summaryBalance===0=>['No payment due','neutral'],
@@ -45,7 +49,8 @@ $summaryMessage=match(true){
  $summaryPaid=>($summaryLatest&&$summaryLatest['verified_at']?'Confirmed on '.date('M j, Y',strtotime($summaryLatest['verified_at'])):'Payment confirmed'),
  $opPending>0=>'Your payment record is awaiting review.',
  in_array($opOrder['status'],['cancelled','rejected'],true)=>'No further payment is requested for this order.',
- $summaryCOD=>'Pay when your order is delivered.',
+ $summaryDueOnDelivery=>'Pay in cash when your order arrives.',
+ $summaryCOD&&in_array($opWork['fulfillment'],['delivered','completed'],true)=>'VELTRA will update this summary once the collection is verified.',
  $summaryBalance===0=>'No payment is due for this order.',
  default=>'Complete payment securely through Stripe.',
 };
@@ -67,16 +72,19 @@ $summaryCurrentChoice=$summaryCOD?'cod':'card';
  <div><dt>Shoes &amp; customization</dt><dd><?= request_money((int)$quote['customization_centavos']) ?></dd></div>
  <div><dt><?= ($shoe['request_details']['fulfillment']??'')==='pickup'?'Store pickup':'Delivery' ?></dt><dd><?= (int)$quote['delivery_centavos']===0?'Free':request_money((int)$quote['delivery_centavos']) ?></dd></div>
  <?php endif; ?>
+ <?php if($summaryShowSingleTotal): ?>
+ <div class="order-cost-total order-cost-on-delivery"><dt>Due on delivery</dt><dd><?= request_money($summaryBalance) ?></dd></div>
+ <?php else: ?>
  <div class="order-cost-total"><dt><?= in_array($opOrder['status'],['cancelled','rejected'],true)?'Original order total':($opKind==='ready'||$summaryStudio?'Order total':'Accepted quote') ?></dt><dd><?= $opDue!==false?request_money((int)$opDue):($summaryStudio?'Confirm at checkout':'Awaiting quote') ?></dd></div>
  <?php if(!$summaryLegacy): ?>
  <div><dt>Amount paid</dt><dd><?= request_money($opTotals['received']) ?></dd></div>
  <?php if($opTotals['refunded']): ?><div><dt>Refunded</dt><dd><?= request_money($opTotals['refunded']) ?></dd></div><?php endif; ?>
  <?php if($opTotals['refund_pending']): ?><div><dt>Refund awaiting confirmation</dt><dd><?= request_money($opTotals['refund_pending']) ?></dd></div><?php endif; ?>
- <div class="order-cost-balance"><dt>Balance due</dt><dd><?= $summaryBalance!==null?request_money($summaryBalance):($summaryStudio?'Confirm at checkout':'Awaiting quote') ?></dd></div>
- <?php endif; ?>
+ <div class="order-cost-balance<?= $summaryDueOnDelivery?' order-cost-on-delivery':'' ?>"><dt><?= $summaryDueOnDelivery?'Due on delivery':'Balance due' ?></dt><dd><?= $summaryBalance!==null?request_money($summaryBalance):($summaryStudio?'Confirm at checkout':'Awaiting quote') ?></dd></div>
+ <?php endif; endif; ?>
 </dl>
 <?php if($summaryStudio&&!empty($fixedStudio)&&!empty($quote['message'])&&$quote['message']!=='Fixed 3D catalog price confirmed at checkout.'): ?><p class="flow-quote-note"><strong>Message from VELTRA</strong><br><?= request_escape($quote['message']) ?></p><?php endif; ?>
-<div class="order-payment-method-block">
+<div class="order-payment-method-block<?= $summaryCOD?' order-payment-method-block--cod':'' ?>">
  <div class="order-payment-method"><?= customer_icon($summaryCOD?'fulfillment':'payments') ?><div class="order-payment-method__copy"><strong><?= request_escape($summaryMethodLabel) ?></strong><p><?= request_escape($summaryMessage) ?></p></div></div>
  <?php if($summaryCanSwitch): ?>
  <details class="payment-method-switch">

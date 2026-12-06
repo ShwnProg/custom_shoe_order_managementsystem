@@ -11,6 +11,8 @@
         shop.querySelectorAll(".product-card[data-category]"),
     );
     const count = shop.querySelector(".ready-pairs__count");
+    const empty = shop.querySelector("[data-catalog-empty]");
+    const resetButton = shop.querySelector("[data-catalog-reset]");
 
     if (!filters.length || !searchInput || !products.length) return;
 
@@ -94,7 +96,8 @@
         }
 
         if (count)
-            count.textContent = `${visibleCount} ${visibleCount === 1 ? "pair" : "pairs"}`;
+            count.textContent = `${visibleCount} ${visibleCount === 1 ? "style" : "styles"}`;
+        if (empty) empty.hidden = visibleCount > 0;
     }
 
     filters.forEach(function (filter) {
@@ -109,6 +112,12 @@
     searchForm?.addEventListener("submit", function (event) {
         event.preventDefault();
         applyFilters(true);
+    });
+    resetButton?.addEventListener("click", function () {
+        activeCategory = "all";
+        searchInput.value = "";
+        applyFilters(true);
+        searchInput.focus();
     });
 
     applyFilters();

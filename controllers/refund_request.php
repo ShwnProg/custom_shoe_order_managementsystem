@@ -23,7 +23,17 @@ try{
         $url.='&refund='.$requestId;
         $refunds->act($requestId,$actor,$action,$_POST,RefundRequests::photos($_FILES['photos']??null,$action==='inspect'));
     }
-    unset($_SESSION['refund_form']);request_flash($action==='submit'?'Request submitted. VELTRA will review it.':'Return/refund updated.');
+    unset($_SESSION['refund_form']);
+    request_flash(match($action){
+        'submit'=>'Request submitted. VELTRA will review it.',
+        'approve_return'=>'Return approved. Wait for the shoes to arrive before recording receipt.',
+        'receive'=>'Return received. Inspect the shoes next.',
+        'inspect'=>'Inspection saved. You can now record the refund decision.',
+        'approve_refund'=>'Refund approved. Complete the payout step to finish.',
+        'reject'=>'Request declined. The customer can see your decision.',
+        'cod_paid'=>'Refund payout recorded.',
+        default=>'Return/refund updated.',
+    });
 }catch(DomainException $error){
     $_SESSION['refund_form']=['actor'=>$actor,'request'=>$requestId,'order'=>$orderId,'kind'=>$kind,'values'=>array_intersect_key($_POST,array_flip(['action','reason','description','decision','return_instructions','inspection','amount','assignee','method','reference','payment_date','return_details']))];
     request_flash($error->getMessage(),true);

@@ -40,6 +40,13 @@ test('explicit sessions isolate new, saved, resumed and migrated work without ch
   assert.notEqual(newEntry.sessionId, fresh.sessionId);
   const drafts = await repo.listWorkspaceDrafts();
   assert(drafts.some(d => d.sessionId === fresh.sessionId));
+  await repo.persistWorkspace({ ...fresh, sessionId: 'older-copy', config, updatedAt: '2020-01-01T00:00:00Z' });
+  await repo.persistWorkspace({ ...fresh, sessionId: 'same-name-different-quantity', config: { ...config, quantity: 1 } });
+  await repo.persistWorkspace({ ...fresh, sessionId: 'same-design-different-delivery', config, requestDetails: { delivery_address: 'Other test address' } });
+  const listed = (await repo.listWorkspaceDrafts()).map(d => d.sessionId);
+  assert(listed.includes(fresh.sessionId) && !listed.includes('older-copy'));
+  assert(listed.includes('same-name-different-quantity') && listed.includes('same-design-different-delivery'));
+  assert.deepEqual((await repo.loadWorkspace('older-copy')).config, config);
   assert.deepEqual((await enterWorkspace(base + '&mode=resume&session=' + fresh.sessionId)).config, config);
   await repo.discardWorkspace(edit.sessionId);
   assert.equal(await repo.loadWorkspace(edit.sessionId), null);

@@ -8,6 +8,17 @@ test('payment methods switch safely across all four journeys and enforce ownersh
   const customer=f.client(),other=f.client(),admin=f.client();await f.login(customer,'customer');await f.login(other,'other');await f.login(admin,'admin');
   const id=result.orders[1][1],path='/views/customer/orders.php?request='+id;
   let html=await (await customer(path)).text();assert.equal(html.split('Change payment option').length-1,1);assert(html.includes('name="payment_method"'));assert(!/Fatal error|Warning:|SQLSTATE/.test(html));
+  const ready=f.php(`echo (new ReadyPairOrders($conn))->createLines(2,[10036=>1],[10036=>'820000'],['checkout_key'=>bin2hex(random_bytes(16)),'payment_method'=>'cod','delivery_centavos'=>'12500','contact_name'=>'COD Customer','contact_phone'=>'09123456789','fulfillment'=>'delivery','delivery_address'=>'Test address'],12500);`);
+  const readyPath='/views/customer/orders.php?ready='+ready;
+  const readyHtml=await(await customer(readyPath)).text();
+  const paymentAt=readyHtml.indexOf('id="payment-records-title"');
+  const deliveryAt=readyHtml.indexOf('id="fulfillment-title"');
+  const cancelAt=readyHtml.indexOf('id="order-cancellation"');
+  assert(paymentAt>=0&&deliveryAt>paymentAt&&cancelAt>deliveryAt,'COD payment and delivery appear together before cancellation');
+  assert.equal(readyHtml.split('id="fulfillment-title"').length-1,1);
+  assert.match(readyHtml,/Due on delivery<\/dt><dd>₱8,325\.00/);
+  assert(!readyHtml.includes('data-order-card-form'));
+  assert(!/Fatal error|Warning:|SQLSTATE/.test(readyHtml));
   const post=(c,fields)=>c('/controllers/admin_operations.php',{method:'POST',body:new URLSearchParams({action:'switch_payment_method',order_kind:'request',order_id:String(id),payment_method:'card',...fields})});
   let response=await post(customer,{csrf_token:'invalid',work_version:'1'});assert.equal(response.status,403);assert((await response.text()).includes('This form expired'));
   const version=f.php(`echo (new AdminOperations($conn))->work('request',(new AdminOperations($conn))->order('request',${id}))['version'];`);

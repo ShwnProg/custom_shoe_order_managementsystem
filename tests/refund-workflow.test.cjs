@@ -132,6 +132,16 @@ test(
         ),
       );
       assert(id > 0);
+      const dashboardPath='/views/staff/workspace.php?view=dashboard';
+      const dashboardRequestLink='view=returns&amp;refund='+id+'"';
+      const dashboardHasRequest=page=>(page.match(/<ul class="staff-refund-list">([\s\S]*?)<\/ul>/)?.[1]||'').includes(dashboardRequestLink);
+      html=await(await staff(dashboardPath)).text();
+      assert(html.includes('Open refunds'));
+      assert(html.includes('id="staff-refunds-title"'));
+      assert(dashboardHasRequest(html),'a refund on a completed order appears on Staff dashboard');
+      assert(!/Fatal error|Warning:|SQLSTATE/.test(html));
+      const otherStaff=f.client();await f.login(otherStaff,'returns');
+      assert(!dashboardHasRequest(await(await otherStaff(dashboardPath)).text()),'another Staff member cannot see this refund');
       const adminPath =
           "/views/admin/customization-requests.php?view=returns&refund=" + id,
         staffPath = "/views/staff/workspace.php?view=returns&refund=" + id;
@@ -156,7 +166,7 @@ test(
       };
       assert.equal(
         (
-          await post(admin, "approve_return", {
+          await post(staff, "approve_return", {
             decision: "Please return for inspection.",
             assignee: "3",
             return_instructions: "Return to the test shop.",
@@ -169,6 +179,11 @@ test(
       assert(!html.includes("Save decision"));
       assert.equal((await post(staff, "receive")).status, 303);
       html = await (await staff(staffPath)).text();
+      assert(html.includes('aria-current="step"') && html.includes('Save inspection'));
+      assert(!html.includes('Save decision'),'decision stays hidden until the inspection is saved');
+      const beforeInspection=version();
+      await post(staff, 'reject', {decision:'Premature rejection'});
+      assert.equal(version(),beforeInspection,'the server blocks a decision before inspection');
       const inspection = new FormData();
       for (const [k, v] of Object.entries({
         csrf_token: f.token(html),
@@ -195,9 +210,16 @@ test(
         ).status,
         303,
       );
+      html=await(await staff(staffPath)).text();
+      assert(html.includes('Inspection complete') && html.includes('Save decision'));
+      assert(!html.includes('Save inspection'),'inspection form is replaced by the decision');
+      const afterInspection=version();
+      inspection.set('version',afterInspection);
+      await staff('/controllers/refund_request.php',{method:'POST',body:inspection});
+      assert.equal(version(),afterInspection,'repeated inspection does not overwrite saved evidence');
       assert.equal(
         (
-          await post(admin, "approve_refund", {
+          await post(staff, "approve_refund", {
             amount: "100",
             decision: "Refund approved following inspection.",
           })
@@ -206,7 +228,7 @@ test(
       );
       assert.equal(
         (
-          await post(admin, "cod_paid", {
+          await post(staff, "cod_paid", {
             method: "bank",
             payment_date: new Date().toISOString().slice(0, 10),
             reference: "HTTP-COD-REFUND",
@@ -224,6 +246,11 @@ test(
         ),
         "10000",
       );
+      html=await(await staff(dashboardPath)).text();
+      assert(!dashboardHasRequest(html),'settled refunds leave the open dashboard queue');
+      f.php("$conn->exec(\"UPDATE refund_requests SET status='rejected' WHERE status NOT IN ('refunded','rejected')\");");
+      html=await(await staff(dashboardPath)).text();
+      assert(html.includes('No open refund requests'));assert(!html.includes('id="staff-refunds-title"'));
     } finally {
       await f.close();
     }

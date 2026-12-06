@@ -29,7 +29,8 @@
                 this.stripe = window.Stripe(this.form.dataset.stripeKey);
                 this.elements = this.stripe.elements({ mode: 'payment', amount: this.amount, currency: 'php', paymentMethodTypes: ['card'],
                     appearance: { theme: 'stripe', variables: { colorPrimary: '#191919', colorText: '#191919', colorBackground: '#ffffff', borderRadius: '0px', fontFamily: 'Arial, sans-serif', spacingUnit: '4px' } } });
-                this.element = this.elements.create('payment', { layout: 'tabs', wallets: { applePay: 'never', googlePay: 'never' } });
+                // VELTRA owns the Card/COD choice; Stripe only collects card details.
+                this.element = this.elements.create('payment', { layout: 'tabs', wallets: { applePay: 'never', googlePay: 'never', link: 'never' } });
                 this.element.on?.('loaderror', () => this.message('Secure card fields could not be loaded. Check your connection and reload.'));
                 this.element.on?.('ready',()=>{this.loading.hidden=true;});
                 this.element.mount(this.form.querySelector('[data-card-element]'));

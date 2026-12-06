@@ -22,18 +22,17 @@ $priceLabel = Catalog::formatPriceRange($product, true);
         <div class="product-card__meta"><span><?= request_escape($product['category']) ?></span><span class="stock stock--<?= $stockStyle ?>"><i aria-hidden="true"></i><?= $stockLabel ?></span></div>
         <div class="product-card__title-row">
             <h3 class="product-card__name"><a href="<?= request_escape($productUrl) ?>"><?= request_escape($product['name']) ?></a></h3>
-            <p class="product-card__price"><?= request_escape($priceLabel) ?></p>
+            <p class="product-card__price"><a href="<?= request_escape($productUrl) ?>" tabindex="-1"><?= request_escape($priceLabel) ?></a></p>
         </div>
         <div class="product-card__actions">
             <?php if ($stock === 0): ?>
-                <button type="button" class="btn-primary btn-primary--disabled" disabled>Sold out</button>
+                <a class="catalog-card-action catalog-card-action--muted" href="<?= request_escape($productUrl) ?>" aria-label="View details for <?= request_escape($product['name']) ?>">View details</a>
             <?php else: ?>
-                <a class="btn-primary" href="<?= request_escape($productUrl) ?>">Order now</a>
                 <form class="product-card__cart" method="get" action="<?= request_escape(app_url($publicCatalog ? 'index.php' : 'views/customer/product.php')) ?>">
                     <?php if ($publicCatalog): ?><input type="hidden" name="page" value="product"><?php endif; ?>
                     <input type="hidden" name="slug" value="<?= request_escape($product['slug']) ?>">
                     <input type="hidden" name="quantity" value="1">
-                    <button class="btn-icon" type="submit" aria-label="Choose a size for <?= request_escape($product['name']) ?>" title="Choose a size"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i></button>
+                    <button class="catalog-card-action" type="submit" aria-label="Order <?= request_escape($product['name']) ?>">Order now</button>
                 </form>
             <?php endif; ?>
         </div>

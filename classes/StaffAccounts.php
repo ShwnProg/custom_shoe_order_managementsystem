@@ -37,7 +37,7 @@ final class StaffAccounts
             if($user&&(string)$user['session_version']!==($in['account_version']??''))throw new DomainException('This account changed. Reload first.');
             if(!$user||$user['role']!=='staff'||$id===$actor)throw new DomainException('Choose an existing Staff account.');
             if($target==='deactivate'&&$ops->query("SELECT 1 FROM admin_order_work WHERE assignee=? AND fulfillment NOT IN ('completed','cancelled') AND confirmed_at IS NOT NULL LIMIT 1 FOR UPDATE",[$id])->fetchColumn())throw new DomainException('Reassign active orders before removing Staff access.');
-            if($target==='deactivate'&&RefundRequests::installed($this->db)&&$ops->query("SELECT 1 FROM refund_requests WHERE assignee=? AND status IN ('awaiting_return','inspecting') LIMIT 1",[$id])->fetchColumn())throw new DomainException('Resolve or reassign active returns before deactivating Staff.');
+            if($target==='deactivate'&&RefundRequests::installed($this->db)&&$ops->query("SELECT 1 FROM refund_requests r LEFT JOIN admin_order_work w ON w.order_kind=r.order_kind AND w.order_id=r.order_id WHERE COALESCE(r.assignee,w.assignee)=? AND r.status NOT IN ('refunded','rejected') LIMIT 1",[$id])->fetchColumn())throw new DomainException('Resolve or reassign open returns and refunds before deactivating Staff.');
             $role='staff';$active=$target==='deactivate'?0:1;
             $q=$this->db->prepare('UPDATE users SET role=?,active=?,session_version=session_version+1 WHERE user_id=?');$q->execute([$role,$active,$id]);
             $ops->audit($actor,'account',$id,'Staff access '.$target,$user,['role'=>$role,'active'=>$active]);$this->db->commit();

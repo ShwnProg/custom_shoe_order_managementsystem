@@ -650,11 +650,19 @@
             card = el(
                 "li",
                 undefined,
-                "product-card" + (!inStock ? " is-sold-out" : ""),
+                "product-card" +
+                    (stockStyle === "out"
+                        ? " is-sold-out"
+                        : stockStyle === "low"
+                          ? " is-low-stock"
+                          : ""),
             );
         const a = el("a", undefined, "product-card__media");
         a.href = productUrl(p.slug);
         a.setAttribute("aria-label", "View " + p.name);
+        if (p.badge) {
+            a.append(el("span", p.badge, "badge"));
+        }
         const img = el("img");
         img.width = 1200;
         img.height = 900;
@@ -688,8 +696,18 @@
         const relPriceLabel = relHigh - relLow >= 0.005 ? money(relLow) + " \u2013 " + money(relHigh) : money(relLow);
         title.append(h, el("p", relPriceLabel, "product-card__price"));
         const actions = el("div", undefined, "product-card__actions"),
-            order = el("a", inStock ? "Order now" : "View pair", "btn-primary");
+            order = el(
+                "a",
+                inStock ? "Order now" : "View details",
+                inStock
+                    ? "catalog-card-action"
+                    : "catalog-card-action catalog-card-action--muted",
+            );
         order.href = productUrl(p.slug);
+        order.setAttribute(
+            "aria-label",
+            (inStock ? "Order " : "View details for ") + p.name,
+        );
         actions.append(order);
         content.append(meta, title, actions);
         card.append(a, content);

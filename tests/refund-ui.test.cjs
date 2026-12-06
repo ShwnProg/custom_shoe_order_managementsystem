@@ -4,6 +4,7 @@ const test = require("node:test"),
   vm = require("node:vm");
 const { parseHTML } = require("linkedom");
 const source = fs.readFileSync("src/js/refunds.js", "utf8");
+const adminSource = fs.readFileSync("src/js/admin.js", "utf8");
 function page() {
   const { window } = parseHTML(
     '<html><body><form class="refund-form" data-refund-review><select name="action" data-refund-action><option value="approve_return">Return</option></select><div data-refund-for="approve_return"><input name="assignee"></div><div data-refund-for="approve_refund"><input name="amount"></div><input type="file" name="photos[]"><button name="action" value="approve_return">Save decision</button></form></body></html>',
@@ -71,3 +72,19 @@ test("refund photos explain count and size limits before submission", () => {
   input.dispatchEvent(new w.Event("change", { bubbles: true }));
   assert.equal(message, "");
 });
+
+for (const order of ['admin-first', 'refund-first']) {
+  test(`Admin and refund scripts submit the first request exactly once (${order})`, () => {
+    const { window } = parseHTML('<html><body><form method="post" class="refund-form"><input name="refund_id" value="1"><button name="action" value="approve_refund">Save decision</button></form><dialog class="admin-confirm"><h2></h2><p></p><button data-confirm-cancel></button><button data-confirm-apply></button></dialog></body></html>');
+    window.matchMedia = () => ({ matches: false, addEventListener() {} });
+    const document = window.document, form = document.querySelector('form'), button = form.querySelector('button');
+    Object.defineProperty(form, 'method', { value: 'post' });
+    const context = { window, document, location: { pathname: '/views/admin/customization-requests.php', search: '?view=returns' }, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
+    for (const script of order === 'admin-first' ? [adminSource, source] : [source, adminSource]) vm.runInNewContext(script, context);
+    const submit = () => { const event = new window.Event('submit', { bubbles: true, cancelable: true }); Object.defineProperty(event, 'submitter', { value: button }); form.dispatchEvent(event); return event; };
+    assert.equal(submit().defaultPrevented, false, 'the initial POST must reach PHP');
+    assert.equal(form.getAttribute('aria-busy'), 'true');
+    assert.equal(form.querySelector('[data-refund-submitter]').value, 'approve_refund');
+    assert.equal(submit().defaultPrevented, true, 'a second click must be blocked');
+  });
+}

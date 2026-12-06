@@ -7,10 +7,11 @@
  */
 
 $customerReadyDetail=true;
+$readyCodDetail=($readyOrder['payment_method']??'card')==='cod';
 $detailProducts=[];foreach((new Catalog($conn))->products(true) as $detailProduct)$detailProducts[$detailProduct['slug']]=$detailProduct;
 $detailOps=new AdminOperations($conn);$detailWork=AdminOperations::enabled($conn)?$detailOps->work('ready',$readyOrder):['fulfillment'=>'unconfirmed','courier'=>'','tracking'=>''];
 ?>
-<div class="customer-order-grid">
+<div class="customer-order-grid<?= $readyCodDetail?' customer-order-grid--cod':'' ?>">
  <section class="request-panel order-items-panel" aria-labelledby="order-items-title">
   <div class="order-panel-heading"><h2 id="order-items-title">Your items</h2><span><?= array_sum(array_column($readyItems,'quantity')) ?> pair<?= array_sum(array_column($readyItems,'quantity'))===1?'':'s' ?></span></div>
   <?php foreach($readyItems as $item):$pair=json_decode($item['product_snapshot'],true,flags:JSON_THROW_ON_ERROR);$product=$detailProducts[$pair['slug']??'']??null;$itemCover=$product?Catalog::coverPath($product):Catalog::PLACEHOLDER;if($product&&empty($product['is_active'])&&!empty($product['custom_cover']))$itemCover=Catalog::PLACEHOLDER; ?>
@@ -21,7 +22,7 @@ $detailOps=new AdminOperations($conn);$detailWork=AdminOperations::enabled($conn
   <?php endforeach; ?>
  </section>
  <?php require __DIR__.'/order-operations.php'; ?>
- <?php require __DIR__.'/customer-fulfillment.php'; ?>
+ <?php if(!$readyCodDetail)require __DIR__.'/customer-fulfillment.php'; ?>
  <?php $readyHistory=$detailOps->query("SELECT action,created_at,JSON_UNQUOTE(JSON_EXTRACT(after_data,'$.fulfillment')) AS stage FROM admin_audit WHERE order_kind='ready' AND order_id=? AND action IN ('Ready-to-wear order submitted','ready stage','cancel','Card payment confirmed','payment verify','payment reject','Order confirmed and assigned','Packing started','Order shipped','Order delivered','Order completed','COD collection reported') ORDER BY id DESC",[(int)$readyOrder['id']])->fetchAll(PDO::FETCH_ASSOC); ?>
  <details class="request-panel request-history" id="order-history"><summary>Order history</summary><ol class="request-list">
  <?php foreach($readyHistory as $historyItem):$historyLabel=$historyItem['action']==='ready stage'?(['confirmed'=>'Order confirmed','packing'=>'Packing started','shipped'=>'Order shipped','pickup'=>'Ready for pickup','completed'=>'Order completed'][$historyItem['stage']]??'Fulfillment updated'):match($historyItem['action']){'cancel'=>'Order cancelled','payment verify'=>'Payment record verified','payment reject'=>'Payment record needs attention',default=>$historyItem['action']}; ?>

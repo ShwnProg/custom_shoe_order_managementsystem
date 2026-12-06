@@ -60,7 +60,7 @@ try {
 
 ob_start();
 $isOrderDetail=(!$missing&&!$unavailable&&($readyOrder||$order));
-if($isOrderDetail){$title='Order '.($readyOrder?ready_order_number((int)$readyOrder['id']):request_number((int)$order['id']));$additionalFinalStyles=['src/css/order-detail.css?v=7'];}
+if($isOrderDetail){$title='Order '.($readyOrder?ready_order_number((int)$readyOrder['id']):request_number((int)$order['id']));$additionalFinalStyles=['src/css/order-detail.css?v=8'];}
 else $additionalStyles[]='src/css/orders-overview.css?v=1';
 ?>
 <main id="main-content" class="inner-page orders-page my-orders<?= $isOrderDetail?' order-detail-page':' orders-overview' ?>">

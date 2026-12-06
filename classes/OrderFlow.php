@@ -38,11 +38,20 @@ final class OrderFlow
         return $make('Awaiting Confirmation',$status === 'cod_pending' ? 'VELTRA will confirm your delivery order. Pay in cash when it arrives.' : 'Your payment is confirmed. Waiting for VELTRA to confirm your order.');
     }
 
+    /** Assigned financial work belongs in Staff's queue; Admin retains full oversight. */
+    public static function staffFinancialCondition(PDO $db,string $alias='p'): string
+    {
+        if(!DeliveryWorkflow::installed($db))return '0';
+        $cod="($alias.method='cod' AND $alias.entry_kind='payment' AND EXISTS(SELECT 1 FROM admin_order_work fw JOIN users fs ON fs.user_id=fw.assignee AND fs.role='staff' AND fs.active=1 WHERE fw.order_kind=$alias.order_kind AND fw.order_id=$alias.order_id AND fw.fulfillment='delivered' AND fw.delivered_at IS NOT NULL))";
+        $refund=RefundRequests::installed($db)?"EXISTS(SELECT 1 FROM refund_requests fr LEFT JOIN admin_order_work rw ON rw.order_kind=fr.order_kind AND rw.order_id=fr.order_id JOIN users rs ON rs.user_id=COALESCE(fr.assignee,rw.assignee) AND rs.role='staff' AND rs.active=1 WHERE fr.payment_id=$alias.id)":'0';
+        return "($cod OR $refund)";
+    }
     private static function source(PDO $db, ?int $owner): array
     {
         $where = $owner === null ? '' : ' WHERE o.user_id=?';
         $payments = AdminOperations::enabled($db);
-        $join = $payments ? " LEFT JOIN admin_order_work w ON w.order_kind=k.kind AND w.order_id=k.id LEFT JOIN (SELECT order_kind,order_id,SUM(status='pending' AND entry_kind='payment') AS pending_payments,SUM(status='pending') AS pending_financial FROM admin_payments GROUP BY order_kind,order_id) p ON p.order_kind=k.kind AND p.order_id=k.id LEFT JOIN admin_payments latest ON latest.id=(SELECT MAX(lp.id) FROM admin_payments lp WHERE lp.order_kind=k.kind AND lp.order_id=k.id AND lp.entry_kind='payment')" : '';
+        $staffFinancial=self::staffFinancialCondition($db,'ap');
+        $join = $payments ? " LEFT JOIN admin_order_work w ON w.order_kind=k.kind AND w.order_id=k.id LEFT JOIN (SELECT ap.order_kind,ap.order_id,SUM(ap.status='pending' AND ap.entry_kind='payment') AS pending_payments,SUM(ap.status='pending' AND NOT ($staffFinancial)) AS pending_financial FROM admin_payments ap GROUP BY ap.order_kind,ap.order_id) p ON p.order_kind=k.kind AND p.order_id=k.id LEFT JOIN admin_payments latest ON latest.id=(SELECT MAX(lp.id) FROM admin_payments lp WHERE lp.order_kind=k.kind AND lp.order_id=k.id AND lp.entry_kind='payment')" : '';
         $extras = $payments ? "COALESCE(w.fulfillment,'unconfirmed') AS fulfillment_status,COALESCE(p.pending_payments,0) AS pending_payments,COALESCE(p.pending_financial,0) AS pending_financial,latest.status AS latest_payment_status,latest.reason AS latest_payment_reason" : "'unconfirmed' AS fulfillment_status,0 AS pending_payments,0 AS pending_financial,NULL AS latest_payment_status,NULL AS latest_payment_reason";
         $extras.=$payments?",w.assignee AS assignee":",NULL AS assignee";
         $extras.=($payments&&DeliveryWorkflow::exceptionsInstalled($db))?",w.exception_status,w.exception_type":",NULL AS exception_status,NULL AS exception_type";

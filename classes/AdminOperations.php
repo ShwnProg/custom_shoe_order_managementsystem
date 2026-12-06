@@ -189,6 +189,29 @@ final class AdminOperations
         try{$this->query('INSERT INTO admin_payments(order_kind,order_id,entry_kind,amount_centavos,method,reference,reference_key,payment_date,submitted_by,reason,proof_mime,proof,submission_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',[$kind,$order['id'],$refund?'refund':'payment',$amount,$method,$ref,$hash,$date,$actor,self::text($in,'reason',1500,$refund),$proof['mime']??null,$proof['content']??null,$key]);}
         catch(PDOException $e){if($e->getCode()==='23000')throw new DomainException('That payment reference was already submitted.');throw $e;}
     }
+    /** Review only a pending COD collection on an assigned, delivered order. */
+    public function reviewAssignedCod(string $kind,int $id,int $actor,array $in,bool $accept): void
+    {
+        $this->db->beginTransaction();
+        try{
+            $order=$this->order($kind,$id,null,true);$work=$this->work($kind,$order,true);
+            $admin=AdminAccess::allowed($this->db,$actor);
+            if(!$admin&&(!DeliveryWorkflow::staff($this->db,$actor)||(int)$work['assignee']!==$actor))throw new DomainException('This order is not assigned to you.');
+            if(!DeliveryWorkflow::managed($order)||($order['payment_method']??'card')!=='cod'||$work['fulfillment']!=='delivered'||empty($work['delivered_at'])||in_array($order['status'],['cancelled','rejected'],true))throw new DomainException('Verify COD only after the order has been delivered.');
+            if((string)$work['version']!==($in['work_version']??null))throw new DomainException('This order changed. Reload before continuing.');
+            $payment=$this->query("SELECT * FROM admin_payments WHERE id=? AND order_kind=? AND order_id=? FOR UPDATE",[(int)($in['payment_id']??0),$kind,$id])->fetch(PDO::FETCH_ASSOC);
+            if(!$payment||$payment['entry_kind']!=='payment'||$payment['method']!=='cod'||$payment['status']!=='pending')throw new DomainException('Choose a pending COD collection for this order.');
+            StripePayments::guardManual($this->db,$kind,$id);
+            self::text($in,'reason',1500,true);
+            if($accept&&($in['received_confirmed']??'')!=='1')throw new DomainException('Confirm that the COD money was actually received.');
+            $this->verify($kind,$order,$actor,$in,$accept);
+            $this->query('UPDATE admin_order_work SET version=version+1 WHERE order_kind=? AND order_id=?',[$kind,$id]);
+            $table=$kind==='ready'?'ready_pair_orders':'custom_design_requests';$this->query("UPDATE $table SET updated_at=NOW() WHERE id=?",[$id]);
+            $this->audit($actor,$kind,$id,($admin?'Admin backup: ':'').'COD collection '.($accept?'verified':'rejected'),$payment,['payment_id'=>(int)$payment['id'],'reason'=>$in['reason']]);
+            if($accept)(new DeliveryWorkflow($this->db))->notifyCompletionReady($kind,$id,(int)$payment['id']);
+            $this->db->commit();
+        }catch(Throwable $error){$this->db->rollBack();throw $error;}
+    }
     private function verify(string $kind,array $order,int $actor,array $in,bool $accept): void
     {
         $p=$this->query('SELECT * FROM admin_payments WHERE id=? AND order_kind=? AND order_id=? FOR UPDATE',[(int)($in['payment_id']??0),$kind,$order['id']])->fetch(PDO::FETCH_ASSOC);
@@ -266,8 +289,10 @@ final class AdminOperations
     /** Called only inside the request approval transaction, after locking the order. */
     public function cancelForRefund(string $kind,array $order,int $actor,array $in): void
     {
-        $this->require($actor,'payments');
         if(!$this->db->inTransaction())throw new LogicException('Refund approval requires a transaction.');
+        $refunds=new RefundRequests($this->db);$request=$refunds->latest($kind,(int)$order['id']);
+        if(!$request||$request['request_type']!=='cancellation'||$request['status']!=='under_review')throw new DomainException('An active cancellation/refund request is required.');
+        $refunds->requireHandler((int)$request['id'],$actor,true);
         StripePayments::guardManual($this->db,$kind,(int)$order['id']);
         $work=$this->work($kind,$order,true);
         $this->cancel($kind,$order,$work,['_actor'=>$actor,'reason'=>$in['decision'],'return_details'=>$in['return_details']??''],true);

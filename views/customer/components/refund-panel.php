@@ -18,7 +18,7 @@ $refundEligibility=$refundService->eligibility($opKind,$opOrder);
  $refundIsReturn=$refundEligibility['type']==='return';$refundRetry=$_SESSION['refund_form']??[];
  if(($refundRetry['actor']??null)!==(int)$currentUser['user_id']||($refundRetry['kind']??'')!==$opKind||(int)($refundRetry['order']??0)!==(int)$opOrder['id'])$refundRetry=[];
  ?>
- <link rel="stylesheet" href="<?= request_escape(app_url('src/css/refunds.css?v=1')) ?>"><script src="<?= request_escape(app_url('src/js/refunds.js?v=1')) ?>" defer></script>
+ <link rel="stylesheet" href="<?= request_escape(app_url('src/css/refunds.css?v=1')) ?>"><script src="<?= request_escape(app_url('src/js/refunds.js?v=2')) ?>" defer></script>
  <section class="request-panel refund-detail"><details class="refund-disclosure"><summary><?= $refundIsReturn?'Request return/refund':'Cancel & request refund' ?></summary>
  <form class="refund-form" method="post" action="<?= request_escape(app_url('controllers/refund_request.php')) ?>" enctype="multipart/form-data">
   <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>"><input type="hidden" name="action" value="submit"><input type="hidden" name="order_kind" value="<?= request_escape($opKind) ?>"><input type="hidden" name="order_id" value="<?= (int)$opOrder['id'] ?>"><input type="hidden" name="submission_key" value="<?= bin2hex(random_bytes(16)) ?>">

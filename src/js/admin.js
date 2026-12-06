@@ -306,7 +306,8 @@ document.querySelectorAll('form[method="post"]').forEach(form => {
     });
 });
 document.addEventListener('submit', event => {
-    if (event.defaultPrevented || event.target.method.toLowerCase() !== 'post' || event.target.matches('[data-notification-action-form]')) return;
+    // Refund forms own their submit state in refunds.js; sharing aria-busy cancels their first POST.
+    if (event.defaultPrevented || event.target.method.toLowerCase() !== 'post' || event.target.matches('[data-notification-action-form], .refund-form')) return;
     const form = event.target;
     if (form.getAttribute('aria-busy') === 'true') { event.preventDefault(); return; }
     form.setAttribute('aria-busy', 'true');

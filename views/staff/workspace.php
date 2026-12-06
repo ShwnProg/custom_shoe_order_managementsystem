@@ -36,8 +36,8 @@ if($orderId):
         'production' => 'Assigned to you · Complete production and move to quality check.',
         'quality_check' => 'Assigned to you · Complete the quality inspection checklist.',
         'packing' => 'Assigned to you · Pack order and record shipment tracking.',
-        'shipped' => 'Assigned to you · Record delivery once customer receipt is confirmed.',
-        'delivered' => $staffStagePaid ? 'Assigned to you · Ready to complete order.' : ($staffStagePending ? 'Waiting for Admin · COD remittance verification pending.' : (($wfOrder['payment_method'] ?? 'card') === 'cod' ? 'Assigned to you · Report COD collection.' : 'Waiting for payment confirmation.')),
+        'shipped' => 'Assigned to you · Mark as delivered once customer receipt is confirmed.',
+        'delivered' => $staffStagePaid ? 'Assigned to you · Ready to complete order.' : ($staffStagePending ? 'Assigned to you · Verify COD receipt.' : (($wfOrder['payment_method'] ?? 'card') === 'cod' ? 'Assigned to you · Report COD collection.' : 'Waiting for payment confirmation.')),
         'completed' => 'Delivery and payment are complete.',
         default => 'Assigned order.',
     };
@@ -85,9 +85,6 @@ if($orderId):
             <?php endif; ?>
             <?php endif; ?>
         </section>
-    </div>
-    <aside class="order-workspace-rail" aria-label="Order actions and recipient details">
-        <?php require __DIR__.'/../customer/components/delivery-workflow-panel.php'; ?>
         <section class="request-panel order-rail-card">
             <h2>Recipient &amp; delivery</h2>
             <dl class="order-rail-meta">
@@ -102,6 +99,9 @@ if($orderId):
             </div>
             <?php endif; ?>
         </section>
+    </div>
+    <aside class="order-workspace-rail" aria-label="Order actions">
+        <?php require __DIR__.'/../customer/components/delivery-workflow-panel.php'; ?>
     </aside>
 </div>
 <?php elseif($section==='returns'):
@@ -117,14 +117,15 @@ else:
     $stages=['confirmed'=>'Confirmed','production'=>'Production','quality_check'=>'Quality check','packing'=>'Packing','shipped'=>'Shipped','delivered'=>'Delivered','completed'=>'Completed','awaiting_admin'=>'Awaiting Admin'];if($stage&&!isset($stages[$stage]))$stage='';
     $base=" FROM admin_order_work w LEFT JOIN ready_pair_orders r ON w.order_kind='ready' AND r.id=w.order_id LEFT JOIN custom_design_requests c ON w.order_kind='request' AND c.id=w.order_id WHERE w.assignee=? AND (r.workflow_version=1 OR c.workflow_version=1) AND COALESCE(r.status,c.status) NOT IN ('cancelled','rejected')";
     $staffIssueSql=DeliveryWorkflow::exceptionsInstalled($conn)?"w.exception_status IN ('pending','returned')":"0";
-    $staffAwaitingSql="($staffIssueSql OR (w.fulfillment='delivered' AND EXISTS(SELECT 1 FROM admin_payments p WHERE p.order_kind=w.order_kind AND p.order_id=w.order_id AND p.entry_kind='payment' AND p.status='pending')))";
+    $staffAwaitingSql="($staffIssueSql)";
     $args=[$actor];if($stage==='awaiting_admin'){$base.=' AND '.$staffAwaitingSql;}elseif($stage){$base.=' AND w.fulfillment=?';$args[]=$stage;}elseif($section==='dashboard')$base.=" AND w.fulfillment<>'completed'";
     if($search!==''){$base.=" AND LOCATE(?,CONCAT(w.order_id,' ',COALESCE(r.contact_name,JSON_UNQUOTE(JSON_EXTRACT(c.shoe_snapshot,'$.request_details.contact_name')))))>0";$args[]=$search;}
     $count=(int)$ops->query('SELECT COUNT(*)'.$base,$args)->fetchColumn();$pages=max(1,(int)ceil($count/20));$page=max(1,min($pages,(int)($_GET['p']??1)));
     $tasks=$ops->query("SELECT w.*,COALESCE(r.payment_method,c.payment_method) AS payment_method,COALESCE(r.status,c.status) AS order_status,COALESCE(r.status='paid',c.payment_verified,0) AS is_paid,EXISTS(SELECT 1 FROM admin_payments p WHERE p.order_kind=w.order_kind AND p.order_id=w.order_id AND p.entry_kind='payment' AND p.status='pending') AS payment_pending".$base.' ORDER BY w.due_date IS NULL,w.due_date,w.order_id DESC LIMIT 20 OFFSET '.(($page-1)*20),$args)->fetchAll(PDO::FETCH_ASSOC);
     $stageTones=['confirmed'=>'in_production','production'=>'in_production','quality_check'=>'in_production','packing'=>'in_production','shipped'=>'in_production','delivered'=>'quoted','completed'=>'completed'];
-    $staffMetrics=null;
+    $staffMetrics=null;$staffRefunds=['rows'=>[],'total'=>0];
     if($section==='dashboard'){
+        if(RefundRequests::installed($conn))$staffRefunds=(new RefundRequests($conn))->listing($actor,'','open',1);
         $staffMetrics=$ops->query("SELECT COALESCE(SUM(w.fulfillment<>'completed'),0) AS active_count,COALESCE(SUM(w.fulfillment='completed'),0) AS completed_count,COALESCE(SUM(w.fulfillment<>'completed' AND $staffAwaitingSql),0) AS awaiting_admin FROM admin_order_work w LEFT JOIN ready_pair_orders r ON w.order_kind='ready' AND r.id=w.order_id LEFT JOIN custom_design_requests c ON w.order_kind='request' AND c.id=w.order_id WHERE w.assignee=? AND (r.workflow_version=1 OR c.workflow_version=1) AND COALESCE(r.status,c.status) NOT IN ('cancelled','rejected')",[$actor])->fetch(PDO::FETCH_ASSOC) ?: ['active_count'=>0,'completed_count'=>0,'awaiting_admin'=>0];
         $staffMetrics=array_map('intval',$staffMetrics);
         $staffMetrics['action_now']=max(0,$staffMetrics['active_count']-$staffMetrics['awaiting_admin']);
@@ -134,11 +135,16 @@ else:
 ?>
 <div class="ui-stack">
 <?php if($staffMetrics!==null): ?>
-<nav class="ui-kpi-grid" aria-label="Task summary">
+<nav class="ui-kpi-grid staff-dashboard-metrics" aria-label="Task summary">
     <a class="ui-kpi ui-kpi--priority" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks')) ?>"<?= $staffMetrics['action_now']>0?' data-active="true"':'' ?>>
-        <span class="ui-kpi-head"><span class="ui-kpi-label">Needs your update</span><?= customer_icon('chevron') ?></span>
+        <span class="ui-kpi-head"><span class="ui-kpi-label">Order updates</span><?= customer_icon('chevron') ?></span>
         <strong class="ui-kpi-value"><?= $staffMetrics['action_now'] ?></strong>
         <span class="ui-kpi-sub"><?= $staffMetrics['action_now']>0?'Assigned orders ready for progress':'No pending task steps' ?></span>
+    </a>
+    <a class="ui-kpi ui-kpi--priority" href="<?= request_escape(app_url('views/staff/workspace.php?view=returns&filter=open')) ?>"<?= $staffRefunds['total']>0?' data-active="true"':'' ?>>
+        <span class="ui-kpi-head"><span class="ui-kpi-label">Open refunds</span><?= customer_icon('chevron') ?></span>
+        <strong class="ui-kpi-value"><?= (int)$staffRefunds['total'] ?></strong>
+        <span class="ui-kpi-sub"><?= $staffRefunds['total']>0?'Assigned cancellation and return requests':'No open refund requests' ?></span>
     </a>
     <a class="ui-kpi" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks&stage=awaiting_admin')) ?>">
         <span class="ui-kpi-head"><span class="ui-kpi-label">Awaiting Admin</span><?= customer_icon('chevron') ?></span>
@@ -151,6 +157,25 @@ else:
         <span class="ui-kpi-sub"><?= $staffMetrics['active_count'] ?> active · <?= $staffTotal ?> assigned</span>
     </a>
 </nav>
+<?php if($staffRefunds['total']>0): ?>
+<section class="ui-card staff-refund-panel" aria-labelledby="staff-refunds-title">
+    <header class="ui-card-header"><div class="ui-card-title-group"><h2 id="staff-refunds-title">Returns &amp; refunds</h2><span class="ui-count"><?= (int)$staffRefunds['total'] ?> open</span></div><a class="ui-link" href="<?= request_escape(app_url('views/staff/workspace.php?view=returns&filter=open')) ?>">View all requests</a></header>
+    <ul class="staff-refund-list">
+    <?php foreach(array_slice($staffRefunds['rows'],0,5) as $staffRefund):
+        $refundNext=match($staffRefund['status']){'under_review'=>'Review request','awaiting_return'=>'View return details','inspecting'=>trim($staffRefund['inspection'])===''?'Inspect return':'Decide refund','approved'=>'Process refund','processing'=>'Check refund status','failed'=>'Resolve refund',default=>'View request'};
+        $refundTone=match($staffRefund['status']){'under_review','approved','inspecting'=>'warning','failed'=>'danger',default=>'neutral'};
+        $refundReference='RF-'.str_pad((string)$staffRefund['id'],5,'0',STR_PAD_LEFT);
+        $refundOrderReference=($staffRefund['order_kind']==='ready'?'VP-':'VR-').str_pad((string)$staffRefund['order_id'],5,'0',STR_PAD_LEFT);
+    ?>
+        <li><a class="staff-refund-row" href="<?= request_escape(app_url('views/staff/workspace.php?view=returns&refund='.$staffRefund['id'])) ?>">
+            <span class="staff-refund-identity"><strong><?= request_escape($refundReference.' · '.$refundOrderReference) ?></strong><small><?= request_escape($staffRefund['firstname'].' '.$staffRefund['lastname']) ?> · <?= request_escape(date('M j',strtotime($staffRefund['created_at']))) ?></small></span>
+            <span class="ui-badge ui-badge--<?= $refundTone ?>"><?= request_escape(RefundRequests::statusLabel($staffRefund)) ?></span>
+            <span class="staff-refund-next"><?= request_escape($refundNext) ?> <?= customer_icon('chevron') ?></span>
+        </a></li>
+    <?php endforeach; ?>
+    </ul>
+</section>
+<?php endif; ?>
 <?php endif; ?>
 <section class="ui-card staff-tasks-panel">
     <header class="ui-card-header">
@@ -177,7 +202,7 @@ else:
             $taskNumber=($task['order_kind']==='ready'?'VP-':'VR-').str_pad((string)$task['order_id'],5,'0',STR_PAD_LEFT);
             $taskUrl=app_url('views/staff/workspace.php?kind='.$task['order_kind'].'&order='.$task['order_id']);
             $taskNext=['confirmed'=>$task['order_kind']==='ready'?'Start packing':'Review production requirements','production'=>'Move to quality check','quality_check'=>'Record quality check','packing'=>'Enter shipment details','shipped'=>'Record customer delivery','completed'=>'No further action'][$task['fulfillment']]??'Review order';
-            if($task['fulfillment']==='delivered')$taskNext=$task['is_paid']?'Complete order':($task['payment_pending']?'Waiting for Admin verification':($task['payment_method']==='cod'?'Report COD collection':'Waiting for Card payment'));
+            if($task['fulfillment']==='delivered')$taskNext=$task['is_paid']?'Complete order':($task['payment_pending']?'Verify COD receipt':($task['payment_method']==='cod'?'Report COD collection':'Waiting for Card payment'));
             if(DeliveryWorkflow::paused($task))$taskNext=($task['exception_status']??'')==='returning'?'Record physical return receipt':'Waiting for Admin review';
             $payLabel=$task['payment_method']==='cod'
                 ?($task['is_paid']?'COD · Settled':($task['payment_pending']?'COD · Awaiting verification':'COD · Uncollected'))

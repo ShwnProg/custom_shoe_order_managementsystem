@@ -356,6 +356,7 @@ final class Catalog
                 'id' => (int) $product['id'], 'slug' => $product['slug'],
                 'name' => $product['name'], 'category' => $product['category'],
                 'categorySlug' => $categoryMap[$product['category']] ?? self::categorySlug($product['category']),
+                'badge' => ($product['badge'] ?? '') !== '' ? (string) $product['badge'] : null,
                 'price' => (float) $product['base_price'],
                 'minPrice' => $range['min'],
                 'maxPrice' => $range['max'],
