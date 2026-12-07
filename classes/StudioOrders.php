@@ -15,6 +15,9 @@ final class StudioOrders
         $requests = new CustomDesignRequests($db); $order = $requests->find($id,$owner);
         if (!$order || $order['shoe_source'] !== 'studio' || !in_array($order['status'],['under_review','quoted','declined'],true)) throw new DomainException('This design is not available for checkout. Open its current details in My Orders.');
         $shoe = json_decode($order['shoe_snapshot'],true);
+        if (!is_array($shoe) || !is_array($shoe['configuration'] ?? null) || empty($shoe['quantity'])) {
+            throw new DomainException('The original design details are unavailable. Contact VELTRA with your order number.');
+        }
         if (self::fixed($shoe)) throw new DomainException('This order has already been checked out. Continue payment from My Orders.');
         $shoe = StudioCatalog::snapshot($shoe['configuration'],(int)$shoe['quantity']) + ['request_details'=>$shoe['request_details']??[]];
         $image = $requests->image($id,'reference');

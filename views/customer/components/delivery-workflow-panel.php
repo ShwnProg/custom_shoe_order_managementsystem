@@ -18,7 +18,8 @@ if(RefundRequests::blocked($conn,$wfKind,$wfId)){
 $wfAdmin=AdminAccess::allowed($conn,(int)$currentUser['user_id']);$wfStage=$wfWork['fulfillment'];
 $wfClosed=in_array($wfOrder['status'],['cancelled','rejected','completed'],true)||in_array($wfStage,['cancelled','completed'],true);
 $wfStaff=$wfAdmin&&!$wfClosed?(new DeliveryWorkflow($conn))->staffAssignmentOptions():[];
-$wfName=$wfWork['assignee']?$wfOps->query("SELECT CONCAT_WS(' ',firstname,lastname) FROM users WHERE user_id=?",[$wfWork['assignee']])->fetchColumn():'Not assigned';
+$wfAssigned = !empty($wfWork['assignee']);
+$wfName=$wfAssigned?$wfOps->query("SELECT CONCAT_WS(' ',firstname,lastname) FROM users WHERE user_id=?",[$wfWork['assignee']])->fetchColumn():($wfWork['confirmed_at']?'Admin':'Not assigned');
 $wfFields=static function()use($wfKind,$wfId,$wfWork):void{ ?>
 <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>"><input type="hidden" name="order_kind" value="<?= request_escape($wfKind) ?>"><input type="hidden" name="order_id" value="<?= $wfId ?>"><input type="hidden" name="work_version" value="<?= (int)$wfWork['version'] ?>">
 <?php };
@@ -47,22 +48,22 @@ if($wfWork['confirmed_at']&&!$wfClosed){
     if($wfStage==='shipped')$wfButtons['deliver']='Mark as delivered';
     if($wfStage==='delivered'&&$wfOps->totals($wfKind,$wfId)['received']>=(int)$wfOrder['due_centavos'])$wfButtons['complete']='Complete order';
 }
-$wfNext='Confirm and assign';$wfOwner='Admin';$wfHelp='Choose an active Staff member below to confirm the order and start fulfillment.';
+$wfNext='Confirm order';$wfOwner='Admin';$wfHelp='Choose who will handle fulfillment.';
 if($wfClosed){$wfNext=$wfCancelled?'Order closed':'Order completed';$wfHelp=$wfCancelled?'No further fulfillment actions are available.':'Delivery and payment are complete. No further action is needed.';}
-elseif(!$wfWork['confirmed_at']&&!$wfEligible){$wfOwner='Customer';$wfNext='Waiting for customer';$wfHelp=($wfKind==='request'&&$wfOrder['status']!=='accepted')?'The customer must accept the quote before Admin can confirm and assign.':'The customer must finish Card payment before Admin can confirm and assign.';}
+elseif(!$wfWork['confirmed_at']&&!$wfEligible){$wfOwner='Customer';$wfNext='Waiting for customer';$wfHelp=($wfKind==='request'&&$wfOrder['status']!=='accepted')?'The customer must accept the quote before Admin can confirm the order.':'The customer must finish Card payment before Admin can confirm the order.';}
 elseif($wfWork['confirmed_at']){
-    $wfOwner='Assigned Staff';$wfNext=reset($wfButtons)?:'Review order progress';
+    $wfOwner=$wfAssigned?'Assigned Staff':'Admin';$wfNext=reset($wfButtons)?:'Review order progress';
     $wfHelp='Record the next completed step below.';
     if($wfStage==='shipped')$wfHelp='Choose Mark as delivered once the courier confirms the customer has received this order.';
     if($wfStage==='delivered'){
         if($wfPaid){$wfNext='Complete order';$wfHelp='Delivery is recorded and payment is settled. Complete this order below.';}
         elseif(($wfOrder['payment_method']??'card')==='cod'){
-            $wfOwner='Assigned Staff';$wfNext=$wfPending?'Verify COD receipt':'Report COD collection';
+            $wfNext=$wfPending?'Verify COD receipt':'Report COD collection';
             $wfHelp=$wfPending?'Check the collection record below. Verify it only after the money has been received, then complete the order.':'Record the actual COD collection below. Verify receipt when the money reaches you or the shop.';
         }else{$wfOwner='Customer / Stripe';$wfNext='Waiting for payment confirmation';$wfHelp='Completion becomes available once Stripe confirms full payment.';}
     }
 }
-if(DeliveryWorkflow::paused($wfWork)){$wfButtons=[];$summary=DeliveryWorkflow::exceptionSummary($wfWork);$wfNext=$wfAdmin?match($wfWork['exception_status']){'pending'=>($wfWork['exception_type']==='inspection_issue'?'Review inspection issue':'Review delivery issue'),'returning'=>'Record physical return','returned'=>'Resolve returned order',default=>$summary['label']}:$summary['label'];$wfHelp=$summary['description'];$wfOwner=($wfWork['exception_status']??'')==='returning'?'Assigned Staff':'Admin';}
+if(DeliveryWorkflow::paused($wfWork)){$wfButtons=[];$summary=DeliveryWorkflow::exceptionSummary($wfWork);$wfNext=$wfAdmin?match($wfWork['exception_status']){'pending'=>($wfWork['exception_type']==='inspection_issue'?'Review inspection issue':'Review delivery issue'),'returning'=>'Record physical return','returned'=>'Resolve returned order',default=>$summary['label']}:$summary['label'];$wfHelp=$summary['description'];$wfOwner=($wfWork['exception_status']??'')==='returning'&&$wfAssigned?'Assigned Staff':'Admin';}
 if($wfAdmin&&$wfWork['confirmed_at']&&$wfOwner==='Assigned Staff'&&!$wfClosed&&!DeliveryWorkflow::paused($wfWork))$wfHelp='Assigned Staff normally records this step. Open Admin backup actions below only if you need to take over.';
 $wfStageLabel = ucfirst(str_replace('_', ' ', $wfStage));
 $wfStageTone = match ($wfStage) {
@@ -116,17 +117,16 @@ $wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
 
 <?php if($wfAdmin&&!$wfWork['confirmed_at']): ?>
 <form class="workflow-action-form" method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
-    <div class="request-field"><label for="assigned-staff">Assigned Staff</label><select id="assigned-staff" name="assignee" required><option value="">Choose Staff</option><?php foreach($wfStaff as $person): ?><option value="<?= (int)$person['user_id'] ?>" <?= (int)$wfWork['assignee']===(int)$person['user_id']?'selected':'' ?>><?= request_escape($person['label']) ?></option><?php endforeach; ?></select></div>
-    <?php if(!$wfStaff): ?><p class="workflow-inline-note" role="status">Add an active Staff account in Settings → Staff accounts before confirming.</p><?php endif; ?>
-    <div class="request-actions"><button class="request-primary" name="action" value="confirm_assign" <?= !$wfStaff||!$wfEligible?'disabled aria-describedby="confirm-assign-help"':'' ?>>Confirm and assign</button></div>
-    <?php if(!$wfEligible&&$wfStaff): ?><p id="confirm-assign-help" class="workflow-help">Disabled until the customer completes the required step above.</p><?php endif; ?>
+    <div class="request-field"><label for="assigned-staff">Order handler</label><select id="assigned-staff" name="assignee" required><option value="">Choose a handler</option><?php foreach($wfStaff as $person): ?><option value="<?= (int)$person['user_id'] ?>" <?= (int)$wfWork['assignee']===(int)$person['user_id']?'selected':'' ?>><?= request_escape($person['label']) ?></option><?php endforeach; ?><option value="admin">Admin handles this order</option></select></div>
+    <div class="request-actions"><button class="request-primary" name="action" value="confirm_assign" <?= !$wfEligible?'disabled aria-describedby="confirm-assign-help"':'' ?>>Confirm order</button></div>
+    <?php if(!$wfEligible): ?><p id="confirm-assign-help" class="workflow-help">Available after the customer completes the required step above.</p><?php endif; ?>
 </form>
 <?php endif; ?>
 
 <?php require __DIR__.'/order-exception-controls.php'; ?>
 <?php $wfCanReportCOD=!DeliveryWorkflow::paused($wfWork)&&!$wfPending&&$wfStage==='delivered'&&$wfIsCod&&$wfPaidAmount<(int)$wfOrder['due_centavos'];
  $wfCanVerifyCOD=!DeliveryWorkflow::paused($wfWork)&&$wfPending&&$wfStage==='delivered'&&$wfIsCod;
- $wfShowBackup=$wfAdmin&&($wfButtons||$wfCanReportCOD||$wfCanVerifyCOD);
+ $wfShowBackup=$wfAdmin&&$wfAssigned&&($wfButtons||$wfCanReportCOD||$wfCanVerifyCOD);
  if($wfShowBackup): ?>
 <details class="order-inline-disclosure workflow-backup-actions" <?= !empty($wfRetry['error'])?'open':'' ?>>
  <summary><span>Admin backup actions</span><?= customer_icon('chevron','order-disclosure-chevron') ?></summary>
@@ -187,7 +187,7 @@ $wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
     <h3 id="completion-title">Completion requirements</h3>
     <ul>
         <li class="<?= $wfDelivered?'is-done':'' ?>"><span class="workflow-check <?= $wfDelivered?'is-done':'' ?>" aria-hidden="true"><?= $wfDelivered?'✓':'○' ?></span><span><strong><?= $wfDelivered?'Delivery recorded':'Delivery pending' ?></strong><small><?php if($wfDelivered): ?><time datetime="<?= request_escape(str_replace(' ','T',$wfWork['delivered_at'])) ?>"><?= request_escape(date('M j, Y · g:i a',strtotime($wfWork['delivered_at']))) ?></time><?php else: ?>Recorded once courier confirms delivery.<?php endif; ?></small></span></li>
-        <li class="<?= $wfPaid?'is-done':'' ?>"><span class="workflow-check <?= $wfPaid?'is-done':'' ?>" aria-hidden="true"><?= $wfPaid?'✓':'○' ?></span><span><strong><?= $wfPaid?'Payment settled':($wfPending?'COD reported':'Payment pending') ?></strong><small><?= $wfPaid?'Full order amount verified.':($wfPending?'Verify the recorded COD receipt.':($wfIsCod?'Collected at delivery and verified by Admin.':'Confirmed automatically via Stripe.')) ?></small></span></li>
+        <li class="<?= $wfPaid?'is-done':'' ?>"><span class="workflow-check <?= $wfPaid?'is-done':'' ?>" aria-hidden="true"><?= $wfPaid?'✓':'○' ?></span><span><strong><?= $wfPaid?'Payment settled':($wfPending?'COD reported':'Payment pending') ?></strong><small><?= $wfPaid?'Full order amount verified.':($wfPending?'Verify the recorded COD receipt.':($wfIsCod?'Collected at delivery and verified by the order handler.':'Confirmed automatically via Stripe.')) ?></small></span></li>
     </ul>
     <?php if(!isset($wfButtons['complete'])): ?>
     <div class="workflow-complete-blocked">
@@ -201,14 +201,14 @@ $wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
 <div class="workflow-secondary-controls">
     <?php if($wfAdmin): ?>
     <details class="order-inline-disclosure">
-        <summary><span>Change assigned Staff</span><?= customer_icon('chevron','order-disclosure-chevron') ?></summary>
+        <summary><span><?= $wfAssigned?'Change assigned Staff':'Assign to Staff' ?></span><?= customer_icon('chevron','order-disclosure-chevron') ?></summary>
         <div class="order-inline-disclosure-body">
             <form method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
                 <div class="request-two-columns">
                     <div class="request-field"><label for="assigned-staff">Assigned Staff</label><select id="assigned-staff" name="assignee" required><option value="">Choose Staff</option><?php foreach($wfStaff as $person): ?><option value="<?= (int)$person['user_id'] ?>" <?= (int)$wfWork['assignee']===(int)$person['user_id']?'selected':'' ?>><?= request_escape($person['label']) ?></option><?php endforeach; ?></select></div>
                     <div class="request-field"><label for="assignment-reason">Reason for reassignment</label><input id="assignment-reason" name="reason" maxlength="500" required placeholder="e.g. Shift handover"></div>
                 </div>
-                <button class="request-secondary" name="action" value="reassign" <?= !$wfStaff?'disabled':'' ?> data-admin-confirm>Reassign order</button>
+                <button class="request-secondary" name="action" value="reassign" <?= !$wfStaff?'disabled':'' ?> data-admin-confirm><?= $wfAssigned?'Reassign order':'Assign order' ?></button>
             </form>
         </div>
     </details>

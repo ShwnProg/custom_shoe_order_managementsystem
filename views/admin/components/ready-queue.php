@@ -21,7 +21,7 @@ $readyTabs = [
 ];
 $readyTabs = array_values(array_filter($readyTabs, static fn(array $tab): bool => $tab['key'] === '' || isset($readyFilters[$tab['key']])));
 ?>
-<section class="ui-table-card" aria-label="Ready-to-wear orders">
+<section class="ui-table-card order-directory" aria-label="Ready-to-wear orders">
     <div class="ui-table-card-head">
         <nav class="ui-stage-tabs" aria-label="Filter ready-to-wear orders by status">
             <?php foreach ($readyTabs as $tab): $isCurrent = $activeStatus === $tab['key']; $tabCtx = ['view' => 'ready']; if ($tab['key'] !== '') $tabCtx['status'] = $tab['key']; if ($searchQuery !== '') $tabCtx['q'] = $searchQuery; ?>
@@ -37,12 +37,12 @@ $readyTabs = array_values(array_filter($readyTabs, static fn(array $tab): bool =
                 <label class="sr-only" for="admin-search">Search orders</label>
                 <div class="admin-search">
                     <?= customer_icon('search') ?>
-                    <input id="admin-search" type="search" name="q" maxlength="100" value="<?= request_escape($searchQuery) ?>" placeholder="Search orders..." autocomplete="off">
+                    <input id="admin-search" type="search" name="q" maxlength="100" value="<?= request_escape($searchQuery) ?>" placeholder="Order number or customer" autocomplete="off">
                     <button type="button" class="ui-search-clear" data-search-clear aria-label="Clear search" <?= $searchQuery === '' ? 'hidden' : '' ?>><?= customer_icon('x') ?></button>
                 </div>
                 <noscript><button class="ui-btn--secondary" type="submit">Search</button></noscript>
             </form>
-            <?php if ($hasActiveFilters): ?><a class="ui-btn--ghost" href="<?= request_escape(admin_request_url(['view' => 'ready'])) ?>">Clear</a><?php endif; ?>
+            <?php if ($hasActiveFilters): ?><a class="ui-btn--ghost" href="<?= request_escape(admin_request_url(['view' => 'ready'])) ?>">Clear filters</a><?php endif; ?>
         </div>
     </div>
 

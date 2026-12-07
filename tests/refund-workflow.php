@@ -67,6 +67,17 @@ $deny(fn()=>$act($r,'process',[],3));$deny(fn()=>$act($r,'cod_paid',['method'=>'
 $act($r,'cod_paid',['method'=>'bank','reference'=>'COD-PAYOUT','payment_date'=>date('Y-m-d'),'external_completed'=>'1'],3);
 $check($ops->totals($delivered[0],$delivered[1])['refunded']===10000,'COD payout recorded');$check($conn->query('SELECT SUM(stock_quantity) FROM product_variants')->fetchColumn()===$beforeStock,'refund never restocks a physical return');
 $check($ops->work($delivered[0],$ops->order($delivered[0],$delivered[1]))['fulfillment']==='completed','completed fulfillment preserved');
+$adminReturn=$make('ready','cod',true);
+$ops->query("UPDATE admin_order_work SET assignee=NULL WHERE order_kind=? AND order_id=?",[$adminReturn[0],$adminReturn[1]]);
+$adminRequest=$submit($adminReturn,[$image]);
+$act($adminRequest,'approve_return',['assignee'=>'','decision'=>'Return approved.','return_instructions'=>'Return the shoes to VELTRA.']);
+$check($service->access($adminRequest,1)['assignee']===null,'Admin can approve a return without assigning Staff');
+$deny(fn()=>$act($adminRequest,'receive',[],3));
+$act($adminRequest,'receive');
+$act($adminRequest,'inspect',['inspection'=>'Admin verified the condition.'],1,[$image]);
+$act($adminRequest,'approve_refund',['amount'=>'50','decision'=>'Inspection confirmed.']);
+$act($adminRequest,'cod_paid',['method'=>'bank','reference'=>'ADMIN-REFUND','payment_date'=>date('Y-m-d'),'external_completed'=>'1']);
+$check($service->access($adminRequest,1)['status']==='refunded','Admin can complete an unassigned return and refund');
 $deny(fn()=>$act($r,'cod_paid',['method'=>'bank','reference'=>'COD-PAYOUT-2','payment_date'=>date('Y-m-d'),'external_completed'=>'1']));
 $old=$make('ready','card',true);$ops->query("UPDATE admin_order_work SET delivered_at=DATE_SUB(NOW(),INTERVAL 8 DAY) WHERE order_kind=? AND order_id=?",[$old[0],$old[1]]);$deny(fn()=>$submit($old,[$image]));
 $boundary=$make('ready','card',true);$ops->query("UPDATE admin_order_work SET delivered_at=DATE_SUB(DATE_SUB(NOW(),INTERVAL 7 DAY),INTERVAL 1 MINUTE) WHERE order_kind=? AND order_id=?",[$boundary[0],$boundary[1]]);$deny(fn()=>$submit($boundary,[$image]));

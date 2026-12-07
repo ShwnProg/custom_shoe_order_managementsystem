@@ -2,6 +2,8 @@
 /**
  * View context supplied by the including page/controller.
  * @var PDO $conn
+ * @var bool $adminArea
+ * @var array $currentUser
  * @var array $events
  * @var int $id
  * @var array $images
@@ -15,6 +17,16 @@ $own = $order['shoe_source'] === 'own';
 $studio = $order['shoe_source'] === 'studio';
 $catalog = $order['shoe_source'] === 'catalog';
 $shoe = json_decode($order['shoe_snapshot'] ?? 'null', true);
+if (!is_array($shoe)) $shoe = [];
+if ($studio && !isset($shoe['name'], $shoe['template_name'], $shoe['eu_size'], $shoe['quantity'])) {
+    ?>
+    <section class="request-panel">
+        <h2>Design details unavailable</h2>
+        <p>The original design details could not be loaded. Use the order number when contacting VELTRA.</p>
+    </section>
+    <?php
+    return;
+}
 $fixedStudio = $studio && StudioOrders::fixed($shoe);
 $actionUrl = app_url('controllers/custom_request.php');
 $context = $context ?? [];
@@ -30,12 +42,12 @@ $fields = static function () use ($id, $order, $adminArea, $context): void {
         <?php endforeach; ?>
     <?php endif;
 };
-$buttonForm = static function (string $action, string $label, bool $primary = false) use ($fields, $actionUrl, $adminArea): void {
-    $db=$GLOBALS['conn']??null;$actor=(int)($GLOBALS['currentUser']['user_id']??0);
-    if($adminArea&&$db instanceof PDO&&AdminOperations::enabled($db)&&!(new AdminOperations($db))->can($actor,$action==='verify_payment'?'payments':'production'))return;
+$buttonForm = static function (string $action, string $label, bool $primary = false) use ($fields, $actionUrl, $adminArea, $conn, $currentUser): void {
+    $actor=(int)$currentUser['user_id'];
+    if($adminArea&&AdminOperations::enabled($conn)&&!(new AdminOperations($conn))->can($actor,$action==='verify_payment'?'payments':'production'))return;
     ?>
     <form class="request-inline-form" action="<?= request_escape($actionUrl) ?>" method="post">
-        <?php $fields(); if($action==='accept'): ?><label for="quote-payment-method">Payment method</label><select id="quote-payment-method" name="payment_method" required><?php foreach(ReadyPairOrders::checkoutMethods($GLOBALS['conn']) as $method=>$text): ?><option value="<?= request_escape($method) ?>"><?= request_escape($text) ?></option><?php endforeach; ?></select><?php endif; ?>
+        <?php $fields(); if($action==='accept'): ?><label for="quote-payment-method">Payment method</label><select id="quote-payment-method" name="payment_method" required><?php foreach(ReadyPairOrders::checkoutMethods($conn) as $method=>$text): ?><option value="<?= request_escape($method) ?>"><?= request_escape($text) ?></option><?php endforeach; ?></select><?php endif; ?>
         <button name="action" value="<?= request_escape($action) ?>" class="<?= $primary ? 'request-primary' : 'request-secondary' ?>" <?= $adminArea ? 'data-admin-confirm disabled' : '' ?>><?= request_escape($label) ?></button>
     </form>
     <?php
@@ -105,7 +117,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
                     <?php foreach ($shoe['components'] as $part): ?>
                         <li><strong><?= request_escape($part['component']) ?></strong><span><?= request_escape(($part['color'] ?? $part['colorOptionId']) . ' / ' . ($part['finish'] ?? $part['finishOptionId']) . ' / ' . ($part['pattern'] ?? $part['patternOptionId'])) ?><?php if (isset($part['patternToneMode'])): ?> &middot; <?= request_escape(ucfirst($part['patternToneMode'])) ?> tone<?php endif; ?></span></li>
                     <?php endforeach; ?>
-                    <?php foreach ($shoe['accessories'] as $accessory): ?><li><strong>Accessory</strong><span><?= request_escape($accessory) ?></span></li><?php endforeach; ?>
+                    <?php foreach (($shoe['accessories'] ?? []) as $accessory): ?><li><strong>Accessory</strong><span><?= request_escape($accessory) ?></span></li><?php endforeach; ?>
                 </ul>
             </details>
             <?php endif; ?>
@@ -200,7 +212,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
                 <?php foreach ($shoe['components'] as $part): ?>
                     <li><?= request_escape($part['component']) ?>: <?= request_escape(($part['color'] ?? $part['colorOptionId']) . ' / ' . ($part['finish'] ?? $part['finishOptionId']) . ' / ' . ($part['pattern'] ?? $part['patternOptionId'])) ?><?php if (isset($part['patternToneMode'])): ?> &middot; <?= request_escape(ucfirst($part['patternToneMode'])) ?> tone<?php endif; ?></li>
                 <?php endforeach; ?>
-                <?php foreach ($shoe['accessories'] as $accessory): ?><li><?= request_escape($accessory) ?></li><?php endforeach; ?>
+                <?php foreach (($shoe['accessories'] ?? []) as $accessory): ?><li><?= request_escape($accessory) ?></li><?php endforeach; ?>
             </ul>
         </details>
         <?php if (isset($shoe['pricing'])&&($adminArea||!$fixedStudio)): ?>

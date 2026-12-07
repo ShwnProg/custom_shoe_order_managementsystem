@@ -38,9 +38,35 @@ test('shopping is Customer-only, catalog access stays scoped, and operational ba
    $w=$ops->work('ready',$ops->order('ready',$id));$wf->act('ready',$id,1,'pack',['work_version'=>(string)$w['version']]);
    $audit=$conn->query("SELECT actor_id,action,after_data FROM admin_audit WHERE action='Admin backup: Packing started' ORDER BY id DESC LIMIT 1")->fetch(PDO::FETCH_ASSOC);
    if((int)$audit['actor_id']!==1||json_decode($audit['after_data'],true)['execution_mode']!=='admin_backup')throw new RuntimeException('Missing backup audit');
-   echo json_encode(['checks'=>$checks,'order'=>$id]);`));assert.equal(result.checks,6);
+   $sole=(new ReadyPairOrders($conn))->createLines(2,[10036=>1],[10036=>'820000'],['checkout_key'=>bin2hex(random_bytes(16)),'payment_method'=>'cod','fulfillment'=>'delivery','contact_name'=>'Test Customer','contact_phone'=>'09123456789','delivery_address'=>'Disposable test address','delivery_centavos'=>'12500'],12500);
+   echo json_encode(['checks'=>$checks,'order'=>$id,'sole'=>$sole]);`));assert.equal(result.checks,6);
   html=await(await admin('/views/admin/customization-requests.php?view=ready&request='+result.order)).text();assert(html.includes('Admin backup actions'));assert(html.includes('Assigned Staff normally records these steps'));
   html=await(await staff('/views/staff/workspace.php?kind=ready&order='+result.order)).text();assert(!html.includes('Admin backup actions'));assert(html.includes('Mark shipped'));
+  const adminOrder='/views/admin/customization-requests.php?view=ready&request='+result.sole;
+  html=await(await admin(adminOrder)).text();
+  assert.match(html, /value="admin">Admin handles this order</);
+  const confirm=await admin('/controllers/delivery_workflow.php',{method:'POST',body:new URLSearchParams({csrf_token:f.token(html),action:'confirm_assign',order_kind:'ready',order_id:result.sole,work_version:html.match(/name="work_version" value="([^"]+)"/)[1],assignee:'admin'})});
+  assert.equal(confirm.status,303);
+  html=await(await admin(adminOrder)).text();
+  assert.match(html,/Assigned: <strong>Admin<\/strong>/);
+  assert.match(html,/Start packing/);
+  assert(!html.includes('Admin backup actions'));
+  assert.equal((await staff('/views/staff/workspace.php?kind=ready&order='+result.sole)).status,404);
+  const handled=JSON.parse(f.php(`
+   $ops=new AdminOperations($conn);$wf=new DeliveryWorkflow($conn);$id=${result.sole};
+   $work=fn()=>$ops->work('ready',$ops->order('ready',$id));
+   $act=fn($action,$data=[])=>$wf->act('ready',$id,1,$action,$data+['work_version'=>(string)$work()['version']]);
+   $queue=OrderFlow::page($conn,null,['stage'=>'admin'],30);
+   if (!in_array($id,array_map('intval',array_column($queue['rows'],'id')),true)) throw new RuntimeException('Admin-handled order missing from Admin queue');
+   foreach (['pack','ship','deliver'] as $action) $act($action,['courier'=>'Test courier','tracking'=>'ADMIN-001']);
+   try {$act('complete');throw new RuntimeException('Completed before COD verification');}catch(DomainException){}
+   $act('cod_report',['amount'=>'8325.00','payment_date'=>$conn->query('SELECT CURRENT_DATE()')->fetchColumn(),'reference'=>'ADMIN-COD','reason'=>'Courier collection reported','submission_key'=>bin2hex(random_bytes(16))]);
+   $payment=$ops->query("SELECT id FROM admin_payments WHERE order_kind='ready' AND order_id=? AND status='pending'",[$id])->fetchColumn();
+   $ops->reviewAssignedCod('ready',$id,1,['work_version'=>(string)$work()['version'],'payment_id'=>$payment,'received_confirmed'=>'1','reason'=>'Courier remittance received'],true);
+   $act('complete');
+   $audit=$ops->query("SELECT actor_id,after_data FROM admin_audit WHERE order_kind='ready' AND order_id=? AND action='Admin handled: Order completed'",[$id])->fetch(PDO::FETCH_ASSOC);
+   echo json_encode(['assignment'=>$work()['assignee'],'stage'=>$work()['fulfillment'],'actor'=>(int)$audit['actor_id'],'mode'=>json_decode($audit['after_data'],true)['execution_mode']]);`));
+  assert.deepEqual(handled,{assignment:null,stage:'completed',actor:1,mode:'admin_handled'});
   html=await(await staff('/views/staff/workspace.php?view=inventory&tab=history')).text();assert(html.includes('Movement history'));assert(!/Fatal error|Warning:|SQLSTATE/.test(html));
  }finally{await f.close();}
 });

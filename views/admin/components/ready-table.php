@@ -32,22 +32,11 @@ $hasReadyFilters = isset($context['q']) || isset($context['status']);
     }
 ?>
 <section class="admin-queue" aria-label="Ready-to-wear orders">
-    <div class="ui-table-wrap ops-table-wrap">
-        <table class="ui-table ops-table">
+    <div class="ui-table-wrap ops-table-wrap order-table-wrap">
+        <table class="ui-table ops-table order-table" role="table">
             <caption class="sr-only">Ready-to-wear orders</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Order #</th>
-                    <th scope="col">Product</th>
-                    <th scope="col">Type</th>
-                    <th scope="col">Customer</th>
-                    <th scope="col">Date</th>
-                    <th scope="col">Status</th>
-                    <th scope="col" class="ui-num">Total</th>
-                    <th scope="col" class="ui-num"><span class="sr-only">Action</span></th>
-                </tr>
-            </thead>
-            <tbody>
+            <?php require __DIR__ . '/order-table-head.php'; ?>
+            <tbody role="rowgroup">
             <?php foreach ($readyRowsDisplay as $row):
                 $pair = json_decode($row['product_snapshot'], true) ?: [];
                 $number = ready_order_number((int) $row['id']);
@@ -56,15 +45,14 @@ $hasReadyFilters = isset($context['q']) || isset($context['status']);
                 $badge = admin_order_status_badge(['kind' => 'ready'] + $row);
                 $rowClass = !empty($badge['needs_action']) ? 'ui-row--attention' : (in_array($badge['tone'], ['success', 'danger'], true) ? 'ui-row--muted' : '');
             ?>
-                <tr class="<?= $rowClass ?>" data-ready-order="<?= (int) $row['id'] ?>" data-row-href="<?= request_escape($destination) ?>">
-                    <td class="ui-col-nowrap"><a class="ui-ref-link" href="<?= request_escape($destination) ?>"><?= request_escape($number) ?></a></td>
-                    <td><strong><?= request_escape($pair['name'] ?? 'Submitted product') ?></strong><small><?= (int) $row['item_count'] > 1 ? '+' . ((int) $row['item_count'] - 1) . ' more · ' : '' ?>Qty <?= (int) $row['quantity'] ?></small></td>
-                    <td class="ui-col-type">Ready-to-wear</td>
-                    <td><?= request_escape(trim($row['firstname'] . ' ' . $row['lastname']) ?: $row['email']) ?></td>
-                    <td class="ui-col-date"><time datetime="<?= request_escape($createdDate->format('Y-m-d')) ?>"><?= request_escape($createdDate->format('M j, Y')) ?></time></td>
-                    <td><?php admin_render_status_badge($badge); ?></td>
-                    <td class="ui-num"><?= request_money((int) $row['total_centavos']) ?></td>
-                    <td class="ui-num"><a class="ui-row-chevron" href="<?= request_escape($destination) ?>" aria-label="Open order <?= request_escape($number) ?>" title="Open order"><?= customer_icon('chevron') ?></a></td>
+                <tr role="row" class="<?= $rowClass ?>" data-ready-order="<?= (int) $row['id'] ?>" data-row-href="<?= request_escape($destination) ?>">
+                    <th scope="row" role="rowheader" class="order-table-id"><?= request_escape($number) ?></th>
+                    <td role="cell" class="order-table-product"><strong><?= request_escape($pair['name'] ?? 'Submitted product') ?></strong><small>Ready-to-wear · <?= (int) $row['item_count'] > 1 ? '+' . ((int) $row['item_count'] - 1) . ' more · ' : '' ?>Qty <?= (int) $row['quantity'] ?></small></td>
+                    <td role="cell" class="order-table-customer"><span class="order-table-label" aria-hidden="true">Customer</span><?= request_escape(trim($row['firstname'] . ' ' . $row['lastname']) ?: $row['email']) ?></td>
+                    <td role="cell" class="ui-col-date order-table-date"><span class="order-table-label" aria-hidden="true">Placed</span><time datetime="<?= request_escape($createdDate->format('Y-m-d')) ?>"><?= request_escape($createdDate->format('M j, Y')) ?></time></td>
+                    <td role="cell" class="order-table-status"><?php admin_render_status_badge($badge); ?></td>
+                    <td role="cell" class="ui-num order-table-total"><span class="order-table-label" aria-hidden="true">Total</span><?= request_money((int) $row['total_centavos']) ?></td>
+                    <td role="cell" class="ui-num order-table-action"><a class="order-table-open" href="<?= request_escape($destination) ?>" aria-label="View order <?= request_escape($number) ?>">View order <?= customer_icon('chevron') ?></a></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

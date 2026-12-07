@@ -166,12 +166,21 @@ final class RefundRequests
                     if($action==='reject')$next='rejected';
                     elseif($action==='approve_return'){
                         if($r['request_type']!=='return'||$status!=='under_review')throw new DomainException('Only a new return request can require a return.');
-                        $staff=$admin?filter_var($in['assignee']??$r['assignee'],FILTER_VALIDATE_INT):$actor;
-                        $active=$this->ops->query("SELECT role,active FROM users WHERE user_id=? FOR UPDATE",[$staff?:0])->fetch(PDO::FETCH_ASSOC);
-                        if(!$active||$active['role']!=='staff'||!$active['active'])throw new DomainException('Choose active Staff for the return.');
+                        $newAssignee = $in['assignee'] ?? '';
+                        $returnAssignee = (int)$r['assignee'];
+                        if ($admin && $newAssignee !== '') {
+                            $staff = filter_var($newAssignee, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+                            if (!$staff) throw new DomainException('Choose active Staff for the return.');
+                            $active = $this->ops->query('SELECT role,active FROM users WHERE user_id=? FOR UPDATE',[$staff])->fetch(PDO::FETCH_ASSOC);
+                            if (!$active || $active['role'] !== 'staff' || !$active['active']) throw new DomainException('Choose active Staff for the return.');
+                            $this->ops->query('UPDATE refund_requests SET assignee=? WHERE id=?',[$staff,$id]);
+                            $returnAssignee = $staff;
+                        }
                         $instructions=AdminOperations::text($in,'return_instructions',1500,true);
-                        $this->ops->query('UPDATE refund_requests SET assignee=?,return_instructions=? WHERE id=?',[$staff,$instructions,$id]);$next='awaiting_return';
-                        (new DeliveryWorkflow($this->db))->notify($staff,'refund',$id,'Return assigned to you','refund-assignment:'.$id.':'.$r['version']);
+                        $this->ops->query('UPDATE refund_requests SET return_instructions=? WHERE id=?',[$instructions,$id]);$next='awaiting_return';
+                        if ($returnAssignee) {
+                            (new DeliveryWorkflow($this->db))->notify($returnAssignee,'refund',$id,'Return approved. Record receipt when the shoes arrive.','refund-assignment:'.$id.':'.$r['version']);
+                        }
                     }else{
                         if($r['request_type']==='cancellation')$this->ops->cancelForRefund($r['order_kind'],$order,$actor,$in);
                         $this->reserve($r,$actor,$in);$next='approved';
@@ -186,7 +195,8 @@ final class RefundRequests
             }
             $this->ops->query('UPDATE refund_requests SET status=?,version=version+1 WHERE id=?',[$next,$id]);
             $this->ops->query('UPDATE admin_order_work SET version=version+1 WHERE order_kind=? AND order_id=?',[$r['order_kind'],$r['order_id']]);
-            $this->ops->audit($actor,$r['order_kind'],(int)$r['order_id'],'Return/refund: '.($action==='inspect'?'inspection submitted':self::STATES[$next]),null,['refund_request'=>$id]);
+            $executionMode = !$admin ? 'assigned_staff' : ($action === 'reassign' ? 'admin_decision' : ($r['assignee'] ? 'admin_backup' : 'admin_handled'));
+            $this->ops->audit($actor,$r['order_kind'],(int)$r['order_id'],'Return/refund: '.($action==='inspect'?'inspection submitted':self::STATES[$next]),null,['refund_request'=>$id,'execution_mode'=>$executionMode]);
             $this->db->commit();
         }catch(Throwable $e){$this->db->rollBack();throw $e;}
     }

@@ -197,6 +197,7 @@ final class AdminOperations
             $order=$this->order($kind,$id,null,true);$work=$this->work($kind,$order,true);
             $admin=AdminAccess::allowed($this->db,$actor);
             if(!$admin&&(!DeliveryWorkflow::staff($this->db,$actor)||(int)$work['assignee']!==$actor))throw new DomainException('This order is not assigned to you.');
+            if(DeliveryWorkflow::paused($work)||RefundRequests::blocked($this->db,$kind,$id))throw new DomainException('Resolve the issue or return request before reviewing this COD collection.');
             if(!DeliveryWorkflow::managed($order)||($order['payment_method']??'card')!=='cod'||$work['fulfillment']!=='delivered'||empty($work['delivered_at'])||in_array($order['status'],['cancelled','rejected'],true))throw new DomainException('Verify COD only after the order has been delivered.');
             if((string)$work['version']!==($in['work_version']??null))throw new DomainException('This order changed. Reload before continuing.');
             $payment=$this->query("SELECT * FROM admin_payments WHERE id=? AND order_kind=? AND order_id=? FOR UPDATE",[(int)($in['payment_id']??0),$kind,$id])->fetch(PDO::FETCH_ASSOC);
@@ -207,7 +208,9 @@ final class AdminOperations
             $this->verify($kind,$order,$actor,$in,$accept);
             $this->query('UPDATE admin_order_work SET version=version+1 WHERE order_kind=? AND order_id=?',[$kind,$id]);
             $table=$kind==='ready'?'ready_pair_orders':'custom_design_requests';$this->query("UPDATE $table SET updated_at=NOW() WHERE id=?",[$id]);
-            $this->audit($actor,$kind,$id,($admin?'Admin backup: ':'').'COD collection '.($accept?'verified':'rejected'),$payment,['payment_id'=>(int)$payment['id'],'reason'=>$in['reason']]);
+            $executionMode = $admin ? ($work['assignee'] ? 'admin_backup' : 'admin_handled') : 'assigned_staff';
+            $prefix = $admin ? ($work['assignee'] ? 'Admin backup: ' : 'Admin handled: ') : '';
+            $this->audit($actor,$kind,$id,$prefix.'COD collection '.($accept?'verified':'rejected'),$payment,['payment_id'=>(int)$payment['id'],'reason'=>$in['reason'],'execution_mode'=>$executionMode]);
             if($accept)(new DeliveryWorkflow($this->db))->notifyCompletionReady($kind,$id,(int)$payment['id']);
             $this->db->commit();
         }catch(Throwable $error){$this->db->rollBack();throw $error;}

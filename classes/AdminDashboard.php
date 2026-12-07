@@ -72,7 +72,7 @@ final class AdminDashboard
                     (int)($row['pending_financial']??0)>0=>'Review payment',
                     in_array($row['exception_status']??'', ['pending','returned'],true)=>'Resolve reported issue',
                     $row['status']==='under_review'=>'Review design',
-                    $row['fulfillment_status']==='unconfirmed'=>'Confirm and assign',
+                    $row['fulfillment_status']==='unconfirmed'=>'Confirm order',
                     default=>'Review order',
                 };
                 $items[]=$row+['relevant_date'=>$row['updated_at'],'action'=>$action];

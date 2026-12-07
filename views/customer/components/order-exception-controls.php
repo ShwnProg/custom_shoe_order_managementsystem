@@ -9,6 +9,7 @@
  * @var string $wfKind
  * @var array $wfOrder
  * @var bool $wfPaid
+ * @var bool $wfPending
  * @var string $wfRetryKey
  * @var string $wfStage
  * @var array $wfWork

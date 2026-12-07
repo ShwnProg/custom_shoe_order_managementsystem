@@ -1,6 +1,7 @@
 <?php
 /**
  * Shared Order Progress Tracker Card (Customer, Admin, Staff).
+ * @var array $tracker
  * Expects $tracker = [
  *   'eyebrow'     => string,            // Single category or role label
  *   'title'       => ?string,           // Optional heading (e.g. Customer stage title)

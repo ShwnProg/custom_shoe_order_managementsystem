@@ -85,10 +85,13 @@ final class DeliveryWorkflow
             if(self::paused($work)&&!in_array($action,['reassign','work_notes','exception_continue','exception_retry','exception_return','return_received'],true))throw new DomainException('This order is paused. Resolve the reported issue before continuing.');
             if(in_array($action,['confirm_assign','reassign'],true)){
                 if(!$admin)throw new DomainException('Only Admin can assign Staff.');
-                $assignee=filter_var($in['assignee']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
-                // Serialize account changes against assignment/deactivation.
-                $user=$ops->query('SELECT role,active FROM users WHERE user_id=? FOR UPDATE',[$assignee?:0])->fetch(PDO::FETCH_ASSOC);
-                if(!$user||$user['role']!=='staff'||!$user['active'])throw new DomainException('Choose an active Staff account.');
+                $adminHandles = $action === 'confirm_assign' && ($in['assignee'] ?? null) === 'admin';
+                $assignee = $adminHandles ? null : filter_var($in['assignee']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+                if (!$adminHandles) {
+                    // Serialize account changes against assignment/deactivation.
+                    $user = $ops->query('SELECT role,active FROM users WHERE user_id=? FOR UPDATE',[$assignee?:0])->fetch(PDO::FETCH_ASSOC);
+                    if (!$user || $user['role'] !== 'staff' || !$user['active']) throw new DomainException('Choose an active Staff account.');
+                }
                 if($action==='confirm_assign'){
                     if($work['confirmed_at']||($kind==='request'&&$order['status']!=='accepted')||!$order['due_centavos'])throw new DomainException('The customer must place the order or accept its quote first.');
                     if(!$cod&&!$paid)throw new DomainException('Card payment must be verified before confirmation.');
@@ -113,7 +116,7 @@ final class DeliveryWorkflow
                 }
                 foreach(array_unique(array_filter([(int)$work['assignee'],$assignee])) as $recipient)$this->notify($recipient,$kind,$id,$recipient===$assignee?'Order assigned to you':'Order reassigned to another Staff member',"assignment:$kind:$id:".$work['version'].':'.$recipient);
             }else{
-                if(!$work['confirmed_at']||!$work['assignee'])throw new DomainException('Admin must confirm and assign this order first.');
+                if(!$work['confirmed_at'])throw new DomainException('Admin must confirm this order first.');
                 if(!$cod&&!$paid)throw new DomainException('Card payment is not settled.');
                 if(in_array($action,['inspection_issue','delivery_issue','exception_continue','exception_retry','exception_return','return_received'],true)){
                     if(!self::exceptionsInstalled($this->db))throw new DomainException('Apply the order-exception migration before recording this issue.');
@@ -196,7 +199,7 @@ final class DeliveryWorkflow
                     $inputDate=AdminOperations::text($in,'delivered_at',19);
                     $delivered=$inputDate===''?new DateTimeImmutable($now):DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$inputDate);
                     if(!$delivered||($inputDate!==''&&$delivered->format('Y-m-d\TH:i')!==$inputDate))throw new DomainException('Choose a valid delivery date and time.');
-                    $shipped=$ops->query("SELECT MAX(created_at) FROM admin_audit WHERE order_kind=? AND order_id=? AND action IN ('Order shipped','Admin backup: Order shipped')",[$kind,$id])->fetchColumn();
+                    $shipped=$ops->query("SELECT MAX(created_at) FROM admin_audit WHERE order_kind=? AND order_id=? AND action IN ('Order shipped','Admin backup: Order shipped','Admin handled: Order shipped')",[$kind,$id])->fetchColumn();
                     $earliest=max((string)$order['created_at'],(string)$shipped);
                     if($delivered->format('Y-m-d H:i:s')>$now||$delivered->format('Y-m-d H:i')<substr($earliest,0,16))throw new DomainException('Delivery must be after shipment and cannot be in the future.');
                     $next='delivered';$ops->query('UPDATE admin_order_work SET delivered_at=? WHERE order_kind=? AND order_id=?',[$delivered->format('Y-m-d H:i:s'),$kind,$id]);
@@ -207,10 +210,12 @@ final class DeliveryWorkflow
             if($next==='completed'&&$kind==='request')$ops->query("UPDATE custom_design_requests SET status='completed',version=version+1 WHERE id=?",[$id]);
             $ops->query('UPDATE admin_order_work SET fulfillment=?,version=version+1 WHERE order_kind=? AND order_id=?',[$next,$kind,$id]);
             $table=$kind==='ready'?'ready_pair_orders':'custom_design_requests';$ops->query("UPDATE $table SET updated_at=NOW() WHERE id=?",[$id]);
-            $label=['inspection_issue'=>'Inspection issue reported','delivery_issue'=>'Delivery issue reported','exception_continue'=>'Inspection continuation approved','exception_retry'=>'Delivery retry approved','exception_return'=>'Return arranged','return_received'=>'Return received','confirm_assign'=>'Order confirmed and assigned','receive_shoes'=>'Shoes received','inspect_shoes'=>'Shoes inspected','start_production'=>'Production started','quality_check'=>'Quality check started','qc_pass'=>'Quality check passed','qc_fail'=>'qc fail','pack'=>'Packing started','ship'=>'Order shipped','deliver'=>'Order delivered','complete'=>'Order completed','cod_report'=>'COD collection reported'][$action]??str_replace('_',' ',$action);
+            $label=['inspection_issue'=>'Inspection issue reported','delivery_issue'=>'Delivery issue reported','exception_continue'=>'Inspection continuation approved','exception_retry'=>'Delivery retry approved','exception_return'=>'Return arranged','return_received'=>'Return received','confirm_assign'=>($in['assignee']??null)!=='admin' ? 'Order confirmed and assigned' : 'Order confirmed for Admin handling','receive_shoes'=>'Shoes received','inspect_shoes'=>'Shoes inspected','start_production'=>'Production started','quality_check'=>'Quality check started','qc_pass'=>'Quality check passed','qc_fail'=>'qc fail','pack'=>'Packing started','ship'=>'Order shipped','deliver'=>'Order delivered','complete'=>'Order completed','cod_report'=>'COD collection reported'][$action]??str_replace('_',' ',$action);
             if($kind==='request'&&!in_array($action,['work_notes','reassign'],true))$ops->query('INSERT INTO custom_request_events(request_id,actor_id,label,message) VALUES(?,?,?,?)',[$id,$actor,$label==='qc fail'?'Rework recorded':$label,$deliveryMessage]);
             $backup=$admin&&in_array($action,['receive_shoes','inspect_shoes','start_production','quality_check','qc_pass','qc_fail','pack','ship','deliver','complete','cod_report','inspection_issue','delivery_issue','return_received'],true);
-            $ops->audit($actor,$kind,$id,$backup?'Admin backup: '.$label:$label,$before,$ops->work($kind,$order)+['reason'=>$in['reason']??'','execution_mode'=>$backup?'admin_backup':($admin?'admin_decision':'assigned_staff')]);
+            $executionMode = $backup ? ($work['assignee'] ? 'admin_backup' : 'admin_handled') : ($admin ? 'admin_decision' : 'assigned_staff');
+            $prefix = $backup ? ($work['assignee'] ? 'Admin backup: ' : 'Admin handled: ') : '';
+            $ops->audit($actor,$kind,$id,$prefix.$label,$before,$ops->work($kind,$order)+['reason'=>$in['reason']??'','execution_mode'=>$executionMode]);
             $this->db->commit();
         }catch(Throwable $e){if($this->db->inTransaction())$this->db->rollBack();throw $e;}
     }

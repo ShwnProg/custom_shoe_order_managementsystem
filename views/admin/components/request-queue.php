@@ -42,7 +42,7 @@ if ($statusTabs !== null) {
 }
 ?>
 <?php if ($section === 'payments'): ob_start(); ?><a class="ui-btn--secondary admin-page-action" aria-label="All payment orders" href="<?= request_escape(admin_request_url(['view' => 'payments'])) ?>"><?= customer_icon('payments') ?><span class="admin-page-action-label">All payment orders</span></a><?php $pageHeaderActions = ob_get_clean(); endif; ?>
-<section class="ui-table-card" aria-label="<?= request_escape($sectionTitle) ?>">
+<section class="ui-table-card order-directory" aria-label="<?= request_escape($sectionTitle) ?>">
     <div class="ui-table-card-head">
         <?php if ($statusTabs !== null): ?>
         <nav class="ui-stage-tabs" aria-label="Filter <?= request_escape(strtolower($sectionTitle)) ?> by status">
@@ -60,7 +60,7 @@ if ($statusTabs !== null) {
                 <label class="sr-only" for="admin-search"><?= $section === 'payments' && $activeStatus === 'entries' ? 'Search entries' : ($section === 'requests' ? 'Search requests' : 'Search orders') ?></label>
                 <div class="admin-search">
                     <?= customer_icon('search') ?>
-                    <input id="admin-search" type="search" name="q" value="<?= request_escape($searchQuery) ?>" placeholder="Search orders..." maxlength="100" autocomplete="off">
+                    <input id="admin-search" type="search" name="q" value="<?= request_escape($searchQuery) ?>" placeholder="<?= $section === 'payments' && $activeStatus === 'entries' ? 'Order number or reference' : 'Order number or customer' ?>" maxlength="100" autocomplete="off">
                     <button type="button" class="ui-search-clear" data-search-clear aria-label="Clear search" <?= $searchQuery === '' ? 'hidden' : '' ?>><?= customer_icon('x') ?></button>
                 </div>
                 <?php if ($statusTabs === null): ?>
@@ -73,7 +73,7 @@ if ($statusTabs !== null) {
                 <?php endif; ?>
                 <noscript><button class="ui-btn--secondary" type="submit">Search</button></noscript>
             </form>
-            <?php if ($hasActiveFilters): ?><a class="ui-btn--ghost" href="<?= request_escape(admin_request_url(['view' => $section])) ?>">Clear</a><?php endif; ?>
+            <?php if ($hasActiveFilters): ?><a class="ui-btn--ghost" href="<?= request_escape(admin_request_url(['view' => $section])) ?>">Clear filters</a><?php endif; ?>
         </div>
     </div>
 

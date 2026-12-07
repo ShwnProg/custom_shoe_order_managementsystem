@@ -49,12 +49,15 @@ if ($flowProgress['completed']) {
 } elseif (!$flowProgress['closed']) {
     if(DeliveryWorkflow::paused($manageWork)){$adminSummary=DeliveryWorkflow::exceptionSummary($manageWork)['description'];}
     elseif ($managePending > 0) {
-        $adminSummary = 'Admin review required · Pending payment entry awaiting verification.';
+        $managedCod = DeliveryWorkflow::managed($manageOrder) && ($manageOrder['payment_method'] ?? 'card') === 'cod' && $manageStage === 'delivered';
+        $handler = $managedCod && !empty($manageWork['assignee']) ? 'Assigned Staff' : 'Admin';
+        $adminSummary = $handler . ' · Payment entry awaiting verification.';
     } elseif (DeliveryWorkflow::managed($manageOrder) && ($manageReady || !in_array($manageStatus, ['under_review', 'changes_requested', 'quoted', 'declined'], true))) {
         if (!empty($manageWork['confirmed_at'])) {
-            $adminSummary = 'Assigned Staff · Currently in ' . strtolower(str_replace('_', ' ', $manageStage)) . '.';
+            $handler = empty($manageWork['assignee']) ? 'Admin' : 'Assigned Staff';
+            $adminSummary = $handler . ' · Currently in ' . strtolower(str_replace('_', ' ', $manageStage)) . '.';
         } elseif (($manageOrder['payment_method'] ?? 'card') === 'cod' || $manageReceived >= (int) ($manageOrder['due_centavos'] ?? 0)) {
-            $adminSummary = 'Admin action · Ready to confirm and assign to Staff.';
+            $adminSummary = 'Admin · Ready to confirm and choose a handler.';
         } else {
             $adminSummary = 'Waiting for customer · Payment required before confirmation.';
         }

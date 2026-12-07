@@ -2,6 +2,7 @@
 /**
  * View context supplied by the including page/controller.
  * @var PDO $conn
+ * @var bool $adminList
  * @var array $orderCards
  * @var array $orderPage
  */
