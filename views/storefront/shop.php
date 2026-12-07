@@ -26,7 +26,7 @@ redirect_signed_in_storefront('collection');
     <meta name="description" content="Customize a shoe template or your own pair, with optional ready-to-wear shoe shopping.">
     <title>Customize &amp; Shop | VELTRA</title>
     <link rel="icon" type="image/png" href="assets/brand/veltra-symbol.png">
-    <link rel="stylesheet" href="src/css/storefront.css?v=9">
+    <link rel="stylesheet" href="src/css/storefront.css?v=10">
     <link rel="stylesheet" href="src/css/product.css">
     <link rel="stylesheet" href="src/css/catalog-collection.css?v=3">
     <?php require __DIR__ . '/../layouts/components/icons.php'; ?>

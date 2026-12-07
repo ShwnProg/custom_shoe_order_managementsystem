@@ -48,7 +48,7 @@ $topbarTrail=$isStaffRole
     <?php require __DIR__ . '/components/icons.php'; ?>
 <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/delivery-workflow.css?v=8'),ENT_QUOTES,'UTF-8') ?>">
 <?php if($section==='profile'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/profile.css?v=2')) ?>"><script src="<?= request_escape(app_url('src/js/profile.js?v=1')) ?>" defer></script><?php endif; ?>
-<link rel="stylesheet" href="<?= request_escape(app_url('src/css/ui.css?v=24')) ?>">
+<link rel="stylesheet" href="<?= request_escape(app_url('src/css/ui.css?v=25')) ?>">
 <?php if (in_array($section, ['orders', 'requests', 'studio', 'ready', 'payments', 'production', 'fulfillment'], true)): ?>
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-orders-table.css?v=2')) ?>">
 <?php endif; ?>

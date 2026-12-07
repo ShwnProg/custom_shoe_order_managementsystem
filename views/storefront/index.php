@@ -15,7 +15,7 @@ require_once __DIR__ . '/../../config/paths.php';
     <title>VELTRA: Custom Shoe Order Management System</title>
     <link rel="icon" type="image/png" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="apple-touch-icon" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
-    <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/landing.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/landing.css?v=roboto-1'), ENT_QUOTES, 'UTF-8') ?>">
     <script>document.documentElement.classList.add('js-enabled');</script>
     <?php require __DIR__ . '/../layouts/components/icons.php'; ?>
 </head>

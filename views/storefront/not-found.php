@@ -11,7 +11,7 @@ if (!defined('SOLEFORM_PUBLIC_ENTRY')) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Page not found | VELTRA</title>
     <link rel="icon" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
-    <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/storefront.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/storefront.css?v=10'), ENT_QUOTES, 'UTF-8') ?>">
     <?php require __DIR__ . '/../layouts/components/icons.php'; ?>
 </head>
 <body>

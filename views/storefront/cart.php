@@ -17,7 +17,7 @@ redirect_signed_in_storefront('cart');
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <title>Your Cart | VELTRA</title>
         <link rel="icon" href="assets/brand/veltra-symbol.png" />
-        <link rel="stylesheet" href="src/css/storefront.css" />
+        <link rel="stylesheet" href="src/css/storefront.css?v=10" />
         <link rel="stylesheet" href="src/css/studio.css" />
         <script type="module" src="src/js/studio/ui.js"></script>
         <?php require __DIR__ . '/../layouts/components/icons.php'; ?>

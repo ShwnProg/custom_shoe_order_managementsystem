@@ -14,7 +14,7 @@ if (!isset($content)) {
     <title><?= htmlspecialchars($title ?? "VELTRA", ENT_QUOTES, "UTF-8") ?> | VELTRA</title>
     <link rel="icon" type="image/png" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="apple-touch-icon" href="<?= htmlspecialchars(app_url('assets/brand/veltra-symbol.png'), ENT_QUOTES, 'UTF-8') ?>">
-    <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/auth.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/auth.css?v=roboto-1'), ENT_QUOTES, 'UTF-8') ?>">
     <?php require __DIR__ . '/components/icons.php'; ?>
 </head>
 <body data-base-url="<?= htmlspecialchars(app_base_url(), ENT_QUOTES, 'UTF-8') ?>">

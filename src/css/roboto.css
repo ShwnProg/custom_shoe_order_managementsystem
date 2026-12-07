@@ -1,0 +1,110 @@
+﻿/* Roboto Variable Webfont (Latin + Latin-Ext incl. PHP Peso U+20B1) */
+@font-face {
+  font-family: 'Roboto';
+  font-style: italic;
+  font-weight: 400;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url('../vendor/fonts/roboto/roboto-italic-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: italic;
+  font-weight: 400;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url('../vendor/fonts/roboto/roboto-italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 300 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url('../vendor/fonts/roboto/roboto-normal-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 300 700;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url('../vendor/fonts/roboto/roboto-normal-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --font-sans: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  --ui-font: var(--font-sans);
+  --type-weight-regular: 400;
+  --type-weight-medium: 500;
+  --type-weight-semibold: 600;
+  --type-weight-bold: 700;
+}
+
+html,
+body,
+body.customer-page,
+body.landing-page,
+body.studio-workspace,
+body.admin-page,
+body.auth-page {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea,
+.swal2-popup,
+.swal2-title,
+.swal2-html-container {
+  font-family: inherit;
+}
+
+/* Consistent Roboto typographic hierarchy & optical tracking */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-sans);
+  font-feature-settings: 'kern' 1;
+}
+
+h1 {
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+h2 {
+  letter-spacing: -0.015em;
+  line-height: 1.28;
+}
+
+h3,
+h4 {
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+th,
+label,
+.ui-kpi-label,
+.admin-sidebar-section-label {
+  font-weight: var(--type-weight-medium);
+}
+
+.ui-kpi-value,
+.ui-num,
+time,
+[data-col='total'],
+[data-col='amount'] {
+  font-variant-numeric: tabular-nums;
+}
+

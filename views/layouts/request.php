@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= request_escape($title) ?> | VELTRA</title>
     <link rel="icon" href="<?= request_escape(app_url('assets/brand/veltra-symbol.png')) ?>">
-    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/customer.css')) ?>">
+    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/customer.css?v=roboto-1')) ?>">
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/custom-request.css')) ?>">
     <?php
 /**

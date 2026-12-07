@@ -21,7 +21,7 @@ redirect_signed_in_storefront('product');
         />
         <title>Product | VELTRA</title>
         <link rel="icon" href="assets/brand/veltra-symbol.png" />
-        <link rel="stylesheet" href="src/css/storefront.css?v=9" />
+        <link rel="stylesheet" href="src/css/storefront.css?v=10" />
         <link rel="stylesheet" href="src/css/product.css?v=variant-selection-3" />
         <link rel="stylesheet" href="src/css/catalog-collection.css?v=3" />
         <?php require __DIR__ . '/../customer/components/catalog-data.php'; ?>
