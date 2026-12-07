@@ -28,44 +28,79 @@ if (!empty($adminArea)):
 <div class="order-workspace-grid">
     <div class="order-workspace-main">
         <section class="request-panel order-items-card">
+            <?php $readyTotalPairs = array_sum(array_map(static fn ($row): int => (int) $row['quantity'], $readyItems)); ?>
             <div class="request-summary">
                 <h2>Ordered items</h2>
+                <span class="order-source-chip"><?= $readyTotalPairs ?> <?= $readyTotalPairs === 1 ? 'pair' : 'pairs' ?></span>
             </div>
-            <ul class="staff-items-list">
-                <?php foreach ($readyItems as $item): $pair = json_decode($item['product_snapshot'], true, flags: JSON_THROW_ON_ERROR); ?>
-                <li><strong><?= request_escape($pair['name']) ?></strong><span><?= request_escape($pair['color']) ?> &middot; Size <?= (int) $pair['eu_size'] ?> &middot; Qty <?= (int) $item['quantity'] ?></span></li>
+            <ul class="order-line-list">
+                <?php foreach ($readyItems as $item):
+                    $pair = json_decode($item['product_snapshot'], true, flags: JSON_THROW_ON_ERROR);
+                    $qty = (int) $item['quantity'];
+                    $unitCentavos = (int) ($item['unit_centavos'] ?? $readyOrder['unit_centavos'] ?? 0);
+                    $lineCentavos = $unitCentavos * $qty;
+                ?>
+                <li class="order-line-item">
+                    <div class="order-line-copy">
+                        <strong><?= request_escape($pair['name']) ?></strong>
+                        <span><?= request_escape($pair['color']) ?> &middot; Size <?= (int) $pair['eu_size'] ?> &middot; Qty <?= $qty ?></span>
+                    </div>
+                    <?php if ($unitCentavos > 0): ?>
+                    <div class="order-line-price">
+                        <strong><?= request_money($lineCentavos) ?></strong>
+                        <?php if ($qty > 1): ?><span><?= request_money($unitCentavos) ?> each</span><?php endif; ?>
+                    </div>
+                    <?php endif; ?>
+                </li>
                 <?php endforeach; ?>
             </ul>
+            <dl class="order-items-totals">
+                <div><dt>Subtotal</dt><dd><?= request_money((int) $readyOrder['subtotal_centavos']) ?></dd></div>
+                <div><dt>Delivery</dt><dd><?= request_money((int) $readyOrder['delivery_centavos']) ?></dd></div>
+                <div class="is-total"><dt>Total</dt><dd><?= request_money((int) $readyOrder['total_centavos']) ?></dd></div>
+            </dl>
         </section>
+
+        <section class="request-panel order-customer-card">
+            <div class="request-summary">
+                <h2>Customer &amp; delivery</h2>
+                <span class="order-source-chip"><?= $readyOrder['fulfillment'] === 'pickup' ? 'Store pickup' : 'Delivery' ?></span>
+            </div>
+            <?php
+                $readyCustomerName = trim($readyOrder['firstname'] . ' ' . $readyOrder['lastname']);
+                $readySameRecipient = strcasecmp(trim((string) ($readyOrder['contact_name'] ?? '')), $readyCustomerName) === 0;
+            ?>
+            <div class="order-customer-grid">
+                <div class="order-customer-col">
+                    <h3>Customer</h3>
+                    <p class="order-rail-person">
+                        <strong><?= request_escape($readyCustomerName) ?></strong>
+                        <span><?= request_escape($readyOrder['email']) ?></span>
+                        <?php if ($readySameRecipient && !empty($readyOrder['contact_phone'])): ?>
+                            <span><?= request_escape($readyOrder['contact_phone']) ?></span>
+                        <?php endif; ?>
+                    </p>
+                    <?php if (!$readySameRecipient): ?>
+                    <dl class="order-rail-meta">
+                        <div><dt>Recipient</dt><dd><?= request_escape($readyOrder['contact_name']) ?><br><?= request_escape($readyOrder['contact_phone']) ?></dd></div>
+                    </dl>
+                    <?php endif; ?>
+                </div>
+                <div class="order-customer-col">
+                    <h3><?= $readyOrder['fulfillment'] === 'pickup' ? 'Fulfillment' : 'Delivery address' ?></h3>
+                    <p class="order-customer-address"><?= $readyOrder['delivery_address'] ? nl2br(request_escape($readyOrder['delivery_address'])) : 'Store pickup' ?></p>
+                </div>
+            </div>
+        </section>
+
         <?php if (isset($opRules)): ?>
             <?php require __DIR__ . '/order-payment-records.php'; ?>
             <?php require __DIR__ . '/order-workspace.php'; ?>
             <?php require __DIR__ . '/delivery-cancellation.php'; ?>
         <?php endif; ?>
     </div>
-    <aside class="order-workspace-rail" aria-label="Order action, customer, and payment summary">
+    <aside class="order-workspace-rail" aria-label="Order actions">
         <?= $adminActionPanel ?>
-        <section class="request-panel order-rail-card">
-            <h2>Customer &amp; delivery</h2>
-            <div class="order-rail-section">
-                <p class="order-rail-person"><strong><?= request_escape(trim($readyOrder['firstname'] . ' ' . $readyOrder['lastname'])) ?></strong><span><?= request_escape($readyOrder['email']) ?></span></p>
-            </div>
-            <dl class="order-rail-meta">
-                <div><dt>Recipient</dt><dd><?= request_escape($readyOrder['contact_name']) ?><br><?= request_escape($readyOrder['contact_phone']) ?></dd></div>
-                <div><dt><?= $readyOrder['fulfillment'] === 'pickup' ? 'Store pickup' : 'Delivery address' ?></dt><dd><?= $readyOrder['delivery_address'] ? nl2br(request_escape($readyOrder['delivery_address'])) : 'Store pickup' ?></dd></div>
-            </dl>
-        </section>
-        <section class="request-panel order-rail-card">
-            <div class="order-rail-heading">
-                <h2>Payment summary</h2>
-                <span class="ui-badge ui-badge--<?= $status === 'paid' ? 'success' : ($status === 'cod_pending' ? 'warning' : 'neutral') ?>"><?= request_escape($readyOrder['payment_method'] === 'cod' ? ($status === 'paid' ? 'COD · Paid' : 'COD') : ($status === 'paid' ? 'Card · Paid' : 'Card · Pending')) ?></span>
-            </div>
-            <dl class="request-pricing">
-                <div><dt>Subtotal</dt><dd><?= request_money((int) $readyOrder['subtotal_centavos']) ?></dd></div>
-                <div><dt>Delivery</dt><dd><?= request_money((int) $readyOrder['delivery_centavos']) ?></dd></div>
-                <div><dt>Total</dt><dd><?= request_money((int) $readyOrder['total_centavos']) ?></dd></div>
-            </dl>
-        </section>
     </aside>
 </div>
 <?php return; endif; ?>

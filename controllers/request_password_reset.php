@@ -55,4 +55,3 @@ try {
     error_log('[VELTRA password reset request] ' . $error->getMessage());
     json_response(false, 'We could not send the verification code. Check the mail configuration and try again.', [], 500);
 }
-

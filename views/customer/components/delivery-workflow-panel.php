@@ -80,10 +80,13 @@ $wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
 ?>
 <section class="request-panel workflow-panel" aria-labelledby="workflow-title">
 <header class="workflow-header">
-    <h2 id="workflow-title">Order actions</h2>
+    <div class="workflow-header-top">
+        <h2 id="workflow-title">Order actions</h2>
+        <span class="ui-badge ui-badge--<?= request_escape($wfStageTone) ?>"><?= request_escape($wfStageLabel) ?></span>
+    </div>
     <div class="workflow-meta-inline">
-        <span class="ui-badge ui-badge--<?= request_escape($wfStageTone) ?>">Stage: <?= request_escape($wfStageLabel) ?></span>
-        <span class="ui-badge ui-badge--<?= request_escape($wfPaymentTone) ?>"><?= request_escape($wfPaymentLabel) ?></span>
+        <span class="workflow-meta-item is-<?= request_escape($wfPaymentTone) ?>"><?= request_escape($wfPaymentLabel) ?></span>
+        <span class="workflow-meta-sep" aria-hidden="true">·</span>
         <span class="workflow-assignee">Assigned: <strong><?= request_escape($wfName) ?></strong></span>
     </div>
 </header>
@@ -186,13 +189,13 @@ $wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
 <div class="workflow-completion" aria-labelledby="completion-title">
     <h3 id="completion-title">Completion requirements</h3>
     <ul>
-        <li class="<?= $wfDelivered?'is-done':'' ?>"><span class="workflow-check <?= $wfDelivered?'is-done':'' ?>" aria-hidden="true"><?= $wfDelivered?'✓':'○' ?></span><span><strong><?= $wfDelivered?'Delivery recorded':'Delivery pending' ?></strong><small><?php if($wfDelivered): ?><time datetime="<?= request_escape(str_replace(' ','T',$wfWork['delivered_at'])) ?>"><?= request_escape(date('M j, Y · g:i a',strtotime($wfWork['delivered_at']))) ?></time><?php else: ?>Recorded once courier confirms delivery.<?php endif; ?></small></span></li>
-        <li class="<?= $wfPaid?'is-done':'' ?>"><span class="workflow-check <?= $wfPaid?'is-done':'' ?>" aria-hidden="true"><?= $wfPaid?'✓':'○' ?></span><span><strong><?= $wfPaid?'Payment settled':($wfPending?'COD reported':'Payment pending') ?></strong><small><?= $wfPaid?'Full order amount verified.':($wfPending?'Verify the recorded COD receipt.':($wfIsCod?'Collected at delivery and verified by the order handler.':'Confirmed automatically via Stripe.')) ?></small></span></li>
+        <li class="<?= $wfDelivered?'is-done':'' ?>"><span class="workflow-check <?= $wfDelivered?'is-done':'' ?>" aria-hidden="true"><?= $wfDelivered?'✓':'○' ?></span><span><strong><?= $wfDelivered?'Delivery recorded':'Delivery pending' ?></strong><?php if($wfDelivered): ?><small><time datetime="<?= request_escape(str_replace(' ','T',$wfWork['delivered_at'])) ?>"><?= request_escape(date('M j, Y · g:i a',strtotime($wfWork['delivered_at']))) ?></time></small><?php endif; ?></span></li>
+        <li class="<?= $wfPaid?'is-done':'' ?>"><span class="workflow-check <?= $wfPaid?'is-done':'' ?>" aria-hidden="true"><?= $wfPaid?'✓':'○' ?></span><span><strong><?= $wfPaid?'Payment settled':($wfPending?'COD reported':'Payment pending') ?></strong><?php if(!$wfPaid): ?><small><?= $wfPending?'Verify the recorded COD receipt.':($wfIsCod?'Collected at delivery.':'Confirmed via Stripe.') ?></small><?php endif; ?></span></li>
     </ul>
     <?php if(!isset($wfButtons['complete'])): ?>
     <div class="workflow-complete-blocked">
         <button type="button" class="request-primary" disabled aria-describedby="completion-help">Complete order</button>
-        <p id="completion-help" class="workflow-help">Available after delivery is recorded and full payment is verified.</p>
+        <p id="completion-help" class="workflow-help">Unlocks after delivery and payment.</p>
     </div>
     <?php endif; ?>
 </div>

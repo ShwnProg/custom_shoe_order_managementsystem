@@ -52,7 +52,7 @@ body.admin-page { --admin-bg: #f7f7f3; --admin-muted: #73736a; --line: #e4e4dc; 
 .admin-page .admin-sidebar { background: #fcfcf9; }
 .admin-page .admin-brand { min-height: 82px; border-color: #eeeee7; padding-inline: 24px; }
 .admin-page .admin-brand img { width: 148px; }
-.admin-page .admin-navigation { padding: 22px 14px; scrollbar-width: thin; }
+.admin-page .admin-navigation { padding: 22px 14px; }
 .admin-page .admin-nav-group + .admin-nav-group { margin-top: 22px; }
 .admin-page .admin-nav-group-label, .admin-page .admin-nav-group > summary { font-size: 10px; font-weight: 600; letter-spacing: .09em; color: #85857a; }
 .admin-page .admin-nav-group-label { margin: 0 12px 9px; }

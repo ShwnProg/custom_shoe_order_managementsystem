@@ -42,7 +42,10 @@ $readyTabs = array_values(array_filter($readyTabs, static fn(array $tab): bool =
                 </div>
                 <noscript><button class="ui-btn--secondary" type="submit">Search</button></noscript>
             </form>
-            <?php if ($hasActiveFilters): ?><a class="ui-btn--ghost" href="<?= request_escape(admin_request_url(['view' => 'ready'])) ?>">Clear filters</a><?php endif; ?>
+            <div class="order-tools-right">
+                <?php if ($hasActiveFilters): ?><a class="ui-btn--ghost" href="<?= request_escape(admin_request_url(['view' => 'ready'])) ?>">Reset</a><?php endif; ?>
+                <span class="order-tools-summary"><?= count($rows) ?> <?= count($rows) === 1 ? 'order' : 'orders' ?> on page</span>
+            </div>
         </div>
     </div>
 

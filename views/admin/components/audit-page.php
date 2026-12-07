@@ -1,8 +1,11 @@
 <?php
-$auditRows = $ops->query('SELECT a.*,u.firstname,u.lastname FROM admin_audit a LEFT JOIN users u ON u.user_id=a.actor_id ORDER BY a.id DESC LIMIT 200')->fetchAll(PDO::FETCH_ASSOC);
+$auditRows = $ops->query('SELECT a.*,u.firstname,u.lastname,u.role AS actor_role FROM admin_audit a LEFT JOIN users u ON u.user_id=a.actor_id ORDER BY a.id DESC LIMIT 200')->fetchAll(PDO::FETCH_ASSOC);
 $userNames = [];
-foreach ($ops->query('SELECT user_id, firstname, lastname, email FROM users')->fetchAll(PDO::FETCH_ASSOC) as $u) {
-    $userNames[(int)$u['user_id']] = trim(($u['firstname'] ?? '') . ' ' . ($u['lastname'] ?? '')) ?: ($u['email'] ?? ('User #' . (int)$u['user_id']));
+$userRoles = [];
+foreach ($ops->query('SELECT user_id, firstname, lastname, email, role FROM users')->fetchAll(PDO::FETCH_ASSOC) as $u) {
+    $uid = (int)$u['user_id'];
+    $userNames[$uid] = trim(($u['firstname'] ?? '') . ' ' . ($u['lastname'] ?? '')) ?: ($u['email'] ?? ('User #' . $uid));
+    $userRoles[$uid] = strtolower((string)($u['role'] ?? ''));
 }
 
 $auditFieldLabels = [
@@ -46,6 +49,9 @@ $auditFieldLabels = [
     'color' => 'Color',
     'eu_size' => 'EU size',
     'email' => 'Email',
+    'sign_in_method' => 'Method',
+    'sign_out_reason' => 'Reason',
+    'ip_address' => 'IP address',
 ];
 
 $auditIgnoreKeys = ['version', 'updated_at', 'created_at', 'order_id', 'order_kind', 'id', 'session_version', 'submission_key', 'actor_id', 'reviewed_by', 'reviewed_at'];
@@ -108,6 +114,18 @@ $auditFormatVal = static function (string $key, mixed $val) use ($userNames): st
     if ($key === 'due_date' && is_string($val) && strtotime($val) !== false) {
         return date('M j, Y', strtotime($val));
     }
+    if ($key === 'sign_in_method') {
+        $str = strtolower((string)$val);
+        if ($str === 'email') return 'Email & password';
+        if ($str === 'google') return 'Google';
+        return ucfirst(str_replace('_', ' ', $str));
+    }
+    if ($key === 'sign_out_reason') {
+        $str = strtolower((string)$val);
+        if ($str === 'manual') return 'Manual sign-out';
+        if ($str === 'inactivity_timeout') return 'Session timeout';
+        return ucfirst(str_replace('_', ' ', $str));
+    }
     if (in_array($key, ['fulfillment', 'status', 'qc_state', 'stock_state', 'payment_method', 'entry_kind', 'role'], true)) {
         $str = strtolower((string)$val);
         if ($str === 'cod') return 'COD';
@@ -128,6 +146,10 @@ $auditFormatVal = static function (string $key, mixed $val) use ($userNames): st
 $auditCategory = static function (string $kind, string $action): array {
     $a = strtolower($action);
     $k = strtolower($kind);
+    if ($k === 'session' || in_array($a, ['signed in', 'signed out', 'session expired'], true)) {
+        $tone = str_contains($a, 'signed in') ? 'completed' : (str_contains($a, 'expired') ? 'under_review' : 'neutral');
+        return ['sessions', 'Session', $tone];
+    }
     if (str_contains($a, 'payment') || str_contains($a, 'cod') || str_contains($a, 'refund')) return ['payments', 'Payment', str_contains($a, 'reject') ? 'cancelled' : (str_contains($a, 'verify') ? 'completed' : 'under_review')];
     if (in_array($k, ['product', 'variant', 'inventory', 'template'], true) || str_contains($a, 'stock') || str_contains($a, 'variant') || str_starts_with($a, 'product_') || str_contains($a, 'template')) return ['catalog', 'Catalog', 'in_production'];
     if (in_array($k, ['staff', 'settings', 'security', 'user'], true) || str_contains($a, 'staff') || str_contains($a, 'setting') || str_contains($a, 'permission')) return ['team', 'Settings', 'quoted'];
@@ -135,7 +157,17 @@ $auditCategory = static function (string $kind, string $action): array {
     return ['orders', 'Order', $tone];
 };
 
-$auditRecordDisplay = static function (string $kind, int $recordId): array {
+$auditRecordDisplay = static function (string $kind, int $recordId, ?string $roleHint = null) use ($userRoles): array {
+    if ($kind === 'session') {
+        $role = strtolower((string)($roleHint ?: ($userRoles[$recordId] ?? '')));
+        if ($role === 'staff') {
+            return ['Staff session', '', admin_request_url(['view' => 'accounts'])];
+        }
+        if ($role === 'admin') {
+            return ['Admin session', '', null];
+        }
+        return ['Account session', '', null];
+    }
     if ($kind === 'request' && $recordId > 0) {
         return [request_number($recordId), 'Request #' . $recordId, admin_request_url(['view' => 'requests'], $recordId)];
     }
@@ -169,10 +201,11 @@ $auditRecordDisplay = static function (string $kind, int $recordId): array {
             <button type="button" class="dash-filter-pill" data-audit-cat="payments" aria-pressed="false">Payments</button>
             <button type="button" class="dash-filter-pill" data-audit-cat="catalog" aria-pressed="false">Catalog</button>
             <button type="button" class="dash-filter-pill" data-audit-cat="team" aria-pressed="false">Settings</button>
+            <button type="button" class="dash-filter-pill" data-audit-cat="sessions" aria-pressed="false">Sessions</button>
         </div>
     </header>
     <div class="admin-toolbar audit-toolbar">
-        <div class="admin-field"><label for="audit-search">Search activity</label><div class="admin-search"><?= customer_icon('search') ?><input id="audit-search" type="search" placeholder="Search by person, order #, or action..." data-admin-local-search="audit-records" data-empty="audit-empty" aria-describedby="audit-count"></div></div>
+        <div class="admin-field"><label for="audit-search">Search activity</label><div class="admin-search"><?= customer_icon('search') ?><input id="audit-search" type="search" placeholder="Search by person, order #, session, or action..." data-admin-local-search="audit-records" data-empty="audit-empty" aria-describedby="audit-count"></div></div>
         <button class="request-secondary" type="button" data-search-reset="audit-search">Reset</button>
     </div>
     <p class="admin-results-bar" id="audit-count" role="status"><?= count($auditRows) ?> records</p>
@@ -182,12 +215,12 @@ $auditRecordDisplay = static function (string $kind, int $recordId): array {
         <tbody><?php foreach ($auditRows as $event):
             $actorName = trim(($event['firstname'] ?? '') . ' ' . ($event['lastname'] ?? '')) ?: 'System / Historical';
             $actorInitials = mb_strtoupper(mb_substr(trim($event['firstname'] ?? ''), 0, 1) . mb_substr(trim($event['lastname'] ?? ''), 0, 1)) ?: 'SY';
-            [$recLabel, $recAlt, $recUrl] = $auditRecordDisplay((string)$event['order_kind'], (int)$event['order_id']);
-            [$catKey, $catLabel, $catTone] = $auditCategory((string)$event['order_kind'], (string)$event['action']);
-            $actionTitle = ucfirst(str_replace('_', ' ', (string)$event['action']));
-
             $beforeArr = $auditDecode($event['before_data'] ?? null);
             $afterArr = $auditDecode($event['after_data'] ?? null);
+            $roleHint = is_array($afterArr) && is_string($afterArr['role'] ?? null) ? $afterArr['role'] : ($event['actor_role'] ?? null);
+            [$recLabel, $recAlt, $recUrl] = $auditRecordDisplay((string)$event['order_kind'], (int)$event['order_id'], is_string($roleHint) ? $roleHint : null);
+            [$catKey, $catLabel, $catTone] = $auditCategory((string)$event['order_kind'], (string)$event['action']);
+            $actionTitle = ucfirst(str_replace('_', ' ', (string)$event['action']));
             $diffs = [];
             $snapshotItems = [];
 

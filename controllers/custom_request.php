@@ -22,10 +22,11 @@ function finish_request(string $url, ?string $error = null, int $status = 422): 
     exit;
 }
 
-function remember_quote_form(int $id,string $error): void
+function remember_quote_form(int $id, string $error): void
 {
-    $values=[];foreach(['customization_cost','delivery_cost','shoe_instructions','message'] as $field)if(is_string($_POST[$field]??null))$values[$field]=mb_substr($_POST[$field],0,1500);
-    $_SESSION['operation_form']=['action'=>'quote','id'=>$id,'values'=>$values,'error'=>$error];
+    $values = [];
+    foreach (['customization_cost', 'delivery_cost', 'shoe_instructions', 'message'] as $field) if (is_string($_POST[$field] ?? null)) $values[$field] = mb_substr($_POST[$field], 0, 1500);
+    $_SESSION['operation_form'] = ['action' => 'quote', 'id' => $id, 'values' => $values, 'error' => $error];
 }
 
 $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
@@ -47,7 +48,7 @@ try {
         finish_request($return, 'This form expired. Refresh the page and try again.', 403);
     }
     $user = authenticated_user($conn);
-    if(!$admin||$action==='submit')enforce_customer_role($user,true);
+    if (!$admin || $action === 'submit') enforce_customer_role($user, true);
     $owner = $user ? (int) $user['user_id'] : null;
     $requests = new CustomDesignRequests($conn);
     if ($action === 'submit') {
@@ -60,10 +61,10 @@ try {
         $existing = request_draft($key)['design']['images'] ?? [];
         $design = $requests->validateDesign($_POST, $_FILES, $existing);
         // Keep validated uploads recoverable if contact validation fails.
-        $_SESSION['custom_request_draft'] = ['key'=>$key, 'design'=>$design, 'expires'=>time()+3600, 'owner'=>$owner];
-        $return = request_form_url(['draft'=>$key]);
+        $_SESSION['custom_request_draft'] = ['key' => $key, 'design' => $design, 'expires' => time() + 3600, 'owner' => $owner];
+        $return = request_form_url(['draft' => $key]);
         $details = RequestDetails::validate($_POST, $user);
-        $design['shoe'] = ($design['shoe'] ?? []) + ['request_details'=>$details];
+        $design['shoe'] = ($design['shoe'] ?? []) + ['request_details' => $details];
         $_SESSION['custom_request_draft']['design'] = $design;
         if ($owner === null) {
             $_SESSION['custom_request_draft'] = ['key' => $key, 'design' => $design, 'expires' => time() + 3600, 'owner' => null];
@@ -75,7 +76,7 @@ try {
     }
 
     if ($owner === null) {
-        finish_request(app_url('views/auth/login.php'),'Your session expired. Sign in again before sending changes.',401);
+        finish_request(app_url('views/auth/login.php'), 'Your session expired. Sign in again before sending changes.', 401);
     }
     if ($admin && !$requests->isAdmin($owner)) {
         http_response_code(403);
@@ -94,18 +95,17 @@ try {
         }
         $existing = array_fill_keys($requests->imageKinds($id), null);
         $design = $requests->validateDesign($_POST, $_FILES, $existing);
-        $design['shoe'] = ($design['shoe'] ?? []) + ['request_details'=>RequestDetails::validate($_POST, $user)];
+        $design['shoe'] = ($design['shoe'] ?? []) + ['request_details' => RequestDetails::validate($_POST, $user)];
     }
     $requests->change($id, $owner, $admin, $version, $action, $_POST, $design);
-    if($action==='quote')unset($_SESSION['operation_form']);
+    if ($action === 'quote') unset($_SESSION['operation_form']);
     request_flash($action === 'quote' ? 'Quote sent. The customer can review and accept it in My Orders.' : ($action === 'revise' ? 'Your revised design was submitted.' : 'Request updated.'));
     finish_request($detailUrl);
 } catch (DomainException $error) {
-    if($action==='quote'&&$admin&&isset($request)&&$request)remember_quote_form($id,$error->getMessage());
+    if ($action === 'quote' && $admin && isset($request) && $request) remember_quote_form($id, $error->getMessage());
     finish_request($return, $error->getMessage());
 } catch (Throwable $error) {
-    if($action==='quote'&&$admin&&isset($request)&&$request)remember_quote_form($id,'The quote could not be saved. Your entered details are preserved.');
+    if ($action === 'quote' && $admin && isset($request) && $request) remember_quote_form($id, 'The quote could not be saved. Your entered details are preserved.');
     error_log('Custom design request failed: ' . get_class($error));
     finish_request($return, 'We couldn’t save the request. Please try again.', 503);
 }
-

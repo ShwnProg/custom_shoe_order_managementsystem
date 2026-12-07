@@ -4,20 +4,25 @@ require_once __DIR__ . '/../config/auth_guard.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store');
 $respond = static function (int $status, array $data): never {
-    http_response_code($status); echo json_encode($data, JSON_THROW_ON_ERROR); exit;
+    http_response_code($status);
+    echo json_encode($data, JSON_THROW_ON_ERROR);
+    exit;
 };
 if (!$conn) $respond(503, ['error' => 'Saved designs are temporarily unavailable. Your working draft is kept.']);
 $user = authenticated_user($conn);
-enforce_customer_role($user,true);
+enforce_customer_role($user, true);
 if (!$user) $respond(401, ['error' => 'Sign in again before saving this design. Your working draft is kept.']);
 $owner = (int) $user['user_id'];
 $record = static function (array $row) use ($owner): array {
     return [
-        'id' => $row['id'], 'customerId' => 'customer-' . $owner,
+        'id' => $row['id'],
+        'customerId' => 'customer-' . $owner,
         'config' => json_decode($row['configuration'], true),
         'pricingSnapshot' => json_decode($row['pricing_snapshot'], true),
-        'preview' => $row['preview'], 'previewPresentationVersion' => $row['presentation_version'],
-        'createdAt' => gmdate('c', strtotime($row['created_at'])), 'updatedAt' => gmdate('c', strtotime($row['updated_at'])),
+        'preview' => $row['preview'],
+        'previewPresentationVersion' => $row['presentation_version'],
+        'createdAt' => gmdate('c', strtotime($row['created_at'])),
+        'updatedAt' => gmdate('c', strtotime($row['updated_at'])),
     ];
 };
 try {
@@ -30,7 +35,10 @@ try {
         if ($id) $respond($rows ? 200 : 404, $rows ? ['design' => $record($rows[0])] : ['error' => 'This saved design is unavailable.']);
         $respond(200, ['designs' => array_map($record, $rows)]);
     }
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') { header('Allow: GET, POST'); $respond(405, ['error' => 'This action is unavailable.']); }
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        header('Allow: GET, POST');
+        $respond(405, ['error' => 'This action is unavailable.']);
+    }
     if (!csrf_is_valid($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) $respond(403, ['error' => 'This session expired. Refresh before saving; your working draft is kept.']);
     $raw = file_get_contents('php://input', false, null, 0, 2_000_001);
     if (strlen($raw) > 2_000_000) throw new DomainException('This design preview is too large. Try saving it again.');
@@ -38,10 +46,13 @@ try {
     if (($input['action'] ?? '') === 'delete') {
         $deleteId = $input['id'] ?? null;
         if (!is_string($deleteId) || !preg_match('/^[a-f0-9-]{36}$/D', $deleteId)) throw new DomainException('Choose a saved design.');
-        $delete = $conn->prepare('DELETE FROM studio_saved_designs WHERE id=? AND user_id=?'); $delete->execute([$deleteId, $owner]);
+        $delete = $conn->prepare('DELETE FROM studio_saved_designs WHERE id=? AND user_id=?');
+        $delete->execute([$deleteId, $owner]);
         $respond(200, ['deleted' => true]);
     }
-    $id = $input['id'] ?? null; $config = $input['config'] ?? null; $preview = $input['preview'] ?? null;
+    $id = $input['id'] ?? null;
+    $config = $input['config'] ?? null;
+    $preview = $input['preview'] ?? null;
     if (!is_string($id) || !preg_match('/^[a-f0-9-]{36}$/D', $id) || !is_array($config)) throw new DomainException('This design could not be saved. Reopen your working draft.');
     if (!is_int($config['quantity'] ?? null)) throw new DomainException('Choose an available quantity.');
     $snapshot = StudioCatalog::snapshot($config, $config['quantity'], false);
@@ -50,7 +61,8 @@ try {
     $image = $binary ? @getimagesizefromstring($binary) : false;
     if (!$image || $image['mime'] !== 'image/' . $mime[1] || $image[0] > 2000 || $image[1] > 2000) throw new DomainException('Capture a new preview before saving.');
     $existing = $conn->prepare('SELECT user_id, template_id, configuration FROM studio_saved_designs WHERE id = ?');
-    $existing->execute([$id]); $existing = $existing->fetch(PDO::FETCH_ASSOC);
+    $existing->execute([$id]);
+    $existing = $existing->fetch(PDO::FETCH_ASSOC);
     if ($existing && (int) $existing['user_id'] !== $owner) $respond(404, ['error' => 'This saved design is unavailable.']);
     if ($existing && (int) $existing['template_id'] !== $snapshot['template_id']) throw new DomainException('Use Save as New for a different shoe template.');
     if (($input['action'] ?? '') === 'refresh_preview') {
@@ -75,7 +87,8 @@ try {
         $conn->prepare('INSERT INTO studio_saved_designs (id, user_id, template_id, configuration, pricing_snapshot, preview, presentation_version) VALUES (?, ?, ?, ?, ?, ?, ?)')
             ->execute([$id, $owner, $snapshot['template_id'], json_encode($snapshot['configuration']), json_encode($snapshot['pricing']), $preview, $snapshot['presentation_version']]);
     }
-    $query = $conn->prepare('SELECT * FROM studio_saved_designs WHERE user_id = ? AND id = ?'); $query->execute([$owner, $id]);
+    $query = $conn->prepare('SELECT * FROM studio_saved_designs WHERE user_id = ? AND id = ?');
+    $query->execute([$owner, $id]);
     $respond(200, ['design' => $record($query->fetch(PDO::FETCH_ASSOC))]);
 } catch (DomainException $failure) {
     $respond(422, ['error' => $failure->getMessage()]);

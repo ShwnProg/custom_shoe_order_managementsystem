@@ -19,8 +19,8 @@ test(
         args: ["--enable-unsafe-swiftshader"],
       });
       const page = await browser.newPage({
-          viewport: { width: 1366, height: 1000 },
-        }),
+        viewport: { width: 1366, height: 1000 },
+      }),
         errors = [],
         missing = [];
       page.on("pageerror", (e) => errors.push(e.message));
@@ -30,7 +30,7 @@ test(
       });
       page.on("dialog", (d) => d.accept());
       await page.emulateMedia({ reducedMotion: "reduce" });
-      const ready = () => 
+      const ready = () =>
         page.waitForFunction(
           () =>
             document.querySelector(".workspace-actions .studio-primary")
@@ -138,10 +138,10 @@ test(
         /Full Logo/,
       );
       // Preserve coverage for older cart snapshots without using the retired custom checkout UI.
-      await page.evaluate(async()=>{
-        const repo=await import('/src/js/studio/repository.js');
-        const state=await repo.loadWorkspace(new URL(location.href).searchParams.get('session'));
-        await repo.addDesignToCart(state.config,document.querySelector('.workspace-review-image').src);
+      await page.evaluate(async () => {
+        const repo = await import('/src/js/studio/repository.js');
+        const state = await repo.loadWorkspace(new URL(location.href).searchParams.get('session'));
+        await repo.addDesignToCart(state.config, document.querySelector('.workspace-review-image').src);
       });
       const before = await page.evaluate(() => localStorage.soleform_cart);
       const cart = JSON.parse(before)[0];
@@ -220,7 +220,7 @@ test(
       assert(
         Math.abs(
           geometry.withCharm[0].charmPosition[0] +
-            geometry.withCharm[1].charmPosition[0],
+          geometry.withCharm[1].charmPosition[0],
         ) < 1e-6,
       );
       assert(

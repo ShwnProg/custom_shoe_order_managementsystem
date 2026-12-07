@@ -33,33 +33,14 @@ $tplAvailSizes = (int) ($tpl['availableSizesCount'] ?? count(array_filter($tpl['
 $tplLowSizes = (int) ($tpl['lowStockSizesCount'] ?? 0);
 $tplOutSizes = (int) ($tpl['outOfStockSizesCount'] ?? 0);
 $tplInventoryLink = admin_request_url(['view' => 'template_inventory']) . '&focus_template=' . (int) $tpl['id'];
-ob_start();
-?>
-    <a class="ui-btn--secondary admin-page-action" aria-label="Manage Inventory" title="Manage Inventory" href="<?= request_escape($tplInventoryLink) ?>">
-        <?= customer_icon('inventory') ?><span class="admin-page-action-label">Manage Inventory</span>
-    </a>
-<?php
-$pageHeaderActions = ob_get_clean();
 
 $groupMeta = [
     'colors'   => ['label' => 'Colors', 'subtitle' => 'Palette availability', 'desc' => 'Choose which colors customers can select in the 3D customizer.'],
     'finishes' => ['label' => 'Materials', 'subtitle' => 'Availability & surcharges', 'desc' => 'Enable surface finishes and set optional per-part surcharges.'],
     'patterns' => ['label' => 'Patterns', 'subtitle' => 'Availability & surcharges', 'desc' => 'Enable surface patterns and set optional per-part surcharges.'],
 ];
-
-$templateSwatches = static function (array $template) use ($colorsById): array {
-    $hexes = [];
-    foreach ($template['components'] ?? [] as $part) {
-        if (!empty($part['retired'])) continue;
-        $cid = ($part['defaultColorOffset'] ?? 101) + 2000;
-        $hex = $colorsById[$cid]['hex'] ?? null;
-        if ($hex && !in_array($hex, $hexes, true)) $hexes[] = $hex;
-        if (count($hexes) >= 6) break;
-    }
-    return $hexes;
-};
 ?>
-<link rel="stylesheet" href="<?= request_escape(app_url('src/css/inventory.css?v=16')) ?>">
+<link rel="stylesheet" href="<?= request_escape(app_url('src/css/inventory.css?v=17')) ?>">
 <?php if ($tplStockTracked): ?>
 <template data-template-stock-modal>
 <form method="post" action="<?= request_escape($actionUrl) ?>" class="stock-modal-form">
@@ -73,90 +54,61 @@ $templateSwatches = static function (array $template) use ($colorsById): array {
 </form>
 </template>
 <?php endif; ?>
-<div class="tpl-workspace">
-    <div class="admin-template-cards" role="navigation" aria-label="Available templates">
-        <?php foreach ($catalogData['templates'] as $choice):
-            $isCurrent = $choice['id'] === $tpl['id'];
-            $isAvailable = $choice['availableForNew'] ?? true;
-            $choiceStockTracked = !empty($choice['stockTracked']);
-            $choiceStockTotal = (int) ($choice['totalStock'] ?? 0);
-            $choiceOutOfStock = $choiceStockTracked && $choiceStockTotal === 0;
-            $choicePartsCount = count(array_filter($choice['components'] ?? [], fn($p) => empty($p['retired'])));
-            $choiceSwatches = $templateSwatches($choice);
-            $choiceBadgeClass = !$isAvailable ? ' is-paused' : ($choiceOutOfStock ? ' is-empty' : ' is-available');
-            $choiceBadgeText = !$isAvailable ? 'Unavailable' : ($choiceOutOfStock ? 'Out of stock' : 'Available');
-        ?>
-        <a class="admin-template-card" href="<?= request_escape(admin_request_url(['view' => 'templates']) . '&template_id=' . (int) $choice['id'] . '#template-editor') ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
-            <div class="tpl-card-thumb">
-                <img src="<?= request_escape(app_url($choice['preview'])) ?>" alt="" width="112" height="84">
-            </div>
-            <div class="tpl-card-body">
-                <div class="tpl-card-top">
+<div class="tpl-workspace tpl-master-detail">
+    <aside class="tpl-selector-rail" aria-label="3D shoe templates">
+        <div class="tpl-rail-head">
+            <span class="tpl-rail-title">Templates</span>
+            <span class="tpl-rail-count"><?= count($catalogData['templates']) ?></span>
+        </div>
+        <div class="admin-template-cards" role="navigation" aria-label="Available templates">
+            <?php foreach ($catalogData['templates'] as $choice):
+                $isCurrent = $choice['id'] === $tpl['id'];
+                $isAvailable = $choice['availableForNew'] ?? true;
+                $choiceStockTracked = !empty($choice['stockTracked']);
+                $choiceStockTotal = (int) ($choice['totalStock'] ?? 0);
+                $choiceOutOfStock = $choiceStockTracked && $choiceStockTotal === 0;
+                $dotTone = !$isAvailable ? 'is-paused' : ($choiceOutOfStock ? 'is-empty' : 'is-available');
+                $railMeta = !$isAvailable ? 'Paused' : ($choiceOutOfStock ? 'Out of stock' : ($choiceStockTracked ? number_format($choiceStockTotal) . ' ' . ($choiceStockTotal === 1 ? 'pair' : 'pairs') : 'Available'));
+            ?>
+            <a class="admin-template-card" href="<?= request_escape(admin_request_url(['view' => 'templates']) . '&template_id=' . (int) $choice['id'] . '#template-editor') ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
+                <span class="tpl-card-thumb" aria-hidden="true">
+                    <img src="<?= request_escape(app_url($choice['preview'])) ?>" alt="" width="56" height="44">
+                </span>
+                <span class="tpl-card-body">
                     <strong><?= request_escape($choice['name']) ?></strong>
-                    <span class="tpl-badge<?= $choiceBadgeClass ?>"><?= $choiceBadgeText ?></span>
-                </div>
-                <span class="tpl-card-price"><?= request_money((int) $choice['basePriceCentavos']) ?> <small>base · <?= $choicePartsCount ?> parts<?php if ($choiceStockTracked): ?> · <?= number_format($choiceStockTotal) ?> <?= $choiceStockTotal === 1 ? 'pair' : 'pairs' ?><?php endif; ?></small></span>
-                <div class="tpl-card-footer-row">
-                    <?php if ($choiceSwatches): ?>
-                    <span class="tpl-card-swatches" aria-hidden="true">
-                        <?php foreach ($choiceSwatches as $hex): ?><span class="tpl-swatch-dot tpl-swatch-dot--sm" style="background:<?= request_escape($hex) ?>"></span><?php endforeach; ?>
+                    <span class="tpl-card-status">
+                        <span class="tpl-status-dot <?= $dotTone ?>" aria-hidden="true"></span>
+                        <span><?= request_escape($railMeta) ?></span>
                     </span>
-                    <?php endif; ?>
-                    <span class="tpl-card-state<?= $isCurrent ? ' is-editing' : '' ?>">
-                        <?= $isCurrent ? customer_icon('check') . 'Editing' : 'Switch ' . customer_icon('chevron') ?>
-                    </span>
-                </div>
-            </div>
-        </a>
-        <?php endforeach; ?>
-    </div>
+                </span>
+            </a>
+            <?php endforeach; ?>
+        </div>
+        <div class="tpl-rail-foot">
+            <a class="tpl-rail-inventory-link" href="<?= request_escape($tplInventoryLink) ?>">
+                <?= customer_icon('inventory') ?>
+                <span>Manage Inventory</span>
+                <?= customer_icon('chevron') ?>
+            </a>
+        </div>
+    </aside>
 
     <section class="request-panel admin-form-panel admin-template-editor" aria-labelledby="template-editor">
         <header class="tpl-editor-header">
             <div class="tpl-editor-identity">
-                <img src="<?= request_escape(app_url($tpl['preview'])) ?>" alt="" width="64" height="50">
-                <div>
-                    <p class="tpl-eyebrow">Template configuration</p>
-                    <h2 id="template-editor" tabindex="-1"><?= request_escape($tpl['name']) ?></h2>
-                    <div class="tpl-header-pills">
-                        <span class="tpl-badge<?= !$tplAvailable ? ' is-paused' : ($tplStockTracked && $tplTotalStock === 0 ? ' is-empty' : ' is-available') ?>" data-tpl-avail-badge><?= !$tplAvailable ? 'Paused' : ($tplStockTracked && $tplTotalStock === 0 ? 'Out of stock' : 'Accepting orders') ?></span>
-                        <span class="tpl-meta-chip"><?= request_money((int) $tpl['basePriceCentavos']) ?> base</span>
-                        <span class="tpl-meta-chip"><?= count($activeParts) ?> parts</span>
-                        <?php if ($tplStockTracked): ?>
-                        <span class="tpl-meta-chip<?= $tplTotalStock === 0 ? ' is-alert' : '' ?>"><?= number_format($tplTotalStock) ?> <?= $tplTotalStock === 1 ? 'pair' : 'pairs' ?> in stock</span>
-                        <?php endif; ?>
-                        <span class="tpl-meta-chip"><?= $enabledColorsCount ?> / <?= count($catalogData['colors']) ?> colors</span>
-                    </div>
-                </div>
+                <span class="tpl-editor-thumb" aria-hidden="true">
+                    <img src="<?= request_escape(app_url($tpl['preview'])) ?>" alt="" width="48" height="38">
+                </span>
+                <h2 id="template-editor" tabindex="-1"><?= request_escape($tpl['name']) ?></h2>
             </div>
-            <details class="tpl-help">
-                <summary><?= customer_icon('info') ?><span>How availability works</span></summary>
-                <p>Customers can only order sizes with available stock while the template is active. Stock changes sync directly with Inventory and Movement History.</p>
-            </details>
+            <span class="tpl-badge<?= !$tplAvailable ? ' is-paused' : ($tplStockTracked && $tplTotalStock === 0 ? ' is-empty' : ' is-available') ?>" data-tpl-avail-badge><?= !$tplAvailable ? 'Paused' : ($tplStockTracked && $tplTotalStock === 0 ? 'Out of stock' : 'Accepting orders') ?></span>
         </header>
-
-        <nav class="tpl-quick-nav" aria-label="Configuration sections">
-            <div class="tpl-quick-nav-links">
-                <a class="tpl-jump-pill" href="#tpl-sec-basics" data-tpl-jump="tpl-sec-basics">Basics</a>
-                <?php if ($tplStockTracked): ?><a class="tpl-jump-pill" href="#tpl-sec-stock" data-tpl-jump="tpl-sec-stock">Stock</a><?php endif; ?>
-                <?php if ($tpl['id'] === 102): ?><a class="tpl-jump-pill" href="#tpl-sec-themes" data-tpl-jump="tpl-sec-themes">Themes</a><?php endif; ?>
-                <a class="tpl-jump-pill" href="#tpl-sec-parts" data-tpl-jump="tpl-sec-parts">Starting colors</a>
-                <a class="tpl-jump-pill" href="#tpl-sec-colors" data-tpl-jump="tpl-sec-colors">Colors</a>
-                <a class="tpl-jump-pill" href="#tpl-sec-finishes" data-tpl-jump="tpl-sec-finishes">Materials</a>
-                <a class="tpl-jump-pill" href="#tpl-sec-patterns" data-tpl-jump="tpl-sec-patterns">Patterns</a>
-            </div>
-            <button type="button" class="tpl-expand-btn" data-tpl-expand-all aria-pressed="false">Expand all</button>
-        </nav>
 
         <form class="tpl-form" action="<?= request_escape($actionUrl) ?>" method="post" data-tpl-dirty-form>
             <?php $settingsFields('templates'); ?>
             <input type="hidden" name="template_id" value="<?= (int) $tpl['id'] ?>">
 
             <div class="tpl-section tpl-section--basics" id="tpl-sec-basics">
-                <div class="tpl-section-label">
-                    <h3>Template basics</h3>
-                    <span class="tpl-scope-tag">This template</span>
-                </div>
                 <div class="request-two-columns tpl-basics-grid">
                     <div class="request-field">
                         <label for="template-name">Template name</label>
@@ -173,7 +125,6 @@ $templateSwatches = static function (array $template) use ($colorsById): array {
                 <label class="tpl-availability-card">
                     <span class="tpl-availability-copy">
                         <strong>Available for new orders</strong>
-                        <small>Customers can start and submit new 3D customizer orders with this template.</small>
                     </span>
                     <span class="tpl-switch">
                         <input type="checkbox" name="available" value="1" data-tpl-avail-toggle <?= $tplAvailable ? 'checked' : '' ?>>
@@ -185,20 +136,14 @@ $templateSwatches = static function (array $template) use ($colorsById): array {
             <?php if ($tplStockTracked): ?>
             <div class="tpl-section tpl-section--stock" id="tpl-sec-stock">
                 <div class="tpl-section-label tpl-stock-head">
-                    <div>
-                        <h3>Stock by size</h3>
-                        <p class="tpl-stock-sub"><?= number_format($tplTotalStock) ?> <?= $tplTotalStock === 1 ? 'pair' : 'pairs' ?> available across <?= $tplAvailSizes ?> of <?= count($tpl['sizes']) ?> sizes<?php if ($tplLowSizes): ?> · <?= $tplLowSizes ?> low<?php endif; ?><?php if ($tplOutSizes): ?> · <?= $tplOutSizes ?> out of stock<?php endif; ?>. Click any size to stock in or stock out.</p>
-                    </div>
-                    <div class="tpl-stock-head-actions">
-                        <span class="tpl-scope-tag">Synced with Inventory</span>
-                    </div>
+                    <h3>Stock by size</h3>
+                    <span class="tpl-stock-summary"><?= number_format($tplTotalStock) ?> <?= $tplTotalStock === 1 ? 'pair' : 'pairs' ?> in stock</span>
                 </div>
                 <ul class="tpl-stock-grid" aria-label="<?= request_escape($tpl['name'] . ' stock by size') ?>">
                     <?php foreach ($tpl['sizes'] as $sizeRow):
                         $eu = (int) $sizeRow['value'];
                         $qty = (int) ($sizeRow['stock'] ?? 0);
                         $state = $qty === 0 ? 'is-empty' : ($qty <= 5 ? 'is-low' : 'is-ok');
-                        $statusText = $qty === 0 ? 'Out of stock' : ($qty <= 5 ? 'Low stock' : 'In stock');
                     ?>
                     <li>
                         <button
@@ -212,11 +157,15 @@ $templateSwatches = static function (array $template) use ($colorsById): array {
                             aria-label="<?= request_escape('Adjust stock for ' . $tpl['name'] . ' size ' . $eu . ', currently ' . $qty . ' pairs') ?>"
                         >
                             <span class="tpl-stock-tile-top">
-                                <strong class="tpl-stock-size">Size <?= $eu ?></strong>
+                                <strong class="tpl-stock-size"><?= $eu ?></strong>
                                 <span class="tpl-stock-edit-icon" aria-hidden="true"><?= customer_icon('edit') ?></span>
                             </span>
                             <span class="tpl-stock-qty"><strong><?= $qty ?></strong> <small><?= $qty === 1 ? 'pair' : 'pairs' ?></small></span>
-                            <span class="tpl-stock-status <?= $state ?>"><?= $statusText ?></span>
+                            <?php if ($qty === 0): ?>
+                                <span class="tpl-stock-status is-empty">Out</span>
+                            <?php elseif ($qty <= 5): ?>
+                                <span class="tpl-stock-status is-low">Low</span>
+                            <?php endif; ?>
                         </button>
                     </li>
                     <?php endforeach; ?>
@@ -230,16 +179,13 @@ $templateSwatches = static function (array $template) use ($colorsById): array {
                     <summary>
                         <span class="tpl-accordion-title">
                             <strong>Color themes</strong>
-                            <small>Preset color palettes for this template</small>
                         </span>
                         <span class="tpl-accordion-meta">
-                            <span class="tpl-scope-tag">This template</span>
-                            <span class="tpl-count-pill" data-tpl-count><?= $enabledThemesCount ?> / <?= count(AdminSettings::THEMES) ?> active</span>
+                            <span class="tpl-count-pill" data-tpl-count><?= $enabledThemesCount ?> / <?= count(AdminSettings::THEMES) ?></span>
                             <?= customer_icon('chevron', 'tpl-accordion-chevron') ?>
                         </span>
                     </summary>
                     <div class="tpl-accordion-body">
-                        <p class="tpl-accordion-note">Themes change colors only. Themes using unavailable colors are automatically omitted from the 3D editor.</p>
                         <div class="tpl-theme-grid">
                             <?php foreach (AdminSettings::THEMES as $key => $label):
                                 $checked = in_array($key, $allowedThemes, true);
@@ -268,10 +214,8 @@ $templateSwatches = static function (array $template) use ($colorsById): array {
                     <summary>
                         <span class="tpl-accordion-title">
                             <strong>Starting colors</strong>
-                            <small>Default color for each shoe part when a customer starts designing</small>
                         </span>
                         <span class="tpl-accordion-meta">
-                            <span class="tpl-scope-tag">This template</span>
                             <span class="tpl-count-pill"><?= count($activeParts) ?> parts</span>
                             <?= customer_icon('chevron', 'tpl-accordion-chevron') ?>
                         </span>
@@ -297,7 +241,13 @@ $templateSwatches = static function (array $template) use ($colorsById): array {
                         </div>
                     </div>
                 </details>
+            </div>
 
+            <div class="tpl-scope-divider tpl-scope-divider--shared">
+                <span class="tpl-scope-heading">Shared options · All templates</span>
+            </div>
+
+            <div class="tpl-accordions">
                 <?php foreach (['colors', 'finishes', 'patterns'] as $group):
                     $meta = $groupMeta[$group];
                     $items = $catalogData[$group];
@@ -307,11 +257,9 @@ $templateSwatches = static function (array $template) use ($colorsById): array {
                     <summary>
                         <span class="tpl-accordion-title">
                             <strong><?= request_escape($meta['label']) ?></strong>
-                            <small><?= request_escape($meta['subtitle']) ?></small>
                         </span>
                         <span class="tpl-accordion-meta">
-                            <span class="tpl-scope-tag tpl-scope-tag--shared">All templates</span>
-                            <span class="tpl-count-pill" data-tpl-count><?= $enabledCount ?> / <?= count($items) ?> active</span>
+                            <span class="tpl-count-pill" data-tpl-count><?= $enabledCount ?> / <?= count($items) ?></span>
                             <?= customer_icon('chevron', 'tpl-accordion-chevron') ?>
                         </span>
                     </summary>
@@ -373,7 +321,6 @@ $templateSwatches = static function (array $template) use ($colorsById): array {
             <footer class="tpl-editor-footer">
                 <div class="tpl-footer-status">
                     <span class="tpl-dirty-pill" data-tpl-dirty-badge hidden>Unsaved changes</span>
-                    <p><?= customer_icon('info') ?><span>Colors, materials, and patterns apply to all templates. Starting colors and base price apply to this template.</span></p>
                 </div>
                 <button class="request-primary" name="action" value="catalog_settings"><?= customer_icon('check') ?><span>Save template settings</span></button>
             </footer>

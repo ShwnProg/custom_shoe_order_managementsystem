@@ -20,14 +20,35 @@
  */
  require_once __DIR__.'/icon.php'; if($opAdmin || $opPaymentStage || $opPayments || $opKind==='ready'): ?>
 <section class="request-panel ops-panel order-payment-card" aria-labelledby="payment-records-title">
- <?php if(!$opAdmin):require __DIR__.'/customer-payment-summary.php';else: ?>
- <h2 id="payment-records-title">Payments</h2>
- <p>Card payments are confirmed by Stripe. Review collections and refunds below.</p>
- <?php if(!empty($opWork['reservation_expires_at'])&&$opWork['stock_state']==='reserved'): ?><p class="ready-payment-note">These shoes are temporarily reserved. Complete payment within one hour of checkout or quote acceptance. An unfinished payment is checked before stock is released.</p><?php elseif($opWork['stock_state']==='released'&&!in_array($opOrder['status'],['cancelled','rejected','completed'],true)&&($opKind==='ready'||($opOrder['shoe_source']??'')==='catalog')): ?><p class="ready-payment-note">The unpaid reservation was released. Stock will be checked again when payment is retried.</p><?php endif; ?>
+ <?php if(!$opAdmin):require __DIR__.'/customer-payment-summary.php';else:
+ $opClosedOrder = in_array($opOrder['status'], ['cancelled', 'rejected'], true);
+ $opBalanceCentavos = $opDue !== false ? max(0, (int) $opDue - $opTotals['received']) : null;
+ $opSettled = !$opClosedOrder && $opDue !== false && $opBalanceCentavos === 0 && (int) $opDue > 0;
+ ?>
+ <div class="order-payment-head">
+  <div>
+   <h2 id="payment-records-title">Payments</h2>
+   <p>Card payments are confirmed by Stripe. Review collections and refunds below.</p>
+  </div>
+  <?php if ($opSettled): ?>
+   <span class="ui-badge ui-badge--success">Paid in full</span>
+  <?php elseif ($opClosedOrder): ?>
+   <span class="ui-badge ui-badge--neutral">Closed</span>
+  <?php elseif ($opDue !== false): ?>
+   <span class="ui-badge ui-badge--warning">Balance due</span>
+  <?php endif; ?>
+ </div>
+ <?php if(!$opSettled&&!empty($opWork['reservation_expires_at'])&&$opWork['stock_state']==='reserved'): ?><p class="ready-payment-note">These shoes are temporarily reserved. Complete payment within one hour of checkout or quote acceptance. An unfinished payment is checked before stock is released.</p><?php elseif($opWork['stock_state']==='released'&&!in_array($opOrder['status'],['cancelled','rejected','completed'],true)&&($opKind==='ready'||($opOrder['shoe_source']??'')==='catalog')): ?><p class="ready-payment-note">The unpaid reservation was released. Stock will be checked again when payment is retried.</p><?php endif; ?>
  <?php if($opStripeActive): ?><p class="request-notice">The customer has an open card payment. Ask them to check or close it before recording another payment or cancellation.</p><?php endif; ?>
  <?php $opShop=(new AdminSettings($ops))->get('shop',[]);if(!$opAdmin)foreach(['pickup'=>'Pickup information','contact'=>'Shop contact'] as $settingKey=>$settingLabel):if(empty($opShop[$settingKey])||($settingKey==='pickup'&&!$opPaymentStage))continue; ?><p><strong><?= $settingLabel ?></strong><br><?= nl2br(request_escape($opShop[$settingKey])) ?></p><?php endforeach; ?>
  <?php if($opWork['legacy_verified'] && $opAdmin): ?><p class="request-notice">This order has a historical verified-payment flag. Its original received amount and reference were not recorded. Existing approval is preserved; the ledger below shows only recorded entries.</p><?php endif; ?>
- <dl class="request-pricing"><div><dt><?= in_array($opOrder['status'],['cancelled','rejected'],true)?'Original order total':'Order total' ?></dt><dd><?= $opDue!==false?request_money((int)$opDue):'Awaiting quote' ?></dd></div><div><dt>Payments received</dt><dd><?= request_money($opTotals['received']) ?></dd></div><?php if($opAdmin || $opTotals['refunded']): ?><div><dt>Refunded</dt><dd><?= request_money($opTotals['refunded']) ?></dd></div><?php endif; ?><?php if($opAdmin || $opTotals['refund_pending']): ?><div><dt>Pending refunds</dt><dd><?= request_money($opTotals['refund_pending']) ?></dd></div><?php endif; ?><div><dt>Balance due</dt><dd><?= in_array($opOrder['status'],['cancelled','rejected'],true)?'No further payment due':($opDue!==false?request_money(max(0,(int)$opDue-$opTotals['received'])):'Awaiting quote') ?></dd></div></dl>
+ <dl class="request-pricing order-payment-metrics">
+  <div><dt><?= $opClosedOrder?'Original total':'Order total' ?></dt><dd><?= $opDue!==false?request_money((int)$opDue):'Awaiting quote' ?></dd></div>
+  <div><dt>Received</dt><dd><?= request_money($opTotals['received']) ?></dd></div>
+  <?php if($opTotals['refunded'] > 0): ?><div><dt>Refunded</dt><dd><?= request_money($opTotals['refunded']) ?></dd></div><?php endif; ?>
+  <?php if($opTotals['refund_pending'] > 0): ?><div><dt>Pending refunds</dt><dd><?= request_money($opTotals['refund_pending']) ?></dd></div><?php endif; ?>
+  <div class="<?= $opSettled ? 'is-settled' : '' ?>"><dt>Balance due</dt><dd><?= $opClosedOrder?'₱0.00':($opDue!==false?request_money((int)$opBalanceCentavos):'Awaiting quote') ?></dd></div>
+ </dl>
  <?php if ($opPayments): ?><details class="order-inline-disclosure" <?= $opAdmin&&$opPending?'open':'' ?>><summary><span>Payment history (<?= count($opPayments) ?>)</span><?= customer_icon('chevron','order-disclosure-chevron') ?></summary><?php endif; ?>
  <?php $linkedRefundPayments=[];if(RefundRequests::installed($conn))$linkedRefundPayments=array_column($ops->query('SELECT id,payment_id FROM refund_requests WHERE order_kind=? AND order_id=? AND payment_id IS NOT NULL',[$opKind,$opOrder['id']])->fetchAll(PDO::FETCH_ASSOC),'id','payment_id'); ?>
  <?php foreach($opPayments as $payment): ?>

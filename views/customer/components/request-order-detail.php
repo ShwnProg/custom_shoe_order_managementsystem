@@ -79,36 +79,55 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <section class="request-panel order-items-card" id="order-design">
             <div class="request-summary">
                 <h2><?= $studio ? '3D design details' : 'Design details' ?></h2>
+                <span class="order-source-chip"><?= $studio ? '3D design' : ($own ? 'Customer-owned pair' : 'VELTRA pair') ?></span>
             </div>
             <div class="order-design-body">
-                <?php if ($images || ($catalog && !empty($shoe['image']))): ?>
-                <div class="order-design-media">
-                    <?php if ($catalog && !empty($shoe['image'])): ?>
-                        <figure class="order-design-thumb"><img src="<?= request_escape(app_url($shoe['image'])) ?>" alt="<?= request_escape($shoe['name']) ?>"></figure>
+                <?php
+                    $hasBaseThumb = $catalog && !empty($shoe['image']);
+                    $hasSprite = $hasBaseThumb && isset($shoe['sprite_column'], $shoe['sprite_row']) && $shoe['sprite_column'] !== '' && $shoe['sprite_row'] !== '' && $shoe['sprite_column'] !== null && $shoe['sprite_row'] !== null;
+                    $spriteStyle = $hasSprite
+                        ? 'position:absolute;max-width:none;width:300%;height:300%;left:' . (-100 * (int) $shoe['sprite_column']) . '%;top:' . (-100 * (int) $shoe['sprite_row']) . '%;object-fit:fill;border:0;'
+                        : '';
+                ?>
+                <div class="order-shoe-strip">
+                    <?php if ($hasBaseThumb): ?>
+                    <figure class="order-design-thumb<?= $hasSprite ? ' is-sprite' : '' ?>">
+                        <img src="<?= request_escape(app_url($shoe['image'])) ?>" alt="<?= request_escape($shoe['name'] ?? 'Selected shoe') ?>" <?= $spriteStyle !== '' ? 'style="' . request_escape($spriteStyle) . '"' : '' ?>>
+                    </figure>
                     <?php endif; ?>
-                    <?php if ($images): $referenceTotal = CustomDesignRequests::referenceCount($images); ?>
+                    <div class="order-design-info">
+                        <?php if ($studio): ?>
+                            <p class="order-design-title"><strong><?= request_escape($shoe['name']) ?></strong><span><?= request_escape($shoe['template_name']) ?> &middot; Size <?= (int) $shoe['eu_size'] ?> &middot; Qty <?= (int) $shoe['quantity'] ?></span></p>
+                            <?php if (!$quote && isset($shoe['pricing'])): ?>
+                                <p class="order-design-estimate"><?= $fixedStudio ? 'Design subtotal' : 'Calculated design price' ?>: <strong><?= request_money((int) $shoe['pricing']['lineCentavos']) ?></strong> <small>(<?= request_money((int) $shoe['pricing']['unitCentavos']) ?> &times; <?= (int) $shoe['quantity'] ?>)</small></p>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <p class="order-design-title"><strong><?= $own ? 'Customer-owned shoes' : request_escape($shoe['name'] ?? 'Custom shoe design') ?></strong><?php if (!$own && !empty($shoe['color'])): ?><span><?= request_escape($shoe['color'] . ' · Size ' . (int) ($shoe['eu_size'] ?? 0)) ?></span><?php endif; ?></p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <?php if ($order['notes'] !== ''): ?>
+                <div class="order-design-notes">
+                    <h3>Design notes</h3>
+                    <p class="request-text"><?= nl2br(request_escape($order['notes'])) ?></p>
+                </div>
+                <?php endif; ?>
+
+                <?php if ($images): $referenceTotal = CustomDesignRequests::referenceCount($images); ?>
+                <div class="order-design-media">
+                    <div class="order-media-head">
+                        <h3><?= $studio ? 'Design preview' : 'Submitted references' ?> <span class="order-media-count"><?= count($images) ?></span></h3>
+                        <span class="order-media-hint">Click to enlarge</span>
+                    </div>
                     <div class="request-review-images">
                         <?php foreach ($images as $kind): ?>
                             <?php $url = request_image_url($kind, $id); $imgLabel = CustomDesignRequests::imageLabel($kind, $referenceTotal); ?>
                             <a data-image-preview aria-haspopup="dialog" href="<?= request_escape($url) ?>" <?= $studio && $kind === 'reference' ? 'data-studio-reference-preview' : '' ?>><img src="<?= request_escape($url) ?>" alt="<?= request_escape($imgLabel) ?>"><span><?= request_escape($imgLabel) ?></span></a>
                         <?php endforeach; ?>
                     </div>
-                    <?php endif; ?>
                 </div>
                 <?php endif; ?>
-                <div class="order-design-info">
-                    <?php if ($studio): ?>
-                        <p class="order-design-title"><strong><?= request_escape($shoe['name']) ?></strong><span><?= request_escape($shoe['template_name']) ?> &middot; Size <?= (int) $shoe['eu_size'] ?> &middot; Qty <?= (int) $shoe['quantity'] ?></span></p>
-                        <?php if (!$quote && isset($shoe['pricing'])): ?>
-                            <p class="order-design-estimate"><?= $fixedStudio ? 'Design subtotal' : 'Calculated design price' ?>: <strong><?= request_money((int) $shoe['pricing']['lineCentavos']) ?></strong> <small>(<?= request_money((int) $shoe['pricing']['unitCentavos']) ?> &times; <?= (int) $shoe['quantity'] ?>)</small></p>
-                        <?php endif; ?>
-                    <?php else: ?>
-                        <p class="order-design-title"><strong><?= $own ? 'Customer-owned shoes' : request_escape($shoe['name'] ?? 'Custom shoe design') ?></strong><?php if (!$own && !empty($shoe['color'])): ?><span><?= request_escape($shoe['color'] . ' · Size ' . (int) ($shoe['eu_size'] ?? 0)) ?></span><?php endif; ?></p>
-                    <?php endif; ?>
-                    <?php if ($order['notes'] !== ''): ?>
-                        <div class="order-design-notes"><h3>Design notes</h3><p class="request-text"><?= nl2br(request_escape($order['notes'])) ?></p></div>
-                    <?php endif; ?>
-                </div>
             </div>
             <?php if ($studio && !empty($shoe['components'])): ?>
             <details class="order-inline-disclosure">
@@ -156,12 +175,25 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <?= $adminActionPanel ?>
         <section class="request-panel order-rail-card">
             <h2>Customer &amp; delivery</h2>
+            <?php
+                $customerFullName = trim($order['firstname'] . ' ' . $order['lastname']);
+                $requestContact = !empty($shoe['request_details']) ? $shoe['request_details'] : null;
+                $sameRecipient = $requestContact && strcasecmp(trim((string) ($requestContact['contact_name'] ?? '')), $customerFullName) === 0;
+            ?>
             <div class="order-rail-section">
-                <p class="order-rail-person"><strong><?= request_escape(trim($order['firstname'] . ' ' . $order['lastname'])) ?></strong><span><?= request_escape($order['email']) ?></span></p>
+                <p class="order-rail-person">
+                    <strong><?= request_escape($customerFullName) ?></strong>
+                    <span><?= request_escape($order['email']) ?></span>
+                    <?php if ($sameRecipient && !empty($requestContact['contact_phone'])): ?>
+                        <span><?= request_escape($requestContact['contact_phone']) ?></span>
+                    <?php endif; ?>
+                </p>
             </div>
-            <?php if (!empty($shoe['request_details'])): $requestContact = $shoe['request_details']; ?>
+            <?php if ($requestContact): ?>
             <dl class="order-rail-meta">
+                <?php if (!$sameRecipient): ?>
                 <div><dt>Recipient</dt><dd><?= request_escape($requestContact['contact_name']) ?><br><?= request_escape($requestContact['contact_phone']) ?></dd></div>
+                <?php endif; ?>
                 <div><dt><?= $requestContact['fulfillment'] === 'pickup' ? 'Fulfillment' : 'Delivery address' ?></dt><dd><?= $requestContact['fulfillment'] === 'pickup' ? 'Store pickup' : (!empty($requestContact['delivery_address']) ? nl2br(request_escape($requestContact['delivery_address'])) : 'Delivery') ?></dd></div>
             </dl>
             <?php endif; ?>

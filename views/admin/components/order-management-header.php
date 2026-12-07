@@ -55,7 +55,8 @@ if ($flowProgress['completed']) {
     } elseif (DeliveryWorkflow::managed($manageOrder) && ($manageReady || !in_array($manageStatus, ['under_review', 'changes_requested', 'quoted', 'declined'], true))) {
         if (!empty($manageWork['confirmed_at'])) {
             $handler = empty($manageWork['assignee']) ? 'Admin' : 'Assigned Staff';
-            $adminSummary = $handler . ' · Currently in ' . strtolower(str_replace('_', ' ', $manageStage)) . '.';
+            $stageText = ucfirst(str_replace('_', ' ', $manageStage));
+            $adminSummary = $handler . ' · ' . $stageText . '.';
         } elseif (($manageOrder['payment_method'] ?? 'card') === 'cod' || $manageReceived >= (int) ($manageOrder['due_centavos'] ?? 0)) {
             $adminSummary = 'Admin · Ready to confirm and choose a handler.';
         } else {

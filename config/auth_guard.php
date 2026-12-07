@@ -16,10 +16,14 @@ function authenticated_user(PDO $conn,bool $touchActivity=true): ?array
     $user = $statement->fetch(PDO::FETCH_ASSOC);
 
     $now=time();$idle=$user&&$user['role']==='admin'?1800:7200;
-    $expired=isset($_SESSION['auth_last_seen'])&&$now-(int)$_SESSION['auth_last_seen']>$idle;
-    $expired=$expired||(isset($_SESSION['auth_started'])&&$now-(int)$_SESSION['auth_started']>28800);
+    $timedOut=isset($_SESSION['auth_last_seen'])&&$now-(int)$_SESSION['auth_last_seen']>$idle;
+    $timedOut=$timedOut||(isset($_SESSION['auth_started'])&&$now-(int)$_SESSION['auth_started']>28800);
+    $expired=$timedOut;
     if ($user&&DeliveryWorkflow::installed($conn)&&!(new AdminOperations($conn))->query('SELECT active FROM users WHERE user_id=?',[$user['user_id']])->fetchColumn())$expired=true;
     if (!$user || $expired || (int) $user['session_version'] !== (int) $_SESSION['session_version'] || ($user['role']==='admin'&&!AdminAccess::allowed($conn,(int)$user['user_id']))) {
+        if ($user && $timedOut) {
+            AuthSecurity::recordSession($conn, (int) $user['user_id'], (string) $user['role'], 'Session expired', ['sign_out_reason' => 'inactivity_timeout']);
+        }
         session_unset();
         session_destroy();
         return null;

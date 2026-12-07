@@ -16,9 +16,13 @@ if (in_array($kind, ['reference', 'reference_2', 'reference_3', 'reference_4', '
         if ($user) {
             $requests = new CustomDesignRequests($conn);
             $owner = (int) $user['user_id'];
-            try { if ($requests->find($id, $owner) || ($requests->isAdmin($owner) && $requests->find($id, null)) || (DeliveryWorkflow::staff($conn,$owner) && (new DeliveryWorkflow($conn))->access('request',$id,$owner))) {
-                $image = $requests->image($id, $kind);
-            } } catch(DomainException) { $image=null; }
+            try {
+                if ($requests->find($id, $owner) || ($requests->isAdmin($owner) && $requests->find($id, null)) || (DeliveryWorkflow::staff($conn, $owner) && (new DeliveryWorkflow($conn))->access('request', $id, $owner))) {
+                    $image = $requests->image($id, $kind);
+                }
+            } catch (DomainException) {
+                $image = null;
+            }
         }
     }
 }
@@ -33,4 +37,3 @@ header('Content-Length: ' . strlen($image['content']));
 if ($_SERVER['REQUEST_METHOD'] !== 'HEAD') {
     echo $image['content'];
 }
-

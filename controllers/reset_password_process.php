@@ -61,4 +61,3 @@ try {
     error_log('[VELTRA password reset] ' . $error->getMessage());
     json_response(false, 'We could not update your password right now. Please try again.', [], 500);
 }
-

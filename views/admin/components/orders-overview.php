@@ -61,16 +61,24 @@ $hasActiveFilters = $search !== '' || $stageFilter !== 'all' || $typeFilter !== 
             <form class="ui-auto-search" method="get" data-auto-search role="search" aria-label="Search orders">
                 <input type="hidden" name="view" value="orders">
                 <?php if ($stageFilter !== 'all'): ?><input type="hidden" name="stage" value="<?= request_escape($stageFilter) ?>"><?php endif; ?>
-                <?php if ($typeFilter !== 'all'): ?><input type="hidden" name="type" value="<?= request_escape($typeFilter) ?>"><?php endif; ?>
                 <label class="sr-only" for="order-search">Search orders</label>
                 <div class="admin-search">
                     <?= customer_icon('search') ?>
-                    <input id="order-search" type="search" name="q" value="<?= request_escape($search) ?>" placeholder="Order number or customer" maxlength="100" autocomplete="off">
+                    <input id="order-search" type="search" name="q" value="<?= request_escape($search) ?>" placeholder="Search order # or customer..." maxlength="100" autocomplete="off">
                     <button type="button" class="ui-search-clear" data-search-clear aria-label="Clear search" <?= $search === '' ? 'hidden' : '' ?>><?= customer_icon('x') ?></button>
                 </div>
+                <label class="sr-only" for="order-type-filter">Order type</label>
+                <select id="order-type-filter" name="type" class="order-type-select" aria-label="Filter by order type" onchange="this.form.submit()">
+                    <?php foreach (($typeChoices ?? ['all' => 'All types', 'ready' => 'Ready-to-wear', 'studio' => '3D Design', 'reference' => 'Reference Design']) as $tKey => $tLabel): ?>
+                        <option value="<?= request_escape($tKey) ?>" <?= $typeFilter === $tKey ? 'selected' : '' ?>><?= request_escape($tLabel) ?></option>
+                    <?php endforeach; ?>
+                </select>
                 <noscript><button class="ui-btn--secondary" type="submit">Search</button></noscript>
             </form>
-            <?php if ($hasActiveFilters): ?><a class="ui-btn--ghost" href="<?= request_escape($base) ?>">Clear filters</a><?php endif; ?>
+            <div class="order-tools-right">
+                <?php if ($hasActiveFilters): ?><a class="ui-btn--ghost" href="<?= request_escape($base) ?>">Reset</a><?php endif; ?>
+                <span class="order-tools-summary"><?= number_format((int) $orderTotal) ?> <?= (int) $orderTotal === 1 ? 'order' : 'orders' ?></span>
+            </div>
         </div>
     </div>
 

@@ -143,7 +143,7 @@ try {
     ]);
 
     auth_session_start();
-    $destination=AuthSecurity::login($conn,$result['user'],request_login_destination($conn,(int)$result['user']['user_id'],$_POST['request_draft']??null));
+    $destination=AuthSecurity::login($conn,$result['user'],request_login_destination($conn,(int)$result['user']['user_id'],$_POST['request_draft']??null),'google');
     unset($_SESSION['csrf_token']);
 
     json_response(true, $result['created'] ? 'Your VELTRA account is ready.' : 'Welcome back to VELTRA.', [

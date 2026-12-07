@@ -14,6 +14,17 @@ if (!csrf_is_valid($_POST['csrf_token'] ?? null)) {
 }
 
 auth_session_start();
+$logoutUserId = (int) ($_SESSION['user_id'] ?? 0);
+if ($logoutUserId > 0) {
+    try {
+        require_once __DIR__ . '/../autoload.php';
+        if (isset($conn) && $conn instanceof PDO) {
+            AuthSecurity::recordLogout($conn, $logoutUserId, 'manual');
+        }
+    } catch (Throwable $error) {
+        error_log('Logout audit unavailable: ' . get_class($error));
+    }
+}
 $_SESSION = [];
 
 if (ini_get('session.use_cookies')) {
