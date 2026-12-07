@@ -7,8 +7,8 @@
 require __DIR__.'/../../autoload.php';require_once __DIR__.'/../../config/admin_requests.php';require_once __DIR__.'/../customer/components/icon.php';
 header('Cache-Control: private, no-store');$currentUser=require_authenticated_user($conn);$actor=(int)$currentUser['user_id'];
 if(!DeliveryWorkflow::staff($conn,$actor)){http_response_code(403);exit('Staff access required.');}
-$section=is_string($_GET['view']??null)?$_GET['view']:'dashboard';if(!in_array($section,['dashboard','tasks','products','inventory','template_inventory','profile','returns'],true)){http_response_code(404);exit;}
-$title=['dashboard'=>'Dashboard','tasks'=>'My Tasks','products'=>'Products','inventory'=>($_GET['source']??'')==='templates'?'3D Templates Inventory':'Ready-to-wear Inventory','template_inventory'=>'3D Templates Inventory','profile'=>'Profile','returns'=>'Returns & Refunds'][$section];$context=[];$id=0;$ops=new AdminOperations($conn);$flash=request_take_flash();
+$section=is_string($_GET['view']??null)?$_GET['view']:'dashboard';if(!in_array($section,['dashboard','tasks','products','inventory','template_inventory','profile','returns','audit'],true)){http_response_code(404);exit;}
+$title=['dashboard'=>'Dashboard','tasks'=>'My Tasks','products'=>'Products','inventory'=>($_GET['source']??'')==='templates'?'3D Templates Inventory':'Ready-to-wear Inventory','template_inventory'=>'3D Templates Inventory','profile'=>'Profile','returns'=>'Returns & Refunds','audit'=>'Activity Log'][$section];$context=[];$id=0;$ops=new AdminOperations($conn);$flash=request_take_flash();
 if($section==='profile'){require __DIR__.'/../customer/profile.php';exit;}
 $kind=is_string($_GET['kind']??null)?$_GET['kind']:'';$orderId=(int)($_GET['order']??0);
 if($orderId){$section='tasks';try{$wfOrder=(new DeliveryWorkflow($conn))->access($kind,$orderId,$actor);$wfKind=$kind;$title='Order '.($kind==='ready'?ready_order_number($orderId):request_number($orderId));}catch(DomainException){http_response_code(404);exit('Assigned order not found.');}}
@@ -112,6 +112,9 @@ elseif($section==='products'):
 elseif(in_array($section,['inventory','template_inventory'],true)):
     require __DIR__.'/../admin/components/inventory-controller.php';
     $renderInventory = require __DIR__.'/../admin/components/inventory-page.php'; $renderInventory(...$inventoryViewModel);
+elseif($section==='audit'):
+    $auditScopeActorId = $actor;
+    require __DIR__.'/../admin/components/audit-page.php';
 else:
     $search=is_string($_GET['q']??null)?trim(mb_substr($_GET['q'],0,100)):'';$stage=is_string($_GET['stage']??null)?$_GET['stage']:'';
     $stages=['confirmed'=>'Confirmed','production'=>'Production','quality_check'=>'Quality check','packing'=>'Packing','shipped'=>'Shipped','delivered'=>'Delivered','completed'=>'Completed','awaiting_admin'=>'Awaiting Admin'];if($stage&&!isset($stages[$stage]))$stage='';

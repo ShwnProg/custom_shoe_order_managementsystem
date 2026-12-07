@@ -106,3 +106,68 @@ test('Activity Log records Admin and Staff sign-in, sign-out, and timeout sessio
         await f.close();
     }
 });
+
+test('Staff Activity Log shows only the signed-in staff member own logs and enforces strict access boundaries', { timeout: 120000 }, async () => {
+    const f = await fixture();
+    try {
+        // Seed two distinct Staff accounts
+        f.php(`
+            $q=$conn->prepare("INSERT INTO users(firstname,lastname,email,password,contact,birthdate,role,active) VALUES(?,?,?,?,?,'2000-01-01','staff',1)");
+            $hash=password_hash(getenv('FIXTURE_PASSWORD'),PASSWORD_DEFAULT);
+            $q->execute(['Alpha','Staffer','alpha@example.test',$hash,'09123456781']);
+            $q->execute(['Beta','Staffer','beta@example.test',$hash,'09123456782']);
+        `);
+        const ids = JSON.parse(f.php(`echo json_encode($conn->query("SELECT email, user_id FROM users WHERE email IN ('alpha@example.test','beta@example.test')")->fetchAll(PDO::FETCH_KEY_PAIR));`));
+        const alphaId = Number(ids['alpha@example.test']);
+        const betaId = Number(ids['beta@example.test']);
+
+        // Record distinct actions for Admin, Staff Alpha, and Staff Beta
+        f.php(`
+            $ops=new AdminOperations($conn);
+            $ops->audit(1,'settings',0,'Admin setting update',null,['reason'=>'ADMIN_ONLY_SENTINEL']);
+            $ops->audit(${alphaId},'inventory',10036,'Stock in',['quantity'=>5],['quantity'=>10,'reason'=>'ALPHA_OWN_RESTOCK_SENTINEL']);
+            $ops->audit(${betaId},'inventory',10036,'Stock out',['quantity'=>10],['quantity'=>8,'reason'=>'BETA_PRIVATE_SENTINEL']);
+        `);
+
+        // Staff Alpha logs in
+        const alpha = f.client();
+        const loginAlpha = await f.login(alpha, 'alpha');
+        assert.equal(loginAlpha.status, 200);
+        assert((await loginAlpha.json()).success === true);
+
+        // Staff Beta logs in too
+        const beta = f.client();
+        const loginBeta = await f.login(beta, 'beta');
+        assert.equal(loginBeta.status, 200);
+        assert((await loginBeta.json()).success === true);
+
+        // Staff Alpha visits their own Activity Log
+        const staffAuditRes = await alpha('/views/staff/workspace.php?view=audit');
+        assert.equal(staffAuditRes.status, 200);
+        const alphaHtml = await staffAuditRes.text();
+        assert(!/Fatal error|Warning:|Notice:|SQLSTATE/.test(alphaHtml), 'No PHP errors on Staff Activity Log');
+        assert(alphaHtml.includes('My activity history'), 'Staff heading rendered');
+        assert(alphaHtml.includes('ALPHA_OWN_RESTOCK_SENTINEL'), 'Staff Alpha sees own inventory log');
+        assert(alphaHtml.includes('Signed in'), 'Staff Alpha sees own sign-in log');
+        assert(alphaHtml.includes('Staff session'), 'Staff session pill rendered');
+        assert(alphaHtml.includes('data-audit-cat="sessions"'), 'Sessions filter pill present');
+        assert(!alphaHtml.includes('data-audit-cat="team"'), 'Admin-only Settings filter pill hidden for Staff');
+        assert(!alphaHtml.includes('ADMIN_ONLY_SENTINEL'), 'Staff Alpha cannot see Admin logs');
+        assert(!alphaHtml.includes('BETA_PRIVATE_SENTINEL'), 'Staff Alpha cannot see Staff Beta logs');
+        assert(!alphaHtml.includes('Beta Staffer'), 'Staff Alpha cannot see Staff Beta session logs');
+        assert(!alphaHtml.includes('customization-requests.php'), 'Staff Activity Log never links to Admin routes');
+        assert(alphaHtml.includes('/views/staff/workspace.php?view=inventory&amp;variant=10036'), 'Inventory record links to Staff inventory route');
+
+        // Staff Alpha is still forbidden from Admin Activity Log
+        const forbiddenAdminAudit = await alpha('/views/admin/customization-requests.php?view=audit');
+        assert.equal(forbiddenAdminAudit.status, 403);
+
+        // Customer is forbidden from Staff Activity Log
+        const customer = f.client();
+        await f.login(customer, 'customer');
+        const forbiddenCustomerAudit = await customer('/views/staff/workspace.php?view=audit');
+        assert.equal(forbiddenCustomerAudit.status, 403);
+    } finally {
+        await f.close();
+    }
+});

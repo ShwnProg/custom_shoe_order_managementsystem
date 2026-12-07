@@ -3,6 +3,15 @@
 /** Font Awesome Free icons. The CDN and shared sizing are loaded by layouts/components/icons.php. */
 function customer_icon(string $name, string $class = ''): string
 {
+    if ($name === 'dashboard') {
+        $classes = trim('system-icon system-icon--svg ' . $class);
+        return '<svg class="' . htmlspecialchars($classes, ENT_QUOTES, 'UTF-8') . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            . '<rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/>'
+            . '<rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/>'
+            . '<rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/>'
+            . '<rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/>'
+            . '</svg>';
+    }
     $icons = [
         'grid' => 'table-cells-large',
         'dashboard' => 'chart-pie',

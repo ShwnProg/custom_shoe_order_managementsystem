@@ -18,7 +18,7 @@ $orderMenuActive = in_array($orderMenuView, ['studio','ready','requests'], true)
 $operationsAvailable=AdminOperations::enabled($conn);
 $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->query('SELECT COUNT(*) FROM admin_notifications WHERE user_id=? AND read_at IS NULL',[(int)$currentUser['user_id']])->fetchColumn():0;
 $topbarTrail=$isStaffRole
-    ? (!empty($orderId)?'My Tasks':(['dashboard'=>'Workspace','tasks'=>'Workspace','returns'=>'Workspace','products'=>'Catalog','inventory'=>'Catalog','template_inventory'=>'Catalog','profile'=>'Account'][$section]??'Staff'))
+    ? (!empty($orderId)?'My Tasks':(['dashboard'=>'Workspace','tasks'=>'Workspace','returns'=>'Workspace','products'=>'Catalog','inventory'=>'Catalog','template_inventory'=>'Catalog','profile'=>'Account','audit'=>'Account'][$section]??'Staff'))
     : (!empty($readyOrder)||!empty($order)?'Orders':(in_array($section,['orders','requests','studio','ready','payments','returns'],true)?'Orders':(in_array($section,['products','templates','inventory','template_inventory'],true)?'Catalog':(in_array($section,['settings','accounts','audit'],true)?'Settings':($section==='reports'?'Administration':'Overview')))));
 ?>
 <!DOCTYPE html>
@@ -48,7 +48,7 @@ $topbarTrail=$isStaffRole
     <?php require __DIR__ . '/components/icons.php'; ?>
 <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/delivery-workflow.css?v=8'),ENT_QUOTES,'UTF-8') ?>">
 <?php if($section==='profile'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/profile.css?v=2')) ?>"><script src="<?= request_escape(app_url('src/js/profile.js?v=1')) ?>" defer></script><?php endif; ?>
-<link rel="stylesheet" href="<?= request_escape(app_url('src/css/ui.css?v=22')) ?>">
+<link rel="stylesheet" href="<?= request_escape(app_url('src/css/ui.css?v=24')) ?>">
 <?php if (in_array($section, ['orders', 'requests', 'studio', 'ready', 'payments', 'production', 'fulfillment'], true)): ?>
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-orders-table.css?v=2')) ?>">
 <?php endif; ?>

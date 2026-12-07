@@ -1,11 +1,27 @@
 <?php
-$auditRows = $ops->query('SELECT a.*,u.firstname,u.lastname,u.role AS actor_role FROM admin_audit a LEFT JOIN users u ON u.user_id=a.actor_id ORDER BY a.id DESC LIMIT 200')->fetchAll(PDO::FETCH_ASSOC);
+$auditScopedToStaff = isset($auditScopeActorId) && (int)$auditScopeActorId > 0;
+$auditActorFilterId = $auditScopedToStaff ? (int)$auditScopeActorId : 0;
+if ($auditScopedToStaff) {
+    $auditRows = $ops->query(
+        'SELECT a.*,u.firstname,u.lastname,u.role AS actor_role FROM admin_audit a LEFT JOIN users u ON u.user_id=a.actor_id WHERE a.actor_id=? ORDER BY a.id DESC LIMIT 200',
+        [$auditActorFilterId]
+    )->fetchAll(PDO::FETCH_ASSOC);
+} else {
+    $auditRows = $ops->query('SELECT a.*,u.firstname,u.lastname,u.role AS actor_role FROM admin_audit a LEFT JOIN users u ON u.user_id=a.actor_id ORDER BY a.id DESC LIMIT 200')->fetchAll(PDO::FETCH_ASSOC);
+}
 $userNames = [];
 $userRoles = [];
 foreach ($ops->query('SELECT user_id, firstname, lastname, email, role FROM users')->fetchAll(PDO::FETCH_ASSOC) as $u) {
     $uid = (int)$u['user_id'];
-    $userNames[$uid] = trim(($u['firstname'] ?? '') . ' ' . ($u['lastname'] ?? '')) ?: ($u['email'] ?? ('User #' . $uid));
+    $fullName = trim(($u['firstname'] ?? '') . ' ' . ($u['lastname'] ?? ''));
+    $userNames[$uid] = $fullName !== '' ? $fullName : ($auditScopedToStaff ? ('User #' . $uid) : ($u['email'] ?? ('User #' . $uid)));
     $userRoles[$uid] = strtolower((string)($u['role'] ?? ''));
+}
+$staffAssignedOrders = [];
+if ($auditScopedToStaff) {
+    foreach ($ops->query('SELECT order_kind, order_id FROM admin_order_work WHERE assignee=?', [$auditActorFilterId])->fetchAll(PDO::FETCH_ASSOC) as $assignedRow) {
+        $staffAssignedOrders[$assignedRow['order_kind'] . ':' . (int)$assignedRow['order_id']] = true;
+    }
 }
 
 $auditFieldLabels = [
@@ -151,17 +167,17 @@ $auditCategory = static function (string $kind, string $action): array {
         return ['sessions', 'Session', $tone];
     }
     if (str_contains($a, 'payment') || str_contains($a, 'cod') || str_contains($a, 'refund')) return ['payments', 'Payment', str_contains($a, 'reject') ? 'cancelled' : (str_contains($a, 'verify') ? 'completed' : 'under_review')];
-    if (in_array($k, ['product', 'variant', 'inventory', 'template'], true) || str_contains($a, 'stock') || str_contains($a, 'variant') || str_starts_with($a, 'product_') || str_contains($a, 'template')) return ['catalog', 'Catalog', 'in_production'];
-    if (in_array($k, ['staff', 'settings', 'security', 'user'], true) || str_contains($a, 'staff') || str_contains($a, 'setting') || str_contains($a, 'permission')) return ['team', 'Settings', 'quoted'];
+    if (in_array($k, ['product', 'variant', 'inventory', 'template', 'template_inventory'], true) || str_contains($a, 'stock') || str_contains($a, 'variant') || str_starts_with($a, 'product_') || str_contains($a, 'template')) return ['catalog', 'Catalog', 'in_production'];
+    if (in_array($k, ['staff', 'settings', 'security', 'user', 'account'], true) || str_contains($a, 'staff') || str_contains($a, 'setting') || str_contains($a, 'permission')) return ['team', 'Settings', 'quoted'];
     $tone = str_contains($a, 'complete') || str_contains($a, 'pass') ? 'completed' : (str_contains($a, 'cancel') || str_contains($a, 'fail') || str_contains($a, 'reject') ? 'cancelled' : 'in_production');
     return ['orders', 'Order', $tone];
 };
 
-$auditRecordDisplay = static function (string $kind, int $recordId, ?string $roleHint = null) use ($userRoles): array {
+$auditRecordDisplay = static function (string $kind, int $recordId, ?string $roleHint = null) use ($userRoles, $auditScopedToStaff, $staffAssignedOrders): array {
     if ($kind === 'session') {
         $role = strtolower((string)($roleHint ?: ($userRoles[$recordId] ?? '')));
         if ($role === 'staff') {
-            return ['Staff session', '', admin_request_url(['view' => 'accounts'])];
+            return ['Staff session', '', $auditScopedToStaff ? null : admin_request_url(['view' => 'accounts'])];
         }
         if ($role === 'admin') {
             return ['Admin session', '', null];
@@ -169,22 +185,46 @@ $auditRecordDisplay = static function (string $kind, int $recordId, ?string $rol
         return ['Account session', '', null];
     }
     if ($kind === 'request' && $recordId > 0) {
-        return [request_number($recordId), 'Request #' . $recordId, admin_request_url(['view' => 'requests'], $recordId)];
+        $url = $auditScopedToStaff
+            ? (!empty($staffAssignedOrders['request:' . $recordId]) ? app_url('views/staff/workspace.php?kind=request&order=' . $recordId) : null)
+            : admin_request_url(['view' => 'requests'], $recordId);
+        return [request_number($recordId), 'Request #' . $recordId, $url];
     }
     if ($kind === 'ready' && $recordId > 0) {
-        return [ready_order_number($recordId), 'Ready #' . $recordId, admin_request_url(['view' => 'ready'], $recordId)];
+        $url = $auditScopedToStaff
+            ? (!empty($staffAssignedOrders['ready:' . $recordId]) ? app_url('views/staff/workspace.php?kind=ready&order=' . $recordId) : null)
+            : admin_request_url(['view' => 'ready'], $recordId);
+        return [ready_order_number($recordId), 'Ready #' . $recordId, $url];
     }
     if ($kind === 'product' && $recordId > 0) {
-        return ['Product #' . $recordId, '', admin_request_url(['view' => 'products', 'product' => $recordId])];
+        $url = $auditScopedToStaff
+            ? app_url('views/staff/workspace.php?view=products&product=' . $recordId)
+            : admin_request_url(['view' => 'products', 'product' => $recordId]);
+        return ['Product #' . $recordId, '', $url];
+    }
+    if ($kind === 'inventory' && $recordId > 0) {
+        $url = $auditScopedToStaff
+            ? app_url('views/staff/workspace.php?view=inventory&variant=' . $recordId)
+            : admin_request_url(['view' => 'inventory', 'variant' => $recordId]);
+        return ['Inventory #' . $recordId, '', $url];
+    }
+    if ($kind === 'template_inventory') {
+        $url = $auditScopedToStaff
+            ? app_url('views/staff/workspace.php?view=template_inventory')
+            : admin_request_url(['view' => 'template_inventory']);
+        return ['3D stock', '', $url];
     }
     if ($kind === 'settings') {
-        return ['Shop settings', '', admin_request_url(['view' => 'settings'])];
+        return ['Shop settings', '', $auditScopedToStaff ? null : admin_request_url(['view' => 'settings'])];
     }
     if ($kind === 'template') {
-        return ['Template #' . $recordId, '', admin_request_url(['view' => 'templates'])];
+        $url = $auditScopedToStaff
+            ? app_url('views/staff/workspace.php?view=template_inventory')
+            : admin_request_url(['view' => 'templates']);
+        return ['Template #' . $recordId, '', $url];
     }
     if ($kind === 'staff') {
-        return ['Staff #' . $recordId, '', admin_request_url(['view' => 'accounts'])];
+        return ['Staff #' . $recordId, '', $auditScopedToStaff ? null : admin_request_url(['view' => 'accounts'])];
     }
     return [ucfirst($kind) . ($recordId > 0 ? ' #' . $recordId : ''), '', null];
 };
@@ -192,25 +232,25 @@ $auditRecordDisplay = static function (string $kind, int $recordId, ?string $rol
 <section class="request-panel audit-panel">
     <header class="admin-section-heading admin-section-heading--split">
         <div>
-            <h2>Activity history</h2>
-            <p>Latest 200 recorded actions with human-readable change summaries.</p>
+            <h2><?= $auditScopedToStaff ? 'My activity history' : 'Activity history' ?></h2>
+            <p><?= $auditScopedToStaff ? 'Latest 200 actions recorded under your account.' : 'Latest 200 recorded actions with human-readable change summaries.' ?></p>
         </div>
         <div class="dash-filter-pills" role="group" aria-label="Filter activity by category" data-audit-filters>
             <button type="button" class="dash-filter-pill is-active" data-audit-cat="all" aria-pressed="true">All</button>
             <button type="button" class="dash-filter-pill" data-audit-cat="orders" aria-pressed="false">Orders</button>
             <button type="button" class="dash-filter-pill" data-audit-cat="payments" aria-pressed="false">Payments</button>
             <button type="button" class="dash-filter-pill" data-audit-cat="catalog" aria-pressed="false">Catalog</button>
-            <button type="button" class="dash-filter-pill" data-audit-cat="team" aria-pressed="false">Settings</button>
+            <?php if (!$auditScopedToStaff): ?><button type="button" class="dash-filter-pill" data-audit-cat="team" aria-pressed="false">Settings</button><?php endif; ?>
             <button type="button" class="dash-filter-pill" data-audit-cat="sessions" aria-pressed="false">Sessions</button>
         </div>
     </header>
     <div class="admin-toolbar audit-toolbar">
-        <div class="admin-field"><label for="audit-search">Search activity</label><div class="admin-search"><?= customer_icon('search') ?><input id="audit-search" type="search" placeholder="Search by person, order #, session, or action..." data-admin-local-search="audit-records" data-empty="audit-empty" aria-describedby="audit-count"></div></div>
+        <div class="admin-field"><label for="audit-search">Search activity</label><div class="admin-search"><?= customer_icon('search') ?><input id="audit-search" type="search" placeholder="<?= $auditScopedToStaff ? 'Search by order #, session, or action...' : 'Search by person, order #, session, or action...' ?>" data-admin-local-search="audit-records" data-empty="audit-empty" aria-describedby="audit-count"></div></div>
         <button class="request-secondary" type="button" data-search-reset="audit-search">Reset</button>
     </div>
     <p class="admin-results-bar" id="audit-count" role="status"><?= count($auditRows) ?> records</p>
     <div class="ops-table-wrap audit-table-wrap"><table class="ops-table audit-table" id="audit-records">
-        <caption class="sr-only">Recorded administrative actions, newest first</caption>
+        <caption class="sr-only"><?= $auditScopedToStaff ? 'Recorded actions for your staff account, newest first' : 'Recorded administrative actions, newest first' ?></caption>
         <thead><tr><th scope="col">Date</th><th scope="col">Account</th><th scope="col">Record</th><th scope="col">Action &amp; changes</th></tr></thead>
         <tbody><?php foreach ($auditRows as $event):
             $actorName = trim(($event['firstname'] ?? '') . ' ' . ($event['lastname'] ?? '')) ?: 'System / Historical';

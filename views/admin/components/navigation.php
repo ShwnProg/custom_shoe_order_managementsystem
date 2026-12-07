@@ -11,7 +11,7 @@ if(($currentUser['role']??'')==='staff'){
  $staffGroups=[
   'Workspace'=>['dashboard'=>['Dashboard','dashboard',null],'tasks'=>['My Tasks','orders',null],'returns'=>['Returns & Refunds','request',null]],
   'Catalog'=>['products'=>['Products','products',null],'inventory'=>['Inventory','ready',['inventory'=>'Ready-to-wear','template_inventory'=>'3D Templates']]],
-  'Account'=>['profile'=>['Profile','user',null]],
+  'Account'=>['profile'=>['Profile','user',null],'audit'=>['Activity Log','audit',null]],
  ];
  foreach($staffGroups as $groupLabel=>$items){
   echo '<div class="admin-sidebar-section"><p class="admin-sidebar-section-label">'.request_escape($groupLabel).'</p>';

@@ -196,14 +196,14 @@ body.admin-page .admin-navigation::-webkit-scrollbar-track {
 }
 
 body.admin-page .admin-navigation::-webkit-scrollbar-thumb {
-  background-color: #181a18;
+  background-color: #dde2da;
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 
 body.admin-page .admin-navigation::-webkit-scrollbar-thumb:hover {
-  background-color: #000000;
+  background-color: #c6cec2;
 }
 
 body.admin-page .admin-navigation::-webkit-scrollbar-button {
@@ -216,10 +216,10 @@ body.admin-page .admin-navigation::-webkit-scrollbar-corner {
   background: transparent;
 }
 
-@supports not selector(::-webkit-scrollbar) {
+@supports (-moz-appearance: none) {
   body.admin-page .admin-navigation {
     scrollbar-width: thin;
-    scrollbar-color: #181a18 transparent;
+    scrollbar-color: #dde2da transparent;
   }
 }
 
