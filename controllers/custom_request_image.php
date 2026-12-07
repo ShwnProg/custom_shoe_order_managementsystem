@@ -7,7 +7,7 @@ $kind = is_string($_GET['kind'] ?? null) ? $_GET['kind'] : '';
 $draft = is_string($_GET['draft'] ?? null) ? $_GET['draft'] : '';
 $id = filter_var($_GET['request'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 $image = null;
-if (in_array($kind, ['reference', 'side', 'top'], true)) {
+if (in_array($kind, ['reference', 'reference_2', 'reference_3', 'reference_4', 'reference_5', 'side', 'top'], true)) {
     if ($draft !== '') {
         $image = request_draft($draft)['design']['images'][$kind] ?? null;
     } elseif ($id > 0 && isset($_SESSION['user_id'])) {

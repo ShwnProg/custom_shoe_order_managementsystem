@@ -60,6 +60,15 @@ final class StudioOrders
                 $q->execute([$id,$total,$delivery,StripeCardPayments::INSTRUCTIONS,'','Fixed 3D catalog price confirmed at checkout.']);
                 $q=$db->prepare("UPDATE custom_design_requests SET shoe_snapshot=?,status='accepted',version=version+1 WHERE id=? AND user_id=?");$q->execute([json_encode($shoe),$id,$owner]);
                 $q=$db->prepare('INSERT INTO custom_request_events(request_id,actor_id,label,message) VALUES(?,?,?,?)');$q->execute([$id,$owner,'3D order placed','Calculated design price and fulfillment confirmed. Continue to payment.']);
+                if (TemplateInventory::installed($db)) {
+                    TemplateInventory::adjustForOrder($db, (int) $shoe['template_id'], (int) $shoe['eu_size'], -(int) $shoe['quantity'], $owner, '3D template order stock reserved', $id);
+                    if (AdminOperations::enabled($db)) {
+                        $ops = new AdminOperations($db);
+                        $ops->work('request', $ops->order('request', $id), true);
+                        $ops->query("UPDATE admin_order_work SET stock_state='reserved' WHERE order_kind='request' AND order_id=?", [$id]);
+                        (new OrderReservations($db))->deadline('request', $id, ($input['payment_method'] ?? 'card') !== 'cod');
+                    }
+                }
                 if (AdminOperations::enabled($db)) (new AdminOperations($db))->audit($owner,'request',$id,'3D order placed',null,['total_centavos'=>$total+$delivery,'pricing_mode'=>'fixed']);
                 $ids[]=$id; $delivery=0; // One delivery charge for the checkout, allocated to its first order.
             }

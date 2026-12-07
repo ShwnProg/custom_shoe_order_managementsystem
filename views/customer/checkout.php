@@ -48,6 +48,7 @@ $lines = [];
 $designs = [];
 $draft = $cartMode ? ($_SESSION['cart_checkout_draft'] ?? null) : null;
 if (($draft['user'] ?? null) !== $userId) $draft = null;
+$postedCheckoutKey = is_string($input['checkout_key'] ?? null) ? $input['checkout_key'] : '';
 
 if ($cartMode && array_key_exists('cart_payload', $input)) {
     try {
@@ -104,13 +105,22 @@ try {
             try {
                 if (($input['payment_method']??'')==='card') throw new DomainException('Enter your card details below and use Pay now to complete checkout.');
                 if ($cartMode) {
+                    $placed = $_SESSION['placed_studio_checkouts'][$postedCheckoutKey] ?? null;
+                    if (($placed['user'] ?? null) === $userId) {
+                        header('Location: '.request_order_url($placed['order']),true,303);
+                        exit;
+                    }
                     if (!$draft) throw new DomainException('Your cart checkout expired. Return to your cart to start again.');
                     if ($draft['designs']) {
-                        $ids=StudioOrders::place($conn,$userId,$draft,$input,$deliveryFee);
+                        [$orderId] = StudioOrders::place($conn,$userId,$draft,$input,$deliveryFee);
+                        $_SESSION['placed_studio_checkouts'][$draft['key']] = ['user' => $userId, 'order' => $orderId];
+                        $_SESSION['placed_studio_checkouts'] = array_slice($_SESSION['placed_studio_checkouts'], -20, null, true);
                         unset($_SESSION['cart_checkout_draft']);
                         $_SESSION['cart_checkout_receipt']=['user'=>$userId,'items'=>$draft['receipt']];
-                        request_flash(count($ids)>1?'Your 3D orders were placed. Complete payment for each order in My Orders.':'Your 3D order was placed at the confirmed price. Continue to payment below.');
-                        header('Location: '.request_order_url(count($ids)===1?$ids[0]:0),true,303); exit;
+                        request_flash(($input['payment_method'] ?? '') === 'cod'
+                            ? 'Your 3D order was placed. Pay when your order is delivered.'
+                            : 'Your 3D order was placed at the confirmed price. Continue to payment below.');
+                        header('Location: '.request_order_url($orderId),true,303); exit;
                     }
                     CartCheckout::place($conn, $userId, $draft, $input, $deliveryFee);
                     unset($_SESSION['cart_checkout_draft']);

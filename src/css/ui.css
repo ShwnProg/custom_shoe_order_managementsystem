@@ -1211,8 +1211,7 @@ body.admin-page .admin-pagination {
   color: var(--ui-gray-500);
 }
 
-body.admin-page .admin-confirm,
-body.admin-page .admin-image-dialog {
+body.admin-page .admin-confirm {
   padding: var(--ui-space-6);
   border: var(--ui-border);
   border-radius: var(--ui-radius-md);
@@ -1221,8 +1220,7 @@ body.admin-page .admin-image-dialog {
   color: var(--ui-gray-900);
 }
 
-body.admin-page .admin-confirm h2,
-body.admin-page .admin-image-dialog h2 {
+body.admin-page .admin-confirm h2 {
   margin: 0 0 var(--ui-space-2);
   font-size: var(--ui-text-md);
   font-weight: var(--ui-weight-semibold);

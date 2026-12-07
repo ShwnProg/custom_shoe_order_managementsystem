@@ -71,7 +71,59 @@
 .reference-request-page .request-upload small { display: block; font-size: 11px; color: #77776e; line-height: 1.7; }
 .reference-request-page .request-upload-preview img { width: 160px; height: 120px; border-radius: 4px; }
 .reference-request-page .request-upload-preview figcaption { display: flex; gap: 18px; margin-top: 4px; font-size: 12px; }
-.reference-request-page .request-review > div { padding: 18px; border: 1px solid #e6e5df; border-radius: 5px; background: #fafaf7; }
+.reference-request-page .request-upload--multi { padding: 20px; border: 1px solid #e3e2dc; border-radius: 4px; background: #fff; }
+.reference-request-page .ref-upload-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.reference-request-page .ref-upload-label { display: flex; align-items: center; gap: 12px; margin: 0; cursor: pointer; min-width: 0; }
+.reference-request-page .ref-upload-label-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.reference-request-page .ref-upload-title { font-size: 14px; font-weight: 600; color: #191919; line-height: 1.3; }
+.reference-request-page .ref-upload-subtitle { font-size: 12px; font-weight: 400; color: #73736b; line-height: 1.45; }
+.reference-request-page .ref-upload-counter { flex-shrink: 0; display: inline-flex; align-items: center; padding: 5px 10px; border: 1px solid #deded6; background: #f7f7f3; color: #6a6a61; font-size: 11px; font-weight: 600; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.reference-request-page .ref-upload-counter.is-filled { border-color: #191919; background: #191919; color: #fff; }
+.reference-request-page .ref-dropzone { position: relative; border: 1px dashed #c5c4ba; background: #fafaf7; padding: 22px 20px; cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }
+.reference-request-page .ref-dropzone:hover:not(.is-full) { border-color: #191919; background: #f5f4ef; }
+.reference-request-page .ref-dropzone.is-dragging { border-style: solid; border-color: #191919; background: #f0efe8; }
+.reference-request-page .ref-dropzone.is-compact { padding: 14px 16px; }
+.reference-request-page .ref-dropzone.is-full { border-style: solid; border-color: #e6e5df; background: #f7f7f4; cursor: default; }
+.reference-request-page .ref-dropzone:has(.ref-file-input:focus-visible) { outline: 2px solid #191919; outline-offset: 2px; }
+.reference-request-page .request-upload--multi .ref-file-input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.reference-request-page .ref-dropzone-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.reference-request-page .ref-dropzone-copy { min-width: 0; flex: 1 1 240px; }
+.reference-request-page .ref-dropzone-copy strong { display: block; font-size: 13px; font-weight: 600; color: #191919; margin-bottom: 3px; }
+.reference-request-page .ref-dropzone-copy small { display: block; font-size: 11px; color: #75756c; line-height: 1.55; }
+.reference-request-page .ref-add-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 9px 16px; border: 1px solid #191919; background: #191919; color: #fff; font: inherit; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; white-space: nowrap; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+.reference-request-page .ref-add-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+.reference-request-page .ref-add-btn:hover:not(:disabled) { background: #30302c; border-color: #30302c; }
+.reference-request-page .ref-dropzone.is-compact .ref-add-btn:not(:disabled) { background: #fff; color: #191919; border-color: #191919; }
+.reference-request-page .ref-dropzone.is-compact .ref-add-btn:hover:not(:disabled) { background: #191919; color: #fff; }
+.reference-request-page .ref-add-btn:disabled { opacity: .45; border-color: #c4c4ba; background: #efefea; color: #66665e; cursor: not-allowed; }
+.reference-request-page .ref-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 12px; margin-top: 16px; }
+.reference-request-page .ref-card { margin: 0; border: 1px solid #e3e2dc; background: #fff; display: flex; flex-direction: column; min-width: 0; transition: border-color .15s ease; }
+.reference-request-page .ref-card:hover { border-color: #9e9d93; }
+.reference-request-page .ref-card-stage { position: relative; aspect-ratio: 4 / 3; background: #f4f3ef; overflow: hidden; }
+.reference-request-page .ref-card-stage.is-broken::after { content: "Preview unavailable"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; color: #77776e; padding: 12px; text-align: center; pointer-events: none; }
+.reference-request-page .ref-card-zoom { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.reference-request-page .ref-card-zoom img { display: block; width: 100%; height: 100%; object-fit: contain; border: 0; background: transparent; transition: transform .18s ease; }
+.reference-request-page .ref-card-zoom:hover img { transform: scale(1.03); }
+.reference-request-page .ref-card-badge { position: absolute; top: 8px; left: 8px; z-index: 2; padding: 3px 7px; border: 1px solid rgba(25, 25, 25, .14); background: rgba(255, 255, 255, .94); color: #3a3a34; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; line-height: 1.2; pointer-events: none; }
+.reference-request-page .ref-card-badge.is-primary { background: #191919; color: #fff; border-color: #191919; }
+.reference-request-page .ref-card-remove { position: absolute; top: 8px; right: 8px; z-index: 2; width: 26px; height: 26px; display: grid; place-items: center; padding: 0; border: 1px solid rgba(25, 25, 25, .16); background: rgba(255, 255, 255, .95); color: #191919; font-size: 16px; line-height: 1; cursor: pointer; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+.reference-request-page .ref-card-remove:hover { background: #191919; color: #fff; border-color: #191919; }
+.reference-request-page .ref-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-top: 1px solid #eeede8; background: #fff; min-width: 0; }
+.reference-request-page .ref-card-info { min-width: 0; flex: 1; }
+.reference-request-page .ref-card-name { display: block; font-size: 11px; font-weight: 600; color: #242421; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reference-request-page .ref-card-meta { display: block; font-size: 10px; color: #77776e; margin-top: 2px; }
+.reference-request-page .ref-card-promote { flex-shrink: 0; padding: 4px 7px; border: 1px solid #d9d8d0; background: #fafaf7; color: #242421; font: inherit; font-size: 10px; font-weight: 600; cursor: pointer; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+.reference-request-page .ref-card-promote:hover { background: #191919; color: #fff; border-color: #191919; }
+.reference-request-page .request-review > div { padding: 18px; border: 1px solid #e6e5df; border-radius: 5px; background: #fafaf7; margin-bottom: 12px; }
+.reference-request-page .request-review > div:last-child { margin-bottom: 0; }
+.reference-request-page .request-review-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.reference-request-page .request-review-head h3 { margin: 0; }
+.reference-request-page .request-review-count { font-size: 11px; font-weight: 600; color: #67675f; }
+.reference-request-page .request-review-thumb { position: relative; padding: 0; width: 128px; height: 96px; border: 1px solid #deded6; background: #f4f3ef; overflow: hidden; cursor: zoom-in; flex-shrink: 0; }
+.reference-request-page .request-review-thumb:hover { border-color: #191919; }
+.reference-request-page .request-review-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; border: 0; background: transparent; }
+.reference-request-page .request-review-thumb-tag { position: absolute; left: 6px; bottom: 6px; padding: 2px 6px; background: rgba(255, 255, 255, .94); border: 1px solid rgba(25, 25, 25, .14); color: #3a3a34; font-size: 9px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; line-height: 1.2; }
+.reference-request-page .request-review-thumb-tag.is-primary { background: #191919; color: #fff; border-color: #191919; }
 .reference-request-page .request-actions { padding-top: 24px; border-top: 1px solid #eeede8; gap: 12px; }
 .reference-request-page :is(.request-primary, .request-secondary) { border-radius: 4px; min-width: 130px; min-height: 46px; padding: 12px 22px; font-size: 13px; font-weight: 600; }
 .reference-request-page .reference-assurance { margin: 18px 0 0; font-size: 11px; text-align: right; color: #77776e; }
@@ -85,6 +137,11 @@
     .reference-request-page .request-choices, .reference-request-page .request-fields[data-source=catalog], .reference-request-page .request-two-columns { grid-template-columns: 1fr; }
     .reference-request-page .request-choices label { padding: 16px; }
     .reference-request-page .request-upload { padding: 18px; }
+    .reference-request-page .request-upload--multi { padding: 16px; }
+    .reference-request-page .ref-dropzone { padding: 16px 14px; }
+    .reference-request-page .ref-add-btn { width: 100%; }
+    .reference-request-page .ref-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .reference-request-page .request-review-thumb { width: 108px; height: 82px; }
     .reference-request-page .request-actions > button { flex: 1; min-width: 0; }
     .reference-request-page .reference-assurance { text-align: center; line-height: 1.6; }
 }
@@ -159,6 +216,7 @@
 }
 .request-upload input { margin-bottom: 6px; }
 .request-upload-preview, .request-preview { margin: 12px 0 0; }
+.request-upload-zoom { display: block; padding: 0; border: 0; background: transparent; }
 .request-upload-preview img, .request-preview img, .request-review-images img {
     width: 112px;
     height: 86px;

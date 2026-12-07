@@ -322,25 +322,6 @@ document.addEventListener('submit', event => {
 });
 window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
-// Inspect proof and reference images without leaving an order.
-const imageDialog = document.querySelector('.admin-image-dialog');
-if (imageDialog) {
-    let imageTrigger;
-    document.querySelectorAll('.request-review-images a:has(img), a:has(img[src*="operation_image.php"]), a[href*="controllers/operation_image.php"]').forEach(link => {
-        link.addEventListener('click', event => {
-            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-            event.preventDefault();
-            imageTrigger = link;
-            const img = imageDialog.querySelector('img');
-            img.src = link.href; img.alt = link.querySelector('img')?.alt || link.textContent.trim() || 'Order attachment';
-            imageDialog.querySelector('h2').textContent = img.alt;
-            imageDialog.showModal();
-        });
-    });
-    imageDialog.querySelector('button').addEventListener('click', () => imageDialog.close());
-    imageDialog.addEventListener('close', () => { imageDialog.querySelector('img').removeAttribute('src'); imageTrigger?.focus(); });
-}
-
 // Search small, fully loaded catalogs and logs; server queues retain their own filters.
 document.querySelectorAll('[data-admin-local-search]').forEach(input => {
     const scope = document.getElementById(input.dataset.adminLocalSearch);

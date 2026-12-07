@@ -595,6 +595,19 @@ body.admin-page .inventory-color-option[aria-pressed=true] .inventory-color-coun
 /* Shared workspace styles use scoped selectors; keep stock alerts quiet. */
 body.admin-page .inventory-stock-status .inventory-status { padding:0; border:0; background:transparent; box-shadow:none; font-weight:400; font-size:.75rem; }
 .inventory-adjust-arrow .customer-icon, .inventory-adjust-arrow .system-icon { width:13px; height:13px; font-size:.75rem; }
+button.inventory-adjust-link { border:0; background:transparent; padding:0; font:inherit; cursor:pointer; text-align:left; }
+
+/* Inventory toolbar & 3D template stock badges */
+.inventory-toolbar__right { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; }
+.inventory-group-link { display:inline-flex; align-items:center; gap:6px; color:#1b3a2b; font-size:.8125rem; font-weight:600; text-decoration:none; white-space:nowrap; }
+.inventory-group-link:hover { text-decoration:underline; text-underline-offset:3px; }
+.inventory-group-link .system-icon { width:12px; height:12px; font-size:11px; }
+.inventory-title-badges { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px; }
+.inventory-template-pill { display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px; background:#eef2ea; color:#2f4726; font-size:.6875rem; font-weight:600; line-height:1.35; }
+.inventory-template-pill.is-paused { background:#f6ecd9; color:#74551d; }
+.inventory-template-pill--sm { padding:1px 6px; font-size:.65rem; }
+.inventory-template-config-link { display:inline-block; margin-top:8px; color:#1b3a2b; font-size:.75rem; font-weight:600; text-decoration:none; }
+.inventory-template-config-link:hover { text-decoration:underline; text-underline-offset:3px; }
 @media (max-width:1200px) { .inventory-size-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @media (max-width:1000px) { .inventory-size-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 /* Responsive */
@@ -606,7 +619,8 @@ body.admin-page .inventory-stock-status .inventory-status { padding:0; border:0;
     body.admin-page .inventory-toolbar__controls { display:grid; grid-template-columns:1fr; width:100%; }
     body.admin-page .inventory-toolbar__controls .admin-search { width:100%; min-width:0; max-width:none; }
     body.admin-page .inventory-toolbar__filter select { width:100%; }
-    body.admin-page .inventory-toolbar__meta { margin:10px 0 0; white-space:normal; font-size:.75rem; }
+    body.admin-page .inventory-toolbar__right { justify-content:space-between; margin-top:10px; }
+    body.admin-page .inventory-toolbar__meta { margin:0; white-space:normal; font-size:.75rem; }
     body.admin-page .inventory-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
     body.admin-page .inventory-summary .ui-kpi-card { min-width:0; padding:12px 10px; }
     body.admin-page .inventory-summary dt { font-size:.6875rem; line-height:1.4; }

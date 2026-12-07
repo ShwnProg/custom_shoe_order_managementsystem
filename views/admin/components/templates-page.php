@@ -27,6 +27,19 @@ $enabledThemesCount = count(array_intersect(array_keys(AdminSettings::THEMES), $
 $activeParts = array_values(array_filter($tpl['components'], fn($p) => empty($p['retired'])));
 $enabledColorsCount = count(array_filter($catalogData['colors'], fn($c) => (bool) ($c['selectable'] ?? $c['enabled'])));
 $tplAvailable = (bool) ($tpl['availableForNew'] ?? true);
+$tplStockTracked = !empty($tpl['stockTracked']);
+$tplTotalStock = (int) ($tpl['totalStock'] ?? 0);
+$tplAvailSizes = (int) ($tpl['availableSizesCount'] ?? count(array_filter($tpl['sizes'] ?? [], fn($s) => !empty($s['enabled']))));
+$tplLowSizes = (int) ($tpl['lowStockSizesCount'] ?? 0);
+$tplOutSizes = (int) ($tpl['outOfStockSizesCount'] ?? 0);
+$tplInventoryLink = admin_request_url(['view' => 'template_inventory']) . '&focus_template=' . (int) $tpl['id'];
+ob_start();
+?>
+    <a class="ui-btn--secondary admin-page-action" aria-label="Manage Inventory" title="Manage Inventory" href="<?= request_escape($tplInventoryLink) ?>">
+        <?= customer_icon('inventory') ?><span class="admin-page-action-label">Manage Inventory</span>
+    </a>
+<?php
+$pageHeaderActions = ob_get_clean();
 
 $groupMeta = [
     'colors'   => ['label' => 'Colors', 'subtitle' => 'Palette availability', 'desc' => 'Choose which colors customers can select in the 3D customizer.'],
@@ -46,13 +59,32 @@ $templateSwatches = static function (array $template) use ($colorsById): array {
     return $hexes;
 };
 ?>
+<link rel="stylesheet" href="<?= request_escape(app_url('src/css/inventory.css?v=16')) ?>">
+<?php if ($tplStockTracked): ?>
+<template data-template-stock-modal>
+<form method="post" action="<?= request_escape($actionUrl) ?>" class="stock-modal-form">
+<input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>"><input type="hidden" name="action" value="template_stock_move"><input type="hidden" name="template_id"><input type="hidden" name="eu_size"><input type="hidden" name="direction"><input type="hidden" name="expected_stock"><input type="hidden" name="submission_key">
+<div class="stock-modal-context"><span class="stock-modal-context-label">3D Template size</span><p class="stock-modal-product" data-modal-product></p></div><p class="stock-modal-error" data-modal-error role="alert" hidden></p>
+<fieldset class="stock-modal-direction"><legend>What would you like to do?</legend><label><input type="radio" name="movement_choice" value="in" checked><span class="stock-choice-symbol" aria-hidden="true">+</span><span><strong>Stock In</strong><small>Add blank pairs</small></span></label><label><input type="radio" name="movement_choice" value="out"><span class="stock-choice-symbol" aria-hidden="true">−</span><span><strong>Stock Out</strong><small>Remove pairs</small></span></label></fieldset>
+<div class="stock-modal-balance"><div><span>Current stock</span><strong data-modal-before></strong></div><span aria-hidden="true">→</span><div><span>After adjustment</span><strong data-modal-after aria-live="polite">—</strong></div></div>
+<div class="stock-modal-field"><label for="stock-modal-quantity" data-modal-quantity-label>Quantity</label><input id="stock-modal-quantity" name="quantity" type="number" min="1" step="1" required placeholder="Enter number of pairs" aria-describedby="stock-modal-quantity-help"><small id="stock-modal-quantity-help" data-modal-help></small></div>
+<div class="stock-modal-field"><label for="stock-modal-reason">Reason for adjustment</label><input id="stock-modal-reason" name="reason" maxlength="1500" required placeholder="e.g. Restocked blank pairs"><small>Saved in Inventory Movement History with your name and date.</small></div>
+<div class="stock-modal-actions"><button class="ui-btn--secondary request-secondary" type="button" data-modal-cancel>Cancel</button><button class="veltra-message-button" type="submit" data-modal-save>Save stock movement</button></div>
+</form>
+</template>
+<?php endif; ?>
 <div class="tpl-workspace">
     <div class="admin-template-cards" role="navigation" aria-label="Available templates">
         <?php foreach ($catalogData['templates'] as $choice):
             $isCurrent = $choice['id'] === $tpl['id'];
             $isAvailable = $choice['availableForNew'] ?? true;
+            $choiceStockTracked = !empty($choice['stockTracked']);
+            $choiceStockTotal = (int) ($choice['totalStock'] ?? 0);
+            $choiceOutOfStock = $choiceStockTracked && $choiceStockTotal === 0;
             $choicePartsCount = count(array_filter($choice['components'] ?? [], fn($p) => empty($p['retired'])));
             $choiceSwatches = $templateSwatches($choice);
+            $choiceBadgeClass = !$isAvailable ? ' is-paused' : ($choiceOutOfStock ? ' is-empty' : ' is-available');
+            $choiceBadgeText = !$isAvailable ? 'Unavailable' : ($choiceOutOfStock ? 'Out of stock' : 'Available');
         ?>
         <a class="admin-template-card" href="<?= request_escape(admin_request_url(['view' => 'templates']) . '&template_id=' . (int) $choice['id'] . '#template-editor') ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
             <div class="tpl-card-thumb">
@@ -61,9 +93,9 @@ $templateSwatches = static function (array $template) use ($colorsById): array {
             <div class="tpl-card-body">
                 <div class="tpl-card-top">
                     <strong><?= request_escape($choice['name']) ?></strong>
-                    <span class="tpl-badge<?= $isAvailable ? ' is-available' : ' is-paused' ?>"><?= $isAvailable ? 'Available' : 'Unavailable' ?></span>
+                    <span class="tpl-badge<?= $choiceBadgeClass ?>"><?= $choiceBadgeText ?></span>
                 </div>
-                <span class="tpl-card-price"><?= request_money((int) $choice['basePriceCentavos']) ?> <small>base · <?= $choicePartsCount ?> parts</small></span>
+                <span class="tpl-card-price"><?= request_money((int) $choice['basePriceCentavos']) ?> <small>base · <?= $choicePartsCount ?> parts<?php if ($choiceStockTracked): ?> · <?= number_format($choiceStockTotal) ?> <?= $choiceStockTotal === 1 ? 'pair' : 'pairs' ?><?php endif; ?></small></span>
                 <div class="tpl-card-footer-row">
                     <?php if ($choiceSwatches): ?>
                     <span class="tpl-card-swatches" aria-hidden="true">
@@ -87,22 +119,26 @@ $templateSwatches = static function (array $template) use ($colorsById): array {
                     <p class="tpl-eyebrow">Template configuration</p>
                     <h2 id="template-editor" tabindex="-1"><?= request_escape($tpl['name']) ?></h2>
                     <div class="tpl-header-pills">
-                        <span class="tpl-badge<?= $tplAvailable ? ' is-available' : ' is-paused' ?>" data-tpl-avail-badge><?= $tplAvailable ? 'Accepting orders' : 'Paused' ?></span>
+                        <span class="tpl-badge<?= !$tplAvailable ? ' is-paused' : ($tplStockTracked && $tplTotalStock === 0 ? ' is-empty' : ' is-available') ?>" data-tpl-avail-badge><?= !$tplAvailable ? 'Paused' : ($tplStockTracked && $tplTotalStock === 0 ? 'Out of stock' : 'Accepting orders') ?></span>
                         <span class="tpl-meta-chip"><?= request_money((int) $tpl['basePriceCentavos']) ?> base</span>
                         <span class="tpl-meta-chip"><?= count($activeParts) ?> parts</span>
+                        <?php if ($tplStockTracked): ?>
+                        <span class="tpl-meta-chip<?= $tplTotalStock === 0 ? ' is-alert' : '' ?>"><?= number_format($tplTotalStock) ?> <?= $tplTotalStock === 1 ? 'pair' : 'pairs' ?> in stock</span>
+                        <?php endif; ?>
                         <span class="tpl-meta-chip"><?= $enabledColorsCount ?> / <?= count($catalogData['colors']) ?> colors</span>
                     </div>
                 </div>
             </div>
             <details class="tpl-help">
                 <summary><?= customer_icon('info') ?><span>How availability works</span></summary>
-                <p>Unavailable options remain readable in existing saved designs. Customers can only submit new orders using enabled options.</p>
+                <p>Customers can only order sizes with available stock while the template is active. Stock changes sync directly with Inventory and Movement History.</p>
             </details>
         </header>
 
         <nav class="tpl-quick-nav" aria-label="Configuration sections">
             <div class="tpl-quick-nav-links">
                 <a class="tpl-jump-pill" href="#tpl-sec-basics" data-tpl-jump="tpl-sec-basics">Basics</a>
+                <?php if ($tplStockTracked): ?><a class="tpl-jump-pill" href="#tpl-sec-stock" data-tpl-jump="tpl-sec-stock">Stock</a><?php endif; ?>
                 <?php if ($tpl['id'] === 102): ?><a class="tpl-jump-pill" href="#tpl-sec-themes" data-tpl-jump="tpl-sec-themes">Themes</a><?php endif; ?>
                 <a class="tpl-jump-pill" href="#tpl-sec-parts" data-tpl-jump="tpl-sec-parts">Starting colors</a>
                 <a class="tpl-jump-pill" href="#tpl-sec-colors" data-tpl-jump="tpl-sec-colors">Colors</a>
@@ -145,6 +181,48 @@ $templateSwatches = static function (array $template) use ($colorsById): array {
                     </span>
                 </label>
             </div>
+
+            <?php if ($tplStockTracked): ?>
+            <div class="tpl-section tpl-section--stock" id="tpl-sec-stock">
+                <div class="tpl-section-label tpl-stock-head">
+                    <div>
+                        <h3>Stock by size</h3>
+                        <p class="tpl-stock-sub"><?= number_format($tplTotalStock) ?> <?= $tplTotalStock === 1 ? 'pair' : 'pairs' ?> available across <?= $tplAvailSizes ?> of <?= count($tpl['sizes']) ?> sizes<?php if ($tplLowSizes): ?> · <?= $tplLowSizes ?> low<?php endif; ?><?php if ($tplOutSizes): ?> · <?= $tplOutSizes ?> out of stock<?php endif; ?>. Click any size to stock in or stock out.</p>
+                    </div>
+                    <div class="tpl-stock-head-actions">
+                        <span class="tpl-scope-tag">Synced with Inventory</span>
+                    </div>
+                </div>
+                <ul class="tpl-stock-grid" aria-label="<?= request_escape($tpl['name'] . ' stock by size') ?>">
+                    <?php foreach ($tpl['sizes'] as $sizeRow):
+                        $eu = (int) $sizeRow['value'];
+                        $qty = (int) ($sizeRow['stock'] ?? 0);
+                        $state = $qty === 0 ? 'is-empty' : ($qty <= 5 ? 'is-low' : 'is-ok');
+                        $statusText = $qty === 0 ? 'Out of stock' : ($qty <= 5 ? 'Low stock' : 'In stock');
+                    ?>
+                    <li>
+                        <button
+                            type="button"
+                            class="tpl-stock-tile <?= $state ?>"
+                            data-template-stock-open
+                            data-template-id="<?= (int) $tpl['id'] ?>"
+                            data-eu-size="<?= $eu ?>"
+                            data-stock="<?= $qty ?>"
+                            data-label="<?= request_escape($tpl['name'] . ' · Size ' . $eu) ?>"
+                            aria-label="<?= request_escape('Adjust stock for ' . $tpl['name'] . ' size ' . $eu . ', currently ' . $qty . ' pairs') ?>"
+                        >
+                            <span class="tpl-stock-tile-top">
+                                <strong class="tpl-stock-size">Size <?= $eu ?></strong>
+                                <span class="tpl-stock-edit-icon" aria-hidden="true"><?= customer_icon('edit') ?></span>
+                            </span>
+                            <span class="tpl-stock-qty"><strong><?= $qty ?></strong> <small><?= $qty === 1 ? 'pair' : 'pairs' ?></small></span>
+                            <span class="tpl-stock-status <?= $state ?>"><?= $statusText ?></span>
+                        </button>
+                    </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+            <?php endif; ?>
 
             <div class="tpl-accordions">
                 <?php if ($tpl['id'] === 102): ?>
@@ -302,3 +380,4 @@ $templateSwatches = static function (array $template) use ($colorsById): array {
         </form>
     </section>
 </div>
+<?php if ($tplStockTracked): ?><script src="<?= request_escape(app_url('src/js/inventory.js?v=9')) ?>" defer></script><?php endif; ?>

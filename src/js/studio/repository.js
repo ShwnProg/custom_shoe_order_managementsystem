@@ -209,7 +209,7 @@ export async function listWorkspaceDrafts() {
     // design and its context before grouping copies in the recovery list.
     const details = Object.entries(draft.requestDetails ?? {}).sort(([a], [b]) => a.localeCompare(b));
     const signature = JSON.stringify([
-      draft.config, draft.savedId ?? null, details, draft.submissionKey ?? null,
+      draft.config, draft.savedId ?? null, details,
       draft.legacyCartKey ?? null, draft.revisionRequestId ?? null,
       draft.revisionVersion ?? null, draft.revisionNotes ?? "",
     ]);

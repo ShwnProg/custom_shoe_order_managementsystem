@@ -21,7 +21,7 @@ $revision = filter_var($_GET['revise'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 $submitted = filter_var($_GET['submitted'] ?? 0, FILTER_VALIDATE_INT) ?: 0;
 $activePage = 'templates';
 $title = 'Customize Your Pair';
-$additionalStyles = ['src/css/custom-request.css?v=visual-picker-2'];
+$additionalStyles = ['src/css/custom-request.css?v=multi-media-1'];
 $flash = request_take_flash();
 $state = 'form';
 $catalog = [];
@@ -91,19 +91,95 @@ foreach ($catalog as $variant) {
 $pickerCovers=[];
 if($products)foreach((new Catalog($conn))->products() as $catalogProduct)$pickerCovers[$catalogProduct['slug']]=Catalog::coverPath($catalogProduct);
 $upload = static function (string $kind) use ($existing, $revision, $draft, $draftKey): void {
-    $label = CustomDesignRequests::IMAGES[$kind];
+    $label = CustomDesignRequests::imageLabel($kind);
     $kept = in_array($kind, $existing, true);
     $url = $kept ? request_image_url($kind, $revision, $draft ? $draftKey : '') : '';
     ?>
     <div class="request-upload" data-request-upload data-label="<?= request_escape($label) ?>">
         <label for="image-<?= $kind ?>"><span class="reference-upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-4 4 4-4 4 4M4 15v5h16v-5"/></svg></span><?= request_escape($label) ?></label>
         <input type="file" name="<?= $kind ?>" id="image-<?= $kind ?>" accept="image/jpeg,image/png,image/webp" aria-describedby="help-<?= $kind ?>">
-        <small id="help-<?= $kind ?>"><?= $kind === 'reference' ? 'Upload an image that shows the look you want.' : ($kind === 'side' ? 'Photograph the pair from the side.' : 'Photograph the pair from above.') ?> JPG, PNG or WebP, up to 2 MB.</small>
+        <small id="help-<?= $kind ?>"><?= $kind === 'side' ? 'Photograph the pair from the side.' : 'Photograph the pair from above.' ?> JPG, PNG or WebP, up to 2 MB.</small>
         <input type="hidden" name="keep_<?= $kind ?>" value="<?= $kept ? '1' : '0' ?>">
         <figure class="request-upload-preview" <?= $kept ? '' : 'hidden' ?>>
-            <img <?= $kept ? 'src="' . request_escape($url) . '"' : '' ?> alt="<?= request_escape($label) ?>">
+            <button type="button" class="request-upload-zoom" data-image-preview aria-haspopup="dialog" aria-label="Preview <?= request_escape($label) ?> larger">
+                <img <?= $kept ? 'src="' . request_escape($url) . '"' : '' ?> alt="<?= request_escape($label) ?>">
+            </button>
             <figcaption><button type="button" class="request-link" data-replace>Replace</button> <button type="button" class="request-link" data-remove>Remove</button></figcaption>
         </figure>
+    </div>
+    <?php
+};
+$existingReferences = array_values(array_filter(
+    $existing,
+    static fn(string $kind): bool => CustomDesignRequests::isReferenceKind($kind)
+));
+$uploadReferences = static function () use ($existingReferences, $revision, $draft, $draftKey): void {
+    $maxRefs = CustomDesignRequests::MAX_REFERENCE_IMAGES;
+    $count = count($existingReferences);
+    ?>
+    <div class="request-upload request-upload--multi" data-reference-upload data-max="<?= $maxRefs ?>" data-label="Design reference">
+        <div class="ref-upload-head">
+            <label for="image-reference" class="ref-upload-label">
+                <span class="reference-upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-4 4 4-4 4 4M4 15v5h16v-5"/></svg></span>
+                <span class="ref-upload-label-text">
+                    <span class="ref-upload-title">Design reference</span>
+                    <span class="ref-upload-subtitle">Upload up to <?= $maxRefs ?> photos, sketches, or angle views.</span>
+                </span>
+            </label>
+            <span class="ref-upload-counter<?= $count > 0 ? ' is-filled' : '' ?>" data-reference-count aria-live="polite"><?= $count ?> / <?= $maxRefs ?></span>
+        </div>
+
+        <div class="ref-dropzone<?= $count > 0 ? ' is-compact' : '' ?><?= $count >= $maxRefs ? ' is-full' : '' ?>" data-reference-dropzone>
+            <input
+                type="file"
+                name="reference[]"
+                id="image-reference"
+                class="ref-file-input"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                aria-describedby="help-reference"
+            >
+            <div class="ref-dropzone-inner">
+                <div class="ref-dropzone-copy">
+                    <strong data-dropzone-headline><?= $count >= $maxRefs ? 'Maximum ' . $maxRefs . ' reference images added' : ($count > 0 ? 'Add more reference angles' : 'Drop images here or browse your device') ?></strong>
+                    <small id="help-reference">JPG, PNG or WebP · up to 2 MB each · first image is your primary reference.</small>
+                </div>
+                <button type="button" class="ref-add-btn" data-reference-add <?= $count >= $maxRefs ? 'disabled' : '' ?>>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    <span data-reference-add-label><?= $count >= $maxRefs ? 'Limit reached' : ($count > 0 ? 'Add more' : 'Choose images') ?></span>
+                </button>
+            </div>
+        </div>
+
+        <input type="hidden" name="reference_managed" value="1">
+        <div data-reference-hidden-inputs>
+            <?php foreach ($existingReferences as $refKind): ?>
+                <input type="hidden" name="keep_reference_kinds[]" value="<?= request_escape($refKind) ?>">
+            <?php endforeach; ?>
+        </div>
+
+        <div class="ref-gallery" data-reference-gallery <?= $count > 0 ? '' : 'hidden' ?> aria-label="Uploaded photo previews">
+            <?php foreach ($existingReferences as $index => $refKind):
+                $refUrl = request_image_url($refKind, $revision, $draft ? $draftKey : '');
+                $refLabel = CustomDesignRequests::imageLabel($refKind, $count);
+            ?>
+            <figure class="ref-card" data-existing-kind="<?= request_escape($refKind) ?>" data-src="<?= request_escape($refUrl) ?>" data-name="<?= request_escape($refLabel) ?>">
+                <div class="ref-card-stage">
+                    <span class="ref-card-badge<?= $index === 0 ? ' is-primary' : '' ?>"><?= $index === 0 ? 'Primary' : '#' . ($index + 1) ?></span>
+                    <button type="button" class="ref-card-remove" data-ref-remove aria-label="Remove <?= request_escape($refLabel) ?>">&times;</button>
+                    <button type="button" class="ref-card-zoom" data-image-preview aria-haspopup="dialog" aria-label="Preview <?= request_escape($refLabel) ?> larger">
+                        <img src="<?= request_escape($refUrl) ?>" alt="<?= request_escape($refLabel) ?>">
+                    </button>
+                </div>
+                <figcaption class="ref-card-footer">
+                    <span class="ref-card-info">
+                        <span class="ref-card-name"><?= request_escape($refLabel) ?></span>
+                        <span class="ref-card-meta">Saved image</span>
+                    </span>
+                </figcaption>
+            </figure>
+            <?php endforeach; ?>
+        </div>
     </div>
     <?php
 };
@@ -197,8 +273,8 @@ ob_start();
                 </div>
                 <div data-step="2">
                     <h2 tabindex="-1">Share your inspiration</h2>
-                    <p class="reference-step-description">Upload a photo, sketch, or design you love. Clear images help us understand the details.</p>
-                    <?php $upload('reference'); ?>
+                    <p class="reference-step-description">Upload photos, sketches, or angles of the design you love. Multiple views help us capture every detail.</p>
+                    <?php $uploadReferences(); ?>
                     <div class="request-field">
                         <label for="request-notes">Design notes <small>(optional)</small></label>
                         <textarea name="notes" id="request-notes" rows="4" maxlength="1500" placeholder="Use the blue pattern on the outer sides and keep the sole white."><?= request_escape($notes) ?></textarea>
@@ -206,7 +282,7 @@ ob_start();
                 </div>
                 <div data-step="3">
                     <h2 tabindex="-1">Review your request</h2>
-                    <p class="reference-step-description">Check your shoes, reference image, and contact details before sending.</p>
+                    <p class="reference-step-description">Check your shoes, reference images, and contact details before sending.</p>
                     <section class="request-review" data-review></section>
                     <?php require __DIR__ . '/../customer/components/request-contact-fields.php'; ?>
                     <p>VELTRA will review your design and send a quote before you pay.</p>
@@ -221,7 +297,7 @@ ob_start();
                 <p class="reference-assurance"><span aria-hidden="true">✓</span> A quote first. Your approval before payment.</p>
             </form>
             <p class="request-alternate">Want to try colors and materials? <a href="<?= request_escape($studioUrl) ?>">Design in 3D</a></p>
-            <script defer src="<?= request_escape(app_url('src/js/custom-request.js?v=selection-4')) ?>"></script>
+            <script defer src="<?= request_escape(app_url('src/js/custom-request.js?v=image-preview-1')) ?>"></script>
         <?php endif; ?>
     </div>
 </main>

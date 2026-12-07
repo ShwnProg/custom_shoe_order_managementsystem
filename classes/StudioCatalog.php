@@ -26,6 +26,28 @@ final class StudioCatalog
             throw new DomainException('This design needs an available template, size and current configuration. Open it in Design It Yourself.');
         }
         if($forCart&&($template['availableForNew']??true)===false)throw new DomainException('This template is archived for new orders. Your saved design is kept.');
+        if ($forCart && !empty($template['requiresStock']) && empty($template['stockTracked']) && ($GLOBALS['conn'] ?? null) instanceof PDO) {
+            throw new DomainException('Stock is not set up for this template yet.');
+        }
+        if ($forCart && !empty($template['stockTracked'])) {
+            if (($template['totalStock'] ?? 0) <= 0) {
+                throw new DomainException('This template is currently out of stock. Your saved design is kept.');
+            }
+            $sizeRow = null;
+            foreach ($template['sizes'] as $candidateSize) {
+                if ((int) $candidateSize['value'] === (int) $size) {
+                    $sizeRow = $candidateSize;
+                    break;
+                }
+            }
+            $sizeStock = (int) ($sizeRow['stock'] ?? 0);
+            if ($sizeStock <= 0) {
+                throw new DomainException('Size ' . (int) $size . ' is currently out of stock for this template. Choose another available size.');
+            }
+            if ($quantity > $sizeStock) {
+                throw new DomainException('Only ' . $sizeStock . ' ' . ($sizeStock === 1 ? 'pair is' : 'pairs are') . ' available in Size ' . (int) $size . ' for this template.');
+            }
+        }
         $parts = $config['selections'] ?? null;
         $layout = $config['upperLayoutVersion'] ?? 1;
         if (isset($template['upperLayoutVersion']) && (!in_array($layout, [1,2], true) || (array_key_exists('upperLayoutVersion',$config) && !in_array($config['upperLayoutVersion'],[1,2],true)))) throw new DomainException('Choose an available upper layout.');
@@ -89,19 +111,28 @@ final class StudioCatalog
         $normalized['quantity'] = $quantity;
         $normalized['name'] = trim($name);
         if (isset($template['attachments'])) {
+            $logoOnly = !empty($template['attachments']['logoOnly']);
             $a = $config['accessories'] ?? [
                 'assetVersion' => $template['attachments']['version'], 'tongueLogoId' => 3100,
                 'labelTreatmentId' => 3201, 'charmDesignId' => 3300, 'charmFinishId' => 3401,
             ];
-            if (!is_array($a) || !in_array($a['assetVersion'] ?? null, [$template['attachments']['version'], 'court-attachments-v1'], true)) throw new DomainException('Update the accessory configuration before checkout.');
-            foreach (['logo' => 'tongueLogoId', 'label' => 'labelTreatmentId', 'charm' => 'charmDesignId', 'metal' => 'charmFinishId'] as $kind => $field) {
+            $versions = [$template['attachments']['version']];
+            if ($template['id'] === 101) $versions[] = 'court-attachments-v1';
+            if (!is_array($a) || !in_array($a['assetVersion'] ?? null, $versions, true)) throw new DomainException('Update the accessory configuration before checkout.');
+            $fields = ['logo' => 'tongueLogoId', 'label' => 'labelTreatmentId'];
+            if ($logoOnly) {
+                if (($a['charmDesignId'] ?? null) !== 3300 || ($a['charmFinishId'] ?? null) !== 3401) throw new DomainException('Charms are unavailable for this template.');
+            } else {
+                $fields += ['charm' => 'charmDesignId', 'metal' => 'charmFinishId'];
+            }
+            foreach ($fields as $kind => $field) {
                 $id = $kind === 'label' ? ($a['logoColorId'] ?? $a[$field] ?? null) : ($a[$field] ?? null);
                 $choice = null;
                 foreach ($catalog['accessoryOptions'] as $option) {
-                    if ($option['enabled'] && $option['templateId'] === $template['id'] && $option['kind'] === $kind && $option['id'] === $id) $choice = $option;
+                    if ($option['enabled'] && $option['templateId'] === ($logoOnly ? 101 : $template['id']) && $option['kind'] === $kind && $option['id'] === $id) $choice = $option;
                 }
                 if (!$choice) throw new DomainException('Choose an available accessory.');
-                $applicable = !(($kind === 'label' && $a['tongueLogoId'] === 3100) || ($kind === 'metal' && $a['charmDesignId'] === 3300));
+                $applicable = !((($kind === 'label' || ($logoOnly && $kind === 'logo')) && $a['tongueLogoId'] === 3100) || ($kind === 'metal' && $a['charmDesignId'] === 3300));
                 if ($applicable) {
                     $accessories[] = $choice['name'];
                     $unit += $choice['surchargeCentavos'];

@@ -74,11 +74,11 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
                     <?php if ($catalog && !empty($shoe['image'])): ?>
                         <figure class="order-design-thumb"><img src="<?= request_escape(app_url($shoe['image'])) ?>" alt="<?= request_escape($shoe['name']) ?>"></figure>
                     <?php endif; ?>
-                    <?php if ($images): ?>
+                    <?php if ($images): $referenceTotal = CustomDesignRequests::referenceCount($images); ?>
                     <div class="request-review-images">
                         <?php foreach ($images as $kind): ?>
-                            <?php $url = request_image_url($kind, $id); ?>
-                            <a href="<?= request_escape($url) ?>" <?= $studio && $kind === 'reference' ? 'data-studio-reference-preview' : '' ?>><img src="<?= request_escape($url) ?>" alt="<?= request_escape(CustomDesignRequests::IMAGES[$kind]) ?>"><span><?= request_escape(CustomDesignRequests::IMAGES[$kind]) ?></span></a>
+                            <?php $url = request_image_url($kind, $id); $imgLabel = CustomDesignRequests::imageLabel($kind, $referenceTotal); ?>
+                            <a data-image-preview aria-haspopup="dialog" href="<?= request_escape($url) ?>" <?= $studio && $kind === 'reference' ? 'data-studio-reference-preview' : '' ?>><img src="<?= request_escape($url) ?>" alt="<?= request_escape($imgLabel) ?>"><span><?= request_escape($imgLabel) ?></span></a>
                         <?php endforeach; ?>
                     </div>
                     <?php endif; ?>
@@ -226,11 +226,11 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
     <?php if ($catalog && !empty($shoe['image'])): ?>
         <figure class="request-preview"><img src="<?= request_escape(app_url($shoe['image'])) ?>" alt="<?= request_escape($shoe['name']) ?>"></figure>
     <?php endif; ?>
-    <?php if ($images): ?><h3 class="my-orders-files-heading"><?= !$adminArea&&$studio?'Design preview':'Submitted images' ?></h3><?php endif; ?>
+    <?php if ($images): $referenceTotal = CustomDesignRequests::referenceCount($images); ?><h3 class="my-orders-files-heading"><?= !$adminArea&&$studio?'Design preview':(count($images) > 1 ? 'Submitted images (' . count($images) . ')' : 'Submitted images') ?></h3><?php endif; ?>
     <div class="request-review-images">
         <?php foreach ($images as $kind): ?>
-            <?php $url = request_image_url($kind, $id); ?>
-            <a href="<?= request_escape($url) ?>" <?= $studio && $kind === 'reference' ? 'data-studio-reference-preview' : '' ?>><span class="customer-design-thumb"><img src="<?= request_escape($url) ?>" alt="<?= request_escape(CustomDesignRequests::IMAGES[$kind]) ?>"></span><span class="customer-design-thumb-label"><?= request_escape(CustomDesignRequests::IMAGES[$kind]) ?></span></a>
+            <?php $url = request_image_url($kind, $id); $imgLabel = CustomDesignRequests::imageLabel($kind, $referenceTotal ?? 1); ?>
+            <a data-image-preview aria-haspopup="dialog" href="<?= request_escape($url) ?>" <?= $studio && $kind === 'reference' ? 'data-studio-reference-preview' : '' ?>><span class="customer-design-thumb"><img src="<?= request_escape($url) ?>" alt="<?= request_escape($imgLabel) ?>"></span><span class="customer-design-thumb-label"><?= request_escape($imgLabel) ?></span></a>
         <?php endforeach; ?>
     </div>
     <?php if ($studio && isset($shoe['configuration'])): ?>

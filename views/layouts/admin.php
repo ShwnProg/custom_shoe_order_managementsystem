@@ -18,8 +18,8 @@ $orderMenuActive = in_array($orderMenuView, ['studio','ready','requests'], true)
 $operationsAvailable=AdminOperations::enabled($conn);
 $unreadNotifications=$operationsAvailable?(int)(new AdminOperations($conn))->query('SELECT COUNT(*) FROM admin_notifications WHERE user_id=? AND read_at IS NULL',[(int)$currentUser['user_id']])->fetchColumn():0;
 $topbarTrail=$isStaffRole
-    ? (!empty($orderId)?'My Tasks':(['dashboard'=>'Workspace','tasks'=>'Workspace','returns'=>'Workspace','products'=>'Catalog','inventory'=>'Catalog','profile'=>'Account'][$section]??'Staff'))
-    : (!empty($readyOrder)||!empty($order)?'Orders':(in_array($section,['orders','requests','studio','ready','payments','returns'],true)?'Orders':(in_array($section,['products','inventory'],true)?'Catalog':(in_array($section,['settings','templates','accounts','audit'],true)?'Settings':($section==='reports'?'Administration':'Overview')))));
+    ? (!empty($orderId)?'My Tasks':(['dashboard'=>'Workspace','tasks'=>'Workspace','returns'=>'Workspace','products'=>'Catalog','inventory'=>'Catalog','template_inventory'=>'Catalog','profile'=>'Account'][$section]??'Staff'))
+    : (!empty($readyOrder)||!empty($order)?'Orders':(in_array($section,['orders','requests','studio','ready','payments','returns'],true)?'Orders':(in_array($section,['products','templates','inventory','template_inventory'],true)?'Catalog':(in_array($section,['settings','accounts','audit'],true)?'Settings':($section==='reports'?'Administration':'Overview')))));
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -31,9 +31,10 @@ $topbarTrail=$isStaffRole
     <?php foreach (['customer.css', 'custom-request.css', 'admin.css', 'flow.css'] as $style): ?>
         <link rel="stylesheet" href="<?= request_escape(app_url('src/css/' . $style . '?v=staff-accounts-16')) ?>">
     <?php endforeach; ?>
-    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-polish.css?v=11')) ?>">
+    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-polish.css?v=12')) ?>">
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/notifications.css?v=2')) ?>">
-    <script src="<?= request_escape(app_url('src/js/admin.js?v=refund-submit-13')) ?>" defer></script>
+    <script src="<?= request_escape(app_url('src/js/admin.js?v=refund-submit-14')) ?>" defer></script>
+    <?php require __DIR__ . '/components/image-preview.php'; ?>
     <script src="<?= request_escape(app_url('src/js/notifications-live.js?v=3')) ?>" defer></script>
     <link rel="stylesheet" href="<?= request_escape(app_url('src/css/journey.css?v=1')) ?>">
     <script src="<?= request_escape(app_url('src/js/journey.js?v=2')) ?>" defer></script>
@@ -120,10 +121,6 @@ $topbarTrail=$isStaffRole
             <button class="request-secondary" type="button" data-confirm-cancel autofocus>Cancel</button>
             <button class="request-primary" type="button" data-confirm-apply>Confirm</button>
         </div>
-    </dialog>
-    <dialog class="admin-image-dialog" aria-labelledby="admin-image-title">
-        <div class="admin-image-heading"><h2 id="admin-image-title">Order attachment</h2><button type="button" class="admin-icon-button" aria-label="Close image preview"><?= customer_icon('x') ?></button></div>
-        <img alt="Order attachment">
     </dialog>
 <?php require_once __DIR__.'/../../config/operation_forms.php';operation_recovery_markup(); ?>
 </body>

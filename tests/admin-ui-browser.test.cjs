@@ -67,8 +67,8 @@ test('admin UI hierarchy, grouped navigation, header notifications, permissions 
    assert((await admin.locator('.admin-back .system-icon').boundingBox()).width<=20,'Back icon must stay compact');
    const imageLink=admin.locator('.request-review-images a').first();
    await imageLink.click();
-   assert.equal(await admin.locator('.admin-image-dialog').isVisible(),true);
-   await admin.waitForFunction(()=>{const image=document.querySelector('.admin-image-dialog img');return image.complete&&image.naturalWidth>0;});
+   assert.equal(await admin.locator('.image-preview-dialog').isVisible(),true);
+   await admin.waitForFunction(()=>{const image=document.querySelector('.image-preview-dialog img');return image.complete&&image.naturalWidth>0;});
    await admin.keyboard.press('Escape');
    assert.equal(await imageLink.evaluate(n=>n===document.activeElement),true);
    php("require 'autoload.php';$conn->exec('USE '.getenv('OPS_UI_DB'));$conn->exec(\"INSERT INTO admin_staff_permissions(user_id,role_key) SELECT user_id,'inventory' FROM users WHERE email='admin@example.test'\");");await checkPage('dashboard');assert.deepEqual((await admin.locator('.admin-navigation a').allTextContents()).map(s=>s.trim()),['Dashboard','Products']);assert.equal((await admin.request.get(url('payments'))).status(),403);

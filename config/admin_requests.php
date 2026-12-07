@@ -17,7 +17,8 @@ function admin_request_sections(): array
         'fulfillment' => ['Fulfillment', 'fulfillment'],
         'products' => ['Products', 'products'],
         'inventory' => ['Inventory', 'ready'],
-        'templates' => ['Templates & Options', 'templates'],
+        'template_inventory' => ['3D Templates', 'templates'],
+        'templates' => ['3D Templates', 'templates'],
         'reports' => ['Reports', 'reports'],
         'notifications' => ['Notifications', 'bell'],
         'audit' => ['Activity Log', 'audit'],
@@ -35,10 +36,13 @@ function admin_sidebar_groups(): array
             'orders'=>['orders','requests','studio','ready','returns'],
             'payments'=>null,
         ],
-        'Catalog'=>['products'=>null,'inventory'=>null],
+        'Catalog'=>[
+            'products'=>['products','templates'],
+            'inventory'=>['inventory','template_inventory'],
+        ],
         'Administration'=>[
             'reports'=>null,
-            'settings'=>['settings','templates','accounts','audit'],
+            'settings'=>['settings','accounts','audit'],
         ],
     ];
 }
@@ -90,7 +94,7 @@ function admin_request_context(array $input): array
     $view = is_string($view) && isset(admin_request_sections()[$view]) ? $view : 'requests';
     $context = $view === 'requests' ? [] : ['view' => $view];
     if (($input['from']??'')==='orders') $context['from']='orders';
-    if (in_array($view,['dashboard','orders','products','inventory','templates','reports','notifications','audit','settings','accounts','returns'],true)) {
+    if (in_array($view,['dashboard','orders','products','inventory','template_inventory','templates','reports','notifications','audit','settings','accounts','returns'],true)) {
         return $context;
     }
 

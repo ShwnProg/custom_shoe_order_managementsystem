@@ -30,6 +30,7 @@ if (!isset($content, $currentUser, $activePage)) {
     <?php foreach(($additionalFinalStyles??[]) as $stylesheet): ?><link rel="stylesheet" href="<?= htmlspecialchars(app_url($stylesheet),ENT_QUOTES,'UTF-8') ?>"><?php endforeach; ?>
     <script src="<?= htmlspecialchars(app_url('src/js/journey.js?v=2'),ENT_QUOTES,'UTF-8') ?>" defer></script>
     <?php require __DIR__ . '/components/icons.php'; ?>
+    <?php require __DIR__ . '/components/image-preview.php'; ?>
 <link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/delivery-workflow.css?v=7'),ENT_QUOTES,'UTF-8') ?>">
 <?php if(($activePage??'')==='profile'): ?><script src="<?= htmlspecialchars(app_url('src/js/profile.js?v=1'),ENT_QUOTES,'UTF-8') ?>" defer></script><?php endif; ?>
 <?php if(($activePage??'')==='orders'): ?><link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/vendor/sweetalert2/sweetalert2.min.css'),ENT_QUOTES,'UTF-8') ?>"><link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/admin-messages.css?v=4'),ENT_QUOTES,'UTF-8') ?>"><link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/order-tracker.css?v=1'),ENT_QUOTES,'UTF-8') ?>"><script src="<?= htmlspecialchars(app_url('src/vendor/sweetalert2/sweetalert2.min.js'),ENT_QUOTES,'UTF-8') ?>" defer></script><script src="<?= htmlspecialchars(app_url('src/js/admin-messages.js?v=4'),ENT_QUOTES,'UTF-8') ?>" defer></script><?php endif; ?>

@@ -30,6 +30,9 @@
                     id="enlarge"
                     type="button"
                     aria-label="Enlarge product image"
+                    aria-haspopup="dialog"
+                    data-image-preview=""
+                    data-image-preview-crop
                 >
                     <img id="main-image" width="1536" height="1024" alt="" /><span
                         class="zoom-hint"
@@ -163,14 +166,6 @@
         <tbody id="guide-rows"></tbody>
     </table>
     <p>Between sizes? Confirm the fit with VELTRA before ordering.</p>
-</dialog>
-<dialog id="image-viewer" class="image-viewer" aria-labelledby="viewer-title">
-    <div class="dialog-heading">
-        <h2 id="viewer-title">Product view</h2>
-        <button type="button" data-close="" aria-label="Close enlarged image">×</button>
-    </div>
-    <div class="viewer-image"><img id="viewer-image" alt="" /></div>
-    <p id="viewer-caption"></p>
 </dialog>
 <dialog id="static-cart" aria-labelledby="cart-title">
     <div class="dialog-heading">

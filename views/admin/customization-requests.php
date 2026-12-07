@@ -63,7 +63,8 @@ try {
         $paymentPage=OrderFlow::paymentPage($conn,$_GET);$orderCards=$paymentPage['rows'];
     } elseif(in_array($section,['templates','reports','notifications','audit','settings','accounts','returns'],true)) {
         // Shared operations pages authorize before querying their records.
-    } elseif ($section === 'inventory') {
+    } elseif (in_array($section, ['inventory', 'template_inventory'], true)) {
+        $title = ($section === 'template_inventory' || ($_GET['source'] ?? '') === 'templates') ? '3D Templates Inventory' : 'Ready-to-wear Inventory';
         require __DIR__.'/components/inventory-controller.php';
     } elseif ($section === 'products') {
         require __DIR__ . '/components/catalog-controller.php';
@@ -142,7 +143,7 @@ ob_start();
     <?php $adminList=true; require __DIR__ . '/../customer/components/unified-orders-list.php'; ?>
 <?php elseif ($section === 'payments' && ($context['status']??'')!=='entries'): ?>
     <?php require __DIR__ . '/components/payments-page.php'; ?>
-<?php elseif ($section === 'inventory'): require __DIR__.'/components/inventory-page.php'; ?>
+<?php elseif (in_array($section, ['inventory', 'template_inventory'], true)): require __DIR__.'/components/inventory-page.php'; ?>
 <?php elseif ($section === 'products'): ?>
     <?php require __DIR__ . '/components/catalog-page.php'; ?>
 <?php elseif (in_array($section,['templates','reports','notifications','audit','settings','accounts'],true)): ?>

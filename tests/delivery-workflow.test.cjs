@@ -6,6 +6,17 @@ test('delivery confirmation retains entries, saves an earlier delivery and preve
    $id=(new ReadyPairOrders($conn))->createLines(2,[10036=>1],[10036=>'820000'],['checkout_key'=>bin2hex(random_bytes(16)),'payment_method'=>'cod','delivery_centavos'=>'12500','contact_name'=>'Demo Customer','contact_phone'=>'09123456789','fulfillment'=>'delivery','delivery_address'=>'Demo address'],12500);
    foreach(['confirm_assign','pack','ship'] as $a){$w=$ops->work('ready',$ops->order('ready',$id));$wf->act('ready',$id,$a==='confirm_assign'?1:3,$a,['work_version'=>(string)$w['version'],'assignee'=>'3','courier'=>'Saved Courier','tracking'=>'SAVED-TRACK']);}
    $ops->query("UPDATE ready_pair_orders SET created_at=DATE_SUB(NOW(),INTERVAL 3 DAY) WHERE id=?",[$id]);$ops->query("UPDATE admin_audit SET created_at=DATE_SUB(NOW(),INTERVAL 2 DAY) WHERE order_kind='ready' AND order_id=?",[$id]);echo $id;`);
+  f.php(`$conn->exec("INSERT INTO users(firstname,lastname,email,password,contact,birthdate,role,active)
+    SELECT 'Available','Staff','available@example.test',password,contact,birthdate,'staff',1 FROM users WHERE user_id=3
+    UNION ALL SELECT 'Inactive','Staff','inactive@example.test',password,contact,birthdate,'staff',0 FROM users WHERE user_id=3");`);
+  const admin=f.client();await f.login(admin);
+  const assignmentPage=await admin('/views/admin/customization-requests.php?view=ready&request='+id);
+  assert.equal(assignmentPage.status,200);
+  const picker=(await assignmentPage.text()).match(/<select id="assigned-staff"[\s\S]*?<\/select>/)?.[0];
+  assert(picker,'The reassignment picker should be present');
+  assert.match(picker, /value="3" selected>other Test — 1 active order</);
+  assert.match(picker, /Available Staff — 0 active orders</);
+  assert(!picker.includes('Inactive Staff'));
   const staff=f.client();await f.login(staff,'other');const path='/views/staff/workspace.php?kind=ready&order='+id;
   const post=async(date)=>{const html=await(await staff(path)).text();return staff('/controllers/delivery_workflow.php',{method:'POST',body:new URLSearchParams({csrf_token:f.token(html),action:'deliver',order_kind:'ready',order_id:id,work_version:html.match(/name="work_version" value="([^"]+)"/)[1],delivered_at:date,reason:'Optional delivery note',courier:'Forged Courier',tracking:'FORGED'})});};
   const early=f.php("echo date('Y-m-d\\TH:i',strtotime((string)$conn->query('SELECT DATE_SUB(NOW(),INTERVAL 4 DAY)')->fetchColumn()));");
@@ -22,6 +33,8 @@ test('eight delivery/payment paths, single Staff assignment, authorization, QC a
   const {defaultDesign}=await import('../src/js/studio/state.js');const config=defaultDesign(101);config.size=40;
   const result=JSON.parse(f.run("require 'autoload.php';require 'config/custom_requests.php';require 'config/ready_orders.php';$conn->exec('USE '.getenv('FIXTURE_DB'));require 'tests/delivery-workflow.php';",{DELIVERY_CONFIG:JSON.stringify(config)}));
   assert(result.checks>50);assert.equal(result.orders.length,8);assert.equal(result.real_money,false);
+  const workloads=JSON.parse(f.php("echo json_encode((new DeliveryWorkflow($conn))->staffAssignmentOptions());"));
+  assert.equal(Number(workloads.find(person=>Number(person.user_id)===3).active_orders),0,'Completed and cancelled orders do not add to active workload');
   const admin=f.client(),staff=f.client(),customer=f.client();await f.login(admin);const logged=await f.login(staff,'other');assert((await logged.json()).redirect.endsWith('views/staff/workspace.php'));await f.login(customer,'customer');
   for(const path of ['/views/staff/workspace.php','/views/staff/workspace.php?view=tasks','/views/staff/workspace.php?view=inventory','/views/staff/workspace.php?view=profile']){const r=await staff(path),html=await r.text();assert.equal(r.status,200,path);assert(!/Fatal error|Warning:|SQLSTATE/.test(html),path);}
   assert.equal((await staff('/views/admin/customization-requests.php?view=accounts')).status,403);

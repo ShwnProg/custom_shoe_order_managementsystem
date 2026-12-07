@@ -26,13 +26,15 @@ test('3D fixed checkout, idempotent payment and production; reference requests k
   assert.equal(query("echo $conn->query('SELECT COUNT(*) FROM custom_design_requests')->fetchColumn();"),'0','preparing checkout must not create an order');
   response=await customer('/views/customer/checkout.php?cart=1');assert.equal(response.status,200);let html=await response.text();assert(html.includes('No separate quote'));assert(!html.includes('Submit for review'));
   const price=Number(html.match(/name="design_prices\[[^\]]+\]" value="(\d+)"/)[1]);
-  const checkout={...details,csrf_token:tokens.customer,checkout_key:submission,delivery_centavos:'12500',[`design_prices[${submission}]`]:String(price)};
+  const firstKey=html.match(/name="checkout_key" value="([^"]+)"/)[1];
+  assert.notEqual(firstKey,submission);
+  const checkout={...details,csrf_token:tokens.customer,checkout_key:firstKey,delivery_centavos:'12500',[`design_prices[${submission}]`]:String(price)};
   response=await customer('/views/customer/checkout.php?cart=1',{method:'POST',body:new URLSearchParams({...checkout,[`design_prices[${submission}]`]:'1'})});assert.equal(response.status,422);assert((await response.text()).includes('pricing changed'));assert.equal(query("echo $conn->query('SELECT COUNT(*) FROM custom_design_requests')->fetchColumn();"),'0');
   response=await customer('/views/customer/checkout.php?cart=1',{method:'POST',body:new URLSearchParams(checkout)});assert.equal(response.status,303);const orderUrl=response.headers.get('location');const id=Number(new URL(orderUrl,server.url).searchParams.get('request'));assert(id>0);
   let order=JSON.parse(query(`echo json_encode((new CustomDesignRequests($conn))->find(${id},null));`));assert.equal(order.status,'accepted');assert.equal(order.payment_verified,0);let shoe=JSON.parse(order.shoe_snapshot);assert.equal(shoe.pricing_mode,'fixed');assert.deepEqual(shoe.configuration.templateId,config.templateId);assert.equal(shoe.quantity,2);assert.equal(shoe.request_details.fulfillment,'delivery');
   const bill=JSON.parse(query(`echo json_encode((new CustomDesignRequests($conn))->quote(${id}));`));assert.equal(Number(bill.customization_centavos),price);assert.equal(Number(bill.delivery_centavos),12500);
   // A lost checkout response can be retried without another order or changed billing.
-  await stage();response=await customer('/views/customer/checkout.php?cart=1',{method:'POST',body:new URLSearchParams(checkout)});assert.equal(response.status,303);assert.equal(query("echo $conn->query('SELECT COUNT(*) FROM custom_design_requests')->fetchColumn();"),'1');
+  response=await customer('/views/customer/checkout.php?cart=1',{method:'POST',body:new URLSearchParams(checkout)});assert.equal(response.status,303);assert.equal(response.headers.get('location'),orderUrl);assert.equal(query("echo $conn->query('SELECT COUNT(*) FROM custom_design_requests')->fetchColumn();"),'1');
   response=await admin('/views/admin/customization-requests.php?view=studio&request='+id);html=await response.text();assert.equal(response.status,200);assert(!html.includes('>Send Quote</button>'));assert(!html.includes('>Start Production</button>'));
   assert(html.includes('3D design'));assert(html.includes(((price+12500)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})), 'confirmed checkout total is displayed');assert(!html.includes('id="receipt-notes"'));
   response=await other('/views/customer/orders.php?request='+id);assert.equal(response.status,404);
@@ -40,6 +42,20 @@ test('3D fixed checkout, idempotent payment and production; reference requests k
   // Existing payment logic is exercised with a simulated Stripe transport; no network payment.
   const settlement=query(`$owner=(int)$conn->query("SELECT user_id FROM users WHERE firstname='customer'")->fetchColumn();$broken=new StripeCardPayments($conn,function(){throw new DomainException('Simulated connection failure');});try{$broken->start('request',${id},$owner);throw new RuntimeException('Failure not propagated');}catch(DomainException $expected){}if((new CustomDesignRequests($conn))->find(${id},null)['payment_verified'])throw new RuntimeException('Failed payment was credited');$remote=[];$calls=0;$gateway=new StripeCardPayments($conn,function($method,$path,$fields,$key)use(&$remote,&$calls){if($method==='POST'){ $calls++;$remote=['id'=>'pi_fixedfixture','livemode'=>false,'currency'=>'php','amount'=>$fields['amount'],'amount_received'=>0,'metadata'=>$fields['metadata'],'status'=>'requires_payment_method','client_secret'=>'fixture_secret'];}return $remote;});$first=$gateway->start('request',${id},$owner);$second=$gateway->start('request',${id},$owner);if($calls!==1)throw new RuntimeException('Duplicate payment intent');$remote['status']='succeeded';$remote['amount_received']=$remote['amount'];$gateway->refresh($first['attempt'],$owner);$gateway->refresh($first['attempt'],$owner);$r=new CustomDesignRequests($conn);$o=$r->find(${id},null);if(!$o['payment_verified'])throw new RuntimeException('Payment was not verified');$a=(int)$conn->query("SELECT user_id FROM users WHERE role='admin'")->fetchColumn();$r->change(${id},$a,true,(int)$o['version'],'produce',[]);echo $r->find(${id},null)['status'].':'.$conn->query("SELECT COUNT(*) FROM admin_payments WHERE order_kind='request' AND order_id=${id}")->fetchColumn();`);
   assert.equal(settlement,'in_production:1');
+  // A resumed browser draft can still send the same old design identifier.
+  query(`$conn->exec("UPDATE custom_design_requests SET status='completed' WHERE id=${id}");`);
+  response=await stage();assert.equal(response.status,200);
+  response=await customer('/views/customer/checkout.php?cart=1');html=await response.text();
+  const repeatKey=html.match(/name="checkout_key" value="([^"]+)"/)[1];
+  assert.notEqual(repeatKey,firstKey);
+  response=await customer('/views/customer/checkout.php?cart=1',{method:'POST',body:new URLSearchParams(checkout)});
+  assert.equal(response.headers.get('location'),orderUrl,'A retry must leave the new checkout available');
+  response=await customer('/views/customer/checkout.php?cart=1',{method:'POST',body:new URLSearchParams({...checkout,checkout_key:repeatKey})});
+  assert.equal(response.status,303);
+  const repeatId=Number(new URL(response.headers.get('location'),server.url).searchParams.get('request'));
+  assert(repeatId>0 && repeatId!==id);
+  assert.equal(query(`$r=new CustomDesignRequests($conn);echo $r->find(${id},null)['status'].':'.$r->find(${repeatId},null)['status'];`),'completed:accepted');
+  assert.equal(query(`$r=new CustomDesignRequests($conn);echo $r->find(${repeatId},null)['payment_verified'];`),'0');
   // Reference uploads still require manual review, quotation and customer acceptance.
   const reference=query(`$owner=(int)$conn->query("SELECT user_id FROM users WHERE firstname='customer'")->fetchColumn();$a=(int)$conn->query("SELECT user_id FROM users WHERE role='admin'")->fetchColumn();$r=new CustomDesignRequests($conn);$id=$r->submit($owner,bin2hex(random_bytes(16)),['source'=>'own','shoe'=>null,'notes'=>'Reference design','images'=>['reference'=>['mime'=>'image/png','content'=>'fixture']]]);$o=$r->find($id,null);if($o['status']!=='under_review')throw new RuntimeException('Reference review bypassed');$r->change($id,$a,true,(int)$o['version'],'quote',['customization_cost'=>'1000.00','delivery_cost'=>'0','payment_instructions'=>'Contact shop','shoe_instructions'=>'Drop off shoes']);echo $r->find($id,null)['status'];`);assert.equal(reference,'quoted');
   // Old unpaid 3D submissions can be converted only by their owner at checkout.

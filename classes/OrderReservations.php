@@ -11,12 +11,31 @@ final class OrderReservations
     public function deadline(string $kind,int $id,bool $active): void {
         if($this->hasExpiry())$this->ops()->query('UPDATE admin_order_work SET reservation_expires_at='.($active?'DATE_ADD(NOW(), INTERVAL 60 MINUTE)':'NULL').' WHERE order_kind=? AND order_id=?',[$kind,$id]);
     }
+    private static function studioOrderSpec(array $order): ?array {
+        if (($order['shoe_source'] ?? '') !== 'studio') return null;
+        $shoe = json_decode((string) ($order['shoe_snapshot'] ?? ''), true);
+        if (!is_array($shoe)) return null;
+        $templateId = (int) ($shoe['template_id'] ?? ($shoe['configuration']['templateId'] ?? 0));
+        $euSize = (int) ($shoe['eu_size'] ?? ($shoe['configuration']['size'] ?? 0));
+        $qty = (int) ($shoe['quantity'] ?? ($shoe['configuration']['quantity'] ?? 1));
+        if ($templateId < 1 || $euSize < 20 || $qty < 1) return null;
+        return ['template_id' => $templateId, 'eu_size' => $euSize, 'quantity' => $qty];
+    }
     public function ensure(string $kind,array $order,int $actor): void {
         if(!$this->db->inTransaction())throw new LogicException('Reservation requires an order transaction.');
-        if($kind!=='ready'&&($order['shoe_source']??'')!=='catalog')return;
+        $isStudio = $kind === 'request' && ($order['shoe_source'] ?? '') === 'studio' && TemplateInventory::installed($this->db);
+        if($kind!=='ready'&&($order['shoe_source']??'')!=='catalog'&&!$isStudio)return;
         $ops=$this->ops();$work=$ops->work($kind,$order,true);
         if(in_array($work['stock_state'],['reserved','consumed'],true))return;
         if($work['stock_state']==='unknown')throw new DomainException('This historical reservation needs Admin reconciliation before payment.');
+        if ($isStudio) {
+            $spec = self::studioOrderSpec($order);
+            if (!$spec) return;
+            TemplateInventory::adjustForOrder($this->db, $spec['template_id'], $spec['eu_size'], -$spec['quantity'], $actor, '3D template order stock reserved', (int) $order['id']);
+            $ops->query("UPDATE admin_order_work SET stock_state='reserved',version=version+1 WHERE order_kind=? AND order_id=?", [$kind, $order['id']]);
+            $this->deadline($kind, (int) $order['id'], ($order['payment_method'] ?? 'card') !== 'cod');
+            return;
+        }
         if($kind==='request'&&$work['stock_state']==='none'&&$order['status']==='accepted'){
             // Older accepted catalog quotes already deducted their pair on acceptance.
             $ops->query("UPDATE admin_order_work SET stock_state='reserved' WHERE order_kind=? AND order_id=?",[$kind,$order['id']]);return;
@@ -36,6 +55,15 @@ final class OrderReservations
         if(!$this->db->inTransaction())throw new LogicException('Release requires an order transaction.');
         $ops=$this->ops();$work=$ops->work($kind,$order,true);
         if($work['stock_state']!=='reserved')return;
+        if ($kind === 'request' && ($order['shoe_source'] ?? '') === 'studio' && TemplateInventory::installed($this->db)) {
+            $spec = self::studioOrderSpec($order);
+            if ($spec) {
+                TemplateInventory::adjustForOrder($this->db, $spec['template_id'], $spec['eu_size'], $spec['quantity'], $actor, $reason, (int) $order['id']);
+            }
+            $ops->query("UPDATE admin_order_work SET stock_state='released',version=version+1 WHERE order_kind=? AND order_id=?", [$kind, $order['id']]);
+            $this->deadline($kind, (int) $order['id'], false);
+            return;
+        }
         $lines=$kind==='ready'?(new ReadyPairOrders($this->db))->orderItems($order):(($order['shoe_source']??'')==='catalog'?[['variant_id'=>$order['variant_id'],'quantity'=>1]]:[]);
         usort($lines,static fn($a,$b)=>(int)$a['variant_id']<=>(int)$b['variant_id']);
         foreach($lines as $line)$ops->stock($actor,(int)$line['variant_id'],(int)$line['quantity'],$reason,[$kind==='ready'?'ready_order_id':'request_id'=>$order['id']]);

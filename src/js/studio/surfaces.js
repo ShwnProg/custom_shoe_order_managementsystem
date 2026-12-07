@@ -204,8 +204,8 @@ export function applySurface(material, s) {
   u.sfDetailColor.value = s.detailColor;
   u.sfSurface.value = custom ? 1 : 0;
   u.sfMatte.value = finish.mode === "matte" ? 1 : 0;
-  // Preserve default Original albedo; remove photographed hue when an explicit tint is chosen.
-  u.sfNeutralBase.value = color.hex.toLowerCase() === "#ffffff" ? 0 : 1;
+  // An explicit white selection must also neutralize a colored source texture.
+  u.sfNeutralBase.value = s.preserveBaseColor === false || color.hex.toLowerCase() !== "#ffffff" ? 1 : 0;
   u.sfDetailStrength.value = finish.detailStrength || 0;
   u.sfRepeat.value = finish.detailRepeat || 1;
   u.sfPattern.value =

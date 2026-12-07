@@ -17,9 +17,9 @@ redirect_signed_in_storefront('customize');
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <title>Customize | VELTRA</title>
         <link rel="icon" href="assets/brand/veltra-symbol.png" />
-        <link rel="stylesheet" href="src/css/storefront.css" />
-        <link rel="stylesheet" href="src/css/studio.css" /><link rel="stylesheet" href="src/css/workspace.css" />
-        <script type="module" src="src/js/studio/ui.js?v=workflow-exceptions-1"></script>
+        <link rel="stylesheet" href="src/css/storefront.css?v=9" />
+        <link rel="stylesheet" href="src/css/studio.css?v=stock-1" /><link rel="stylesheet" href="src/css/workspace.css?v=stock-1" />
+        <script type="module" src="src/js/studio/ui.js?v=checkout-attempt-1"></script>
         <?php require __DIR__ . '/../layouts/components/icons.php'; ?>
 </head>
     <body data-request-csrf="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">

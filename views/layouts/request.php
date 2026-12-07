@@ -14,6 +14,7 @@
  * @var string $title
  */
  require __DIR__ . '/components/icons.php'; ?>
+    <?php require __DIR__ . '/components/image-preview.php'; ?>
 </head>
 <body class="customer-page">
     <a class="skip-link" href="#main-content">Skip to content</a>

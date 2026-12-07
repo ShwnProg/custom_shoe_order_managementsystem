@@ -17,7 +17,7 @@ if(RefundRequests::blocked($conn,$wfKind,$wfId)){
 }
 $wfAdmin=AdminAccess::allowed($conn,(int)$currentUser['user_id']);$wfStage=$wfWork['fulfillment'];
 $wfClosed=in_array($wfOrder['status'],['cancelled','rejected','completed'],true)||in_array($wfStage,['cancelled','completed'],true);
-$wfStaff=$wfOps->query("SELECT user_id,CONCAT_WS(' ',firstname,lastname) AS name FROM users WHERE role='staff' AND active=1 ORDER BY firstname,lastname")->fetchAll(PDO::FETCH_ASSOC);
+$wfStaff=$wfAdmin&&!$wfClosed?(new DeliveryWorkflow($conn))->staffAssignmentOptions():[];
 $wfName=$wfWork['assignee']?$wfOps->query("SELECT CONCAT_WS(' ',firstname,lastname) FROM users WHERE user_id=?",[$wfWork['assignee']])->fetchColumn():'Not assigned';
 $wfFields=static function()use($wfKind,$wfId,$wfWork):void{ ?>
 <input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>"><input type="hidden" name="order_kind" value="<?= request_escape($wfKind) ?>"><input type="hidden" name="order_id" value="<?= $wfId ?>"><input type="hidden" name="work_version" value="<?= (int)$wfWork['version'] ?>">
@@ -116,7 +116,7 @@ $wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
 
 <?php if($wfAdmin&&!$wfWork['confirmed_at']): ?>
 <form class="workflow-action-form" method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
-    <div class="request-field"><label for="assigned-staff">Assigned Staff</label><select id="assigned-staff" name="assignee" required><option value="">Choose Staff</option><?php foreach($wfStaff as $person): ?><option value="<?= (int)$person['user_id'] ?>" <?= (int)$wfWork['assignee']===(int)$person['user_id']?'selected':'' ?>><?= request_escape($person['name']) ?></option><?php endforeach; ?></select></div>
+    <div class="request-field"><label for="assigned-staff">Assigned Staff</label><select id="assigned-staff" name="assignee" required><option value="">Choose Staff</option><?php foreach($wfStaff as $person): ?><option value="<?= (int)$person['user_id'] ?>" <?= (int)$wfWork['assignee']===(int)$person['user_id']?'selected':'' ?>><?= request_escape($person['label']) ?></option><?php endforeach; ?></select></div>
     <?php if(!$wfStaff): ?><p class="workflow-inline-note" role="status">Add an active Staff account in Settings → Staff accounts before confirming.</p><?php endif; ?>
     <div class="request-actions"><button class="request-primary" name="action" value="confirm_assign" <?= !$wfStaff||!$wfEligible?'disabled aria-describedby="confirm-assign-help"':'' ?>>Confirm and assign</button></div>
     <?php if(!$wfEligible&&$wfStaff): ?><p id="confirm-assign-help" class="workflow-help">Disabled until the customer completes the required step above.</p><?php endif; ?>
@@ -205,7 +205,7 @@ $wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
         <div class="order-inline-disclosure-body">
             <form method="post" action="<?= request_escape(app_url('controllers/delivery_workflow.php')) ?>"><?php $wfFields(); ?>
                 <div class="request-two-columns">
-                    <div class="request-field"><label for="assigned-staff">Assigned Staff</label><select id="assigned-staff" name="assignee" required><option value="">Choose Staff</option><?php foreach($wfStaff as $person): ?><option value="<?= (int)$person['user_id'] ?>" <?= (int)$wfWork['assignee']===(int)$person['user_id']?'selected':'' ?>><?= request_escape($person['name']) ?></option><?php endforeach; ?></select></div>
+                    <div class="request-field"><label for="assigned-staff">Assigned Staff</label><select id="assigned-staff" name="assignee" required><option value="">Choose Staff</option><?php foreach($wfStaff as $person): ?><option value="<?= (int)$person['user_id'] ?>" <?= (int)$wfWork['assignee']===(int)$person['user_id']?'selected':'' ?>><?= request_escape($person['label']) ?></option><?php endforeach; ?></select></div>
                     <div class="request-field"><label for="assignment-reason">Reason for reassignment</label><input id="assignment-reason" name="reason" maxlength="500" required placeholder="e.g. Shift handover"></div>
                 </div>
                 <button class="request-secondary" name="action" value="reassign" <?= !$wfStaff?'disabled':'' ?> data-admin-confirm>Reassign order</button>

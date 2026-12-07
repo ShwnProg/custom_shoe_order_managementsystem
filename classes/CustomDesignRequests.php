@@ -2,7 +2,41 @@
 
 final class CustomDesignRequests
 {
+    public const MAX_REFERENCE_IMAGES = 5;
+    public const REFERENCE_KINDS = ['reference', 'reference_2', 'reference_3', 'reference_4', 'reference_5'];
     public const IMAGES = ['reference' => 'Design reference', 'side' => 'Side photo', 'top' => 'Top photo'];
+
+    public static function allowedImageKinds(): array
+    {
+        return [...self::REFERENCE_KINDS, 'side', 'top'];
+    }
+
+    public static function isReferenceKind(string $kind): bool
+    {
+        return in_array($kind, self::REFERENCE_KINDS, true);
+    }
+
+    public static function referenceCount(array $kinds): int
+    {
+        $count = 0;
+        foreach ($kinds as $kind) {
+            if (self::isReferenceKind((string) $kind)) {
+                $count++;
+            }
+        }
+        return $count;
+    }
+
+    public static function imageLabel(string $kind, int $referenceTotal = 1): string
+    {
+        if ($kind === 'reference') {
+            return $referenceTotal > 1 ? 'Design reference 1' : 'Design reference';
+        }
+        if (str_starts_with($kind, 'reference_')) {
+            return 'Design reference ' . substr($kind, 10);
+        }
+        return self::IMAGES[$kind] ?? ucfirst(str_replace('_', ' ', $kind));
+    }
     public const STATUSES = [
         'cancelled' => 'Cancelled',
         'rejected' => 'Rejected',
@@ -153,7 +187,12 @@ final class CustomDesignRequests
 
     public function imageKinds(int $id): array
     {
-        return array_column($this->rows('SELECT kind FROM custom_request_images WHERE request_id = ?', [$id]), 'kind');
+        $kinds = array_column($this->rows('SELECT kind FROM custom_request_images WHERE request_id = ?', [$id]), 'kind');
+        $order = array_flip(self::allowedImageKinds());
+        usort($kinds, static function (string $a, string $b) use ($order): int {
+            return ($order[$a] ?? 999) <=> ($order[$b] ?? 999) ?: strcmp($a, $b);
+        });
+        return $kinds;
     }
 
     public function image(int $id, string $kind): ?array
@@ -165,6 +204,55 @@ final class CustomDesignRequests
     {
         $row = $this->rows('SELECT id FROM custom_design_requests WHERE user_id = ? AND submission_key = ?', [$user, $key])[0] ?? null;
         return $row ? (int) $row['id'] : null;
+    }
+
+    private function normalizeUploadedFiles(array $entry): array
+    {
+        if (!isset($entry['error'])) {
+            return [];
+        }
+        $normalized = [];
+        if (is_array($entry['error'])) {
+            foreach ($entry['error'] as $index => $errorCode) {
+                if ((int) $errorCode === UPLOAD_ERR_NO_FILE) {
+                    continue;
+                }
+                $normalized[] = [
+                    'name' => $entry['name'][$index] ?? '',
+                    'tmp_name' => $entry['tmp_name'][$index] ?? '',
+                    'error' => (int) $errorCode,
+                    'size' => (int) ($entry['size'][$index] ?? 0),
+                ];
+            }
+            return $normalized;
+        }
+        if ((int) $entry['error'] === UPLOAD_ERR_NO_FILE) {
+            return [];
+        }
+        return [[
+            'name' => $entry['name'] ?? '',
+            'tmp_name' => $entry['tmp_name'] ?? '',
+            'error' => (int) $entry['error'],
+            'size' => (int) ($entry['size'] ?? 0),
+        ]];
+    }
+
+    private function validateImageFile(array $file, string $label): array
+    {
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || ($file['size'] ?? 0) > 2 * 1024 * 1024) {
+            throw new DomainException($label . ' must be 2 MB or smaller.');
+        }
+        $path = (string) ($file['tmp_name'] ?? '');
+        $image = $path !== '' ? @getimagesize($path) : false;
+        $mime = $image ? $image['mime'] : null;
+        if ($mime && class_exists(finfo::class) && (new finfo(FILEINFO_MIME_TYPE))->file($path) !== $mime) {
+            $mime = null;
+        }
+        if (!$image || $image['mime'] !== $mime || !in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)
+            || $image[0] > 6000 || $image[1] > 6000) {
+            throw new DomainException($label . ' must be a JPG, PNG, or WebP image up to 6000 × 6000 pixels.');
+        }
+        return ['mime' => $mime, 'content' => file_get_contents($path)];
     }
 
     public function validateDesign(array $input, array $files, array $existing): array
@@ -186,32 +274,81 @@ final class CustomDesignRequests
             }
         }
         $images = [];
-        foreach (array_keys(self::IMAGES) as $kind) {
-            if ($source === 'catalog' && $kind !== 'reference') {
-                continue;
-            }
-            $file = $files[$kind] ?? [];
-            if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-                if (($input['keep_' . $kind] ?? '') === '1' && array_key_exists($kind, $existing)) {
-                    $images[$kind] = $existing[$kind];
+        $newReferenceFiles = $this->normalizeUploadedFiles($files['reference'] ?? []);
+        $orderedReferences = [];
+        if (isset($input['reference_order']) && is_array($input['reference_order'])) {
+            $usedExisting = [];
+            $usedNew = [];
+            foreach ($input['reference_order'] as $token) {
+                if (!is_string($token)) {
                     continue;
                 }
-                throw new DomainException('Add your ' . strtolower(self::IMAGES[$kind]) . '.');
+                if (str_starts_with($token, 'existing:')) {
+                    $oldKind = substr($token, 9);
+                    if (self::isReferenceKind($oldKind) && array_key_exists($oldKind, $existing) && !isset($usedExisting[$oldKind])) {
+                        $usedExisting[$oldKind] = true;
+                        $orderedReferences[] = $existing[$oldKind] === null ? ['existing_kind' => $oldKind] : $existing[$oldKind];
+                    }
+                } elseif (str_starts_with($token, 'file:')) {
+                    $fileIndex = filter_var(substr($token, 5), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+                    if ($fileIndex !== false && isset($newReferenceFiles[$fileIndex]) && !isset($usedNew[$fileIndex])) {
+                        $usedNew[$fileIndex] = true;
+                        $orderedReferences[] = ['file' => $newReferenceFiles[$fileIndex]];
+                    }
+                }
             }
-            if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] > 2 * 1024 * 1024) {
-                throw new DomainException(self::IMAGES[$kind] . ' must be 2 MB or smaller.');
+            foreach ($newReferenceFiles as $fileIndex => $file) {
+                if (!isset($usedNew[$fileIndex])) {
+                    $orderedReferences[] = ['file' => $file];
+                }
             }
-            $path = $file['tmp_name'];
-            $image = @getimagesize($path);
-            $mime = $image ? $image['mime'] : null;
-            if ($mime && class_exists(finfo::class) && (new finfo(FILEINFO_MIME_TYPE))->file($path) !== $mime) {
-                $mime = null;
+        } else {
+            $managed = ($input['reference_managed'] ?? '') === '1' || isset($input['keep_reference_kinds']);
+            if ($managed) {
+                $seenExisting = [];
+                foreach ((array) ($input['keep_reference_kinds'] ?? []) as $oldKind) {
+                    if (is_string($oldKind) && self::isReferenceKind($oldKind) && array_key_exists($oldKind, $existing) && !isset($seenExisting[$oldKind])) {
+                        $seenExisting[$oldKind] = true;
+                        $orderedReferences[] = $existing[$oldKind] === null ? ['existing_kind' => $oldKind] : $existing[$oldKind];
+                    }
+                }
+            } elseif (($input['keep_reference'] ?? '') === '1' && !$newReferenceFiles) {
+                foreach (self::REFERENCE_KINDS as $oldKind) {
+                    if (array_key_exists($oldKind, $existing)) {
+                        $orderedReferences[] = $existing[$oldKind] === null ? ['existing_kind' => $oldKind] : $existing[$oldKind];
+                    }
+                }
             }
-            if (!$image || $image['mime'] !== $mime || !in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)
-                || $image[0] > 6000 || $image[1] > 6000) {
-                throw new DomainException(self::IMAGES[$kind] . ' must be a JPG, PNG, or WebP image up to 6000 × 6000 pixels.');
+            foreach ($newReferenceFiles as $file) {
+                $orderedReferences[] = ['file' => $file];
             }
-            $images[$kind] = ['mime' => $mime, 'content' => file_get_contents($path)];
+        }
+
+        if (!$orderedReferences) {
+            throw new DomainException('Add your ' . strtolower(self::IMAGES['reference']) . '.');
+        }
+        if (count($orderedReferences) > self::MAX_REFERENCE_IMAGES) {
+            throw new DomainException('Upload up to ' . self::MAX_REFERENCE_IMAGES . ' design reference images.');
+        }
+        foreach ($orderedReferences as $index => $entry) {
+            $targetKind = self::REFERENCE_KINDS[$index];
+            $images[$targetKind] = isset($entry['file'])
+                ? $this->validateImageFile($entry['file'], self::IMAGES['reference'])
+                : $entry;
+        }
+
+        if ($source === 'own') {
+            foreach (['side', 'top'] as $kind) {
+                $uploaded = $this->normalizeUploadedFiles($files[$kind] ?? []);
+                if (!$uploaded) {
+                    if (($input['keep_' . $kind] ?? '') === '1' && array_key_exists($kind, $existing)) {
+                        $images[$kind] = $existing[$kind];
+                        continue;
+                    }
+                    throw new DomainException('Add your ' . strtolower(self::IMAGES[$kind]) . '.');
+                }
+                $images[$kind] = $this->validateImageFile($uploaded[0], self::IMAGES[$kind]);
+            }
         }
         return ['source' => $source, 'shoe' => $variant, 'images' => $images, 'notes' => $this->message($input, 'notes')];
     }
@@ -243,13 +380,42 @@ final class CustomDesignRequests
 
     private function storeImages(int $id, array $images): void
     {
-        foreach (array_keys(self::IMAGES) as $kind) {
-            if (!array_key_exists($kind, $images)) {
-                $this->write('DELETE FROM custom_request_images WHERE request_id = ? AND kind = ?', [$id, $kind]);
-            } elseif ($images[$kind] !== null) {
-                $image = $images[$kind];
-                $this->write('REPLACE INTO custom_request_images (request_id, kind, mime, content) VALUES (?, ?, ?, ?)', [$id, $kind, $image['mime'], $image['content']]);
+        $saved = [];
+        $needsSaved = false;
+        foreach ($images as $kind => $image) {
+            if (is_array($image) && isset($image['existing_kind']) && $image['existing_kind'] !== $kind) {
+                $needsSaved = true;
+                break;
             }
+        }
+        if ($needsSaved) {
+            foreach ($this->rows('SELECT kind, mime, content FROM custom_request_images WHERE request_id = ?', [$id]) as $row) {
+                $saved[$row['kind']] = ['mime' => $row['mime'], 'content' => $row['content']];
+            }
+        }
+        foreach ($this->imageKinds($id) as $existingKind) {
+            if (!array_key_exists($existingKind, $images)) {
+                $this->write('DELETE FROM custom_request_images WHERE request_id = ? AND kind = ?', [$id, $existingKind]);
+            }
+        }
+        foreach ($images as $kind => $image) {
+            if ($image === null) {
+                continue;
+            }
+            if (is_array($image) && isset($image['existing_kind'])) {
+                $fromKind = $image['existing_kind'];
+                if ($fromKind !== $kind && isset($saved[$fromKind])) {
+                    $this->write(
+                        'REPLACE INTO custom_request_images (request_id, kind, mime, content) VALUES (?, ?, ?, ?)',
+                        [$id, $kind, $saved[$fromKind]['mime'], $saved[$fromKind]['content']]
+                    );
+                }
+                continue;
+            }
+            $this->write(
+                'REPLACE INTO custom_request_images (request_id, kind, mime, content) VALUES (?, ?, ?, ?)',
+                [$id, $kind, $image['mime'], $image['content']]
+            );
         }
     }
 

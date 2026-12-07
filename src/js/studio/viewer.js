@@ -332,7 +332,7 @@ export async function createViewer(
       detailFocus = true;
       const local =
         id === 1301
-          ? new THREE.Vector3(0.08, 1.03, -0.35)
+          ? new THREE.Vector3(...(attachments.mapping.focus ?? [0.08, 1.03, -0.35]))
           : new THREE.Vector3(...attachments.mapping.eyelet.point);
       const target = new THREE.Vector3();
       for (const [foot, parent] of Object.entries(pair.feet)) {

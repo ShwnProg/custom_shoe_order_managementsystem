@@ -355,7 +355,7 @@ export async function createAttachmentLayer(pair, template) {
       if (!r.ok) throw Error("Attachment mapping unavailable.");
       return r.json();
     }),
-    fetch(template.attachments.symbolGeometry).then((r) => {
+    template.attachments.symbolGeometry && fetch(template.attachments.symbolGeometry).then((r) => {
       if (!r.ok) throw Error("Official symbol geometry unavailable.");
       return r.json();
     }),
@@ -384,10 +384,10 @@ export async function createAttachmentLayer(pair, template) {
       const a = accessoryConfig(config),
         key = JSON.stringify(a);
       if (key === currentKey) return null;
-      const style = accessoryChoice("logo", a.tongueLogoId).key,
-        treatment = accessoryChoice("label", a.labelTreatmentId).key,
-        charm = accessoryChoice("charm", a.charmDesignId).key,
-        finish = accessoryChoice("metal", a.charmFinishId);
+      const style = accessoryChoice("logo", a.tongueLogoId, template.id).key,
+        treatment = accessoryChoice("label", a.labelTreatmentId, template.id).key,
+        charm = accessoryChoice("charm", a.charmDesignId, template.id)?.key,
+        finish = accessoryChoice("metal", a.charmFinishId, template.id);
       let map;
       if (style !== "original") {
         const k = style + "-" + treatment;
@@ -406,7 +406,7 @@ export async function createAttachmentLayer(pair, template) {
           label.userData = { componentId: 1301, foot };
           group.add(label);
         }
-        if (charm !== "none") {
+        if (charm && charm !== "none") {
           const ornament =
               charm === "bar"
                 ? createCharm(charm, finish, symbol, logo)

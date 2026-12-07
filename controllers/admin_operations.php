@@ -5,9 +5,10 @@ if($_SERVER['REQUEST_METHOD']!=='POST'){if($wantsJson)json_response(false,'Metho
 $user=authenticated_user($conn);if(!$user){if($wantsJson)json_response(false,'Sign in again.',[],401);http_response_code(401);exit('Sign in again.');}
 $actor=(int)$user['user_id'];$admin=(new CustomDesignRequests($conn))->isAdmin($actor);
 $kind=$_POST['order_kind']??'';$id=(int)($_POST['order_id']??0);$action=$_POST['action']??'';
+if(!$admin&&in_array($action,['shop_settings','catalog_settings','template_stock_move'],true)){if($wantsJson)json_response(false,'Administrator access required.',[],403);http_response_code(403);exit('Administrator access required.');}
 if(!$admin&&!in_array($action,['mark_read','mark_unread','mark_all_read','mark_all_unread','delete_notification'],true))enforce_customer_role($user,true);
 $context=admin_request_context($_POST);$url=$admin?admin_request_url($context,$id):($kind==='ready'?ready_order_url($id):request_order_url($id));
-if($admin&&$action==='catalog_settings')$url=admin_request_url(['view'=>'templates']).'&template_id='.(int)($_POST['template_id']??0);
+if($admin&&in_array($action,['catalog_settings','template_stock_move'],true))$url=admin_request_url(['view'=>'templates']).'&template_id='.(int)($_POST['template_id']??0).($action==='template_stock_move'?'#tpl-sec-stock':'');
 try{
  if(!csrf_is_valid(is_string($_POST['csrf_token']??null)?$_POST['csrf_token']:null)){if($wantsJson)json_response(false,'This form expired. Reload to continue.',[],403);http_response_code(403);exit('This form expired. Reload to continue.');}
  if($admin&&$action==='payment_entry')throw new DomainException('This payment form has changed. Reload and use the COD collection, external reconciliation or completed refund action.');
@@ -25,6 +26,11 @@ try{
   elseif($action==='delete_notification'){$ops->query('DELETE FROM admin_notifications WHERE id=? AND user_id=?',[$notifId,$actor]);$flashMsg='Notification deleted.';}
   if($wantsJson)json_response(true,$flashMsg);
   $url=$admin?admin_request_url(['view'=>'notifications']):($user['role']==='staff'?app_url('views/staff/workspace.php'):request_order_url());
+ }elseif($action==='template_stock_move'){
+  if(!$admin)throw new DomainException('Administrator access required.');
+  (new TemplateInventory($conn))->move($actor,$_POST);
+  $flashMsg='Template stock movement recorded. Available quantities are up to date.';
+  $url=admin_request_url(['view'=>'templates']).'&template_id='.(int)($_POST['template_id']??0).'#tpl-sec-stock';
  }elseif(in_array($action,['shop_settings','catalog_settings'],true)){
   if(!$admin)throw new DomainException('Administrator access required.');
   match($action){'shop_settings'=>$settings->shop($actor,$_POST),'catalog_settings'=>$settings->templates($actor,$_POST)};

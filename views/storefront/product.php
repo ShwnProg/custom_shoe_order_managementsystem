@@ -26,7 +26,8 @@ redirect_signed_in_storefront('product');
         <link rel="stylesheet" href="src/css/catalog-collection.css?v=3" />
         <?php require __DIR__ . '/../customer/components/catalog-data.php'; ?>
         <script src="src/js/product-data.js" defer></script>
-        <script src="src/js/product.js?v=variant-selection-3" defer></script>
+        <script src="src/js/product.js?v=image-preview-1" defer></script>
+        <?php require __DIR__ . '/../layouts/components/image-preview.php'; ?>
         <?php require __DIR__ . '/../layouts/components/icons.php'; ?>
 </head>
     <body data-request-csrf="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') ?>">

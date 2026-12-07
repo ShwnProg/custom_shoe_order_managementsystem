@@ -10,6 +10,32 @@ final class DeliveryWorkflow
         if(!self::installed($db))return false;
         $q=$db->prepare("SELECT 1 FROM users WHERE user_id=? AND role='staff' AND active=1");$q->execute([$id]);return (bool)$q->fetchColumn();
     }
+    public function staffAssignmentOptions(): array
+    {
+        $options = $this->db->query("
+            SELECT u.user_id, CONCAT_WS(' ', u.firstname, u.lastname) AS name,
+                   COALESCE(loads.active_orders, 0) AS active_orders
+            FROM users u
+            LEFT JOIN (
+                SELECT w.assignee, COUNT(*) AS active_orders
+                FROM admin_order_work w
+                LEFT JOIN ready_pair_orders r ON w.order_kind='ready' AND r.id=w.order_id
+                LEFT JOIN custom_design_requests c ON w.order_kind='request' AND c.id=w.order_id
+                WHERE w.assignee IS NOT NULL
+                  AND w.fulfillment NOT IN ('completed', 'cancelled')
+                  AND (r.workflow_version=1 OR c.workflow_version=1)
+                  AND COALESCE(r.status, c.status) NOT IN ('completed', 'cancelled', 'rejected')
+                GROUP BY w.assignee
+            ) loads ON loads.assignee=u.user_id
+            WHERE u.role='staff' AND u.active=1
+            ORDER BY u.firstname, u.lastname, u.user_id
+        ")->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($options as &$person) {
+            $count = (int)$person['active_orders'];
+            $person['label'] = $person['name'] . ' — ' . $count . ($count === 1 ? ' active order' : ' active orders');
+        }
+        return $options;
+    }
     public static function managed(array $order): bool {return (int)($order['workflow_version']??0)===1;}
     public function access(string $kind,int $id,int $actor): array {
         $ops=new AdminOperations($this->db);$order=$ops->order($kind,$id);$work=$ops->work($kind,$order);
@@ -150,7 +176,7 @@ final class DeliveryWorkflow
                     $ops->query('UPDATE admin_order_work SET receipt_notes=? WHERE order_kind=? AND order_id=?',[$notes,$kind,$id]);
                 }elseif($kind==='request'&&$action==='start_production'&&$stage==='confirmed'){
                     if($order['shoe_source']==='own'&&(!$order['shoes_received']||!$order['shoes_inspected']))throw new DomainException('Receive and inspect the customer’s shoes first.');
-                    $next='production';if(($order['shoe_source']??'')==='catalog')$ops->query("UPDATE admin_order_work SET stock_state='consumed' WHERE order_kind=? AND order_id=?",[$kind,$id]);$ops->query("UPDATE custom_design_requests SET status='in_production',version=version+1 WHERE id=?",[$id]);
+                    $next='production';if(in_array($order['shoe_source']??'',['catalog','studio'],true))$ops->query("UPDATE admin_order_work SET stock_state='consumed' WHERE order_kind=? AND order_id=?",[$kind,$id]);$ops->query("UPDATE custom_design_requests SET status='in_production',version=version+1 WHERE id=?",[$id]);
                 }elseif($kind==='request'&&$action==='quality_check'&&$stage==='production'){
                     $next='quality_check';$ops->query("UPDATE custom_design_requests SET status='quality_check',version=version+1 WHERE id=?",[$id]);
                 }elseif($kind==='request'&&in_array($action,['qc_pass','qc_fail'],true)&&$stage==='quality_check'){

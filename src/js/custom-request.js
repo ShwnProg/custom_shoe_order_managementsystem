@@ -11,6 +11,7 @@ if (wizard) {
     const preview = wizard.querySelector("[data-product-preview]");
     const picker = wizard.querySelector('[data-shoe-picker]');
     const uploads = [...wizard.querySelectorAll("[data-request-upload]")];
+    const referenceUpload = wizard.querySelector("[data-reference-upload]");
     const review = wizard.querySelector("[data-review]");
     const error = wizard.querySelector("[data-request-error]");
     const next = wizard.querySelector("[data-next]");
@@ -20,6 +21,255 @@ if (wizard) {
     const acceptedTypes = ["image/jpeg", "image/png", "image/webp"];
     let step = 1;
     let busy = false;
+
+    const formatFileSize = bytes =>
+        bytes < 1024 * 1024 ? Math.max(1, Math.ceil(bytes / 1024)) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
+
+    const maxReferenceImages = Number(referenceUpload?.dataset.max || 5);
+    const refInput = referenceUpload?.querySelector("#image-reference") || null;
+    const refDropzone = referenceUpload?.querySelector("[data-reference-dropzone]") || null;
+    const refAddBtn = referenceUpload?.querySelector("[data-reference-add]") || null;
+    const refAddLabel = referenceUpload?.querySelector("[data-reference-add-label]") || null;
+    const refHeadline = referenceUpload?.querySelector("[data-dropzone-headline]") || null;
+    const refCount = referenceUpload?.querySelector("[data-reference-count]") || null;
+    const refGallery = referenceUpload?.querySelector("[data-reference-gallery]") || null;
+    const refHiddenInputs = referenceUpload?.querySelector("[data-reference-hidden-inputs]") || null;
+    let refAppendMode = false;
+    let refItems = referenceUpload
+        ? [...referenceUpload.querySelectorAll(".ref-card[data-existing-kind]")].map(card => ({
+            kind: "existing",
+            existingKind: card.dataset.existingKind,
+            url: card.dataset.src,
+            name: card.dataset.name || "Saved reference",
+            meta: "Saved image",
+        }))
+        : [];
+
+    function syncReferenceFormState() {
+        if (!referenceUpload || !refInput || !refHiddenInputs) return;
+        const transfer = new DataTransfer();
+        refHiddenInputs.replaceChildren();
+        refItems.forEach(item => {
+            if (item.kind === "existing") {
+                const keepInput = document.createElement("input");
+                keepInput.type = "hidden";
+                keepInput.name = "keep_reference_kinds[]";
+                keepInput.value = item.existingKind;
+                refHiddenInputs.append(keepInput);
+
+                const orderInput = document.createElement("input");
+                orderInput.type = "hidden";
+                orderInput.name = "reference_order[]";
+                orderInput.value = "existing:" + item.existingKind;
+                refHiddenInputs.append(orderInput);
+            } else {
+                const index = transfer.items.length;
+                transfer.items.add(item.file);
+                const orderInput = document.createElement("input");
+                orderInput.type = "hidden";
+                orderInput.name = "reference_order[]";
+                orderInput.value = "file:" + index;
+                refHiddenInputs.append(orderInput);
+            }
+        });
+        refInput.files = transfer.files;
+    }
+
+    function renderReferenceGallery() {
+        if (!referenceUpload || !refGallery) return;
+        const count = refItems.length;
+        const full = count >= maxReferenceImages;
+        if (refCount) {
+            refCount.textContent = `${count} / ${maxReferenceImages}`;
+            refCount.classList.toggle("is-filled", count > 0);
+        }
+        if (refAddBtn) refAddBtn.disabled = full;
+        if (refAddLabel) refAddLabel.textContent = full ? "Limit reached" : count > 0 ? "Add more" : "Choose images";
+        if (refHeadline) {
+            refHeadline.textContent = full
+                ? `Maximum ${maxReferenceImages} reference images added`
+                : count > 0
+                    ? "Add more reference angles"
+                    : "Drop images here or browse your device";
+        }
+        if (refDropzone) {
+            refDropzone.classList.toggle("is-compact", count > 0);
+            refDropzone.classList.toggle("is-full", full);
+        }
+        refGallery.hidden = count === 0;
+        refGallery.replaceChildren();
+
+        refItems.forEach((item, index) => {
+            const card = document.createElement("figure");
+            card.className = "ref-card";
+            const stage = document.createElement("div");
+            stage.className = "ref-card-stage";
+
+            const badge = document.createElement("span");
+            badge.className = "ref-card-badge" + (index === 0 ? " is-primary" : "");
+            badge.textContent = index === 0 ? "Primary" : "#" + (index + 1);
+
+            const removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.className = "ref-card-remove";
+            removeBtn.setAttribute("aria-label", `Remove ${item.name}`);
+            removeBtn.textContent = "×";
+            removeBtn.addEventListener("click", () => {
+                if (item.kind === "file" && item.url) URL.revokeObjectURL(item.url);
+                refItems.splice(index, 1);
+                syncReferenceFormState();
+                renderReferenceGallery();
+                setError();
+                if (refItems.length === 0) refAddBtn?.focus();
+            });
+
+            const zoomBtn = document.createElement("button");
+            zoomBtn.type = "button";
+            zoomBtn.className = "ref-card-zoom";
+            zoomBtn.setAttribute("aria-label", `Preview ${item.name} larger`);
+            const img = document.createElement("img");
+            img.src = item.url;
+            img.alt = count > 1 ? `Design reference ${index + 1}` : "Design reference";
+            img.addEventListener("error", () => {
+                stage.classList.add("is-broken");
+            }, { once: true });
+            zoomBtn.dataset.imagePreview = `${index === 0 ? "Primary · " : `#${index + 1} · `}${item.name}`;
+            zoomBtn.setAttribute("aria-haspopup", "dialog");
+            zoomBtn.append(img);
+
+            stage.append(badge, removeBtn, zoomBtn);
+
+            const footer = document.createElement("figcaption");
+            footer.className = "ref-card-footer";
+            const info = document.createElement("span");
+            info.className = "ref-card-info";
+            const nameEl = document.createElement("span");
+            nameEl.className = "ref-card-name";
+            nameEl.title = item.name;
+            nameEl.textContent = item.name;
+            const metaEl = document.createElement("span");
+            metaEl.className = "ref-card-meta";
+            metaEl.textContent = item.meta;
+            info.append(nameEl, metaEl);
+            footer.append(info);
+
+            if (index > 0) {
+                const promoteBtn = document.createElement("button");
+                promoteBtn.type = "button";
+                promoteBtn.className = "ref-card-promote";
+                promoteBtn.textContent = "Primary";
+                promoteBtn.title = "Set as primary reference";
+                promoteBtn.addEventListener("click", () => {
+                    const [selected] = refItems.splice(index, 1);
+                    refItems.unshift(selected);
+                    syncReferenceFormState();
+                    renderReferenceGallery();
+                });
+                footer.append(promoteBtn);
+            }
+
+            card.append(stage, footer);
+            refGallery.append(card);
+        });
+    }
+
+    function ingestReferenceFiles(files, shouldAppend) {
+        if (!files.length) return;
+        const valid = [];
+        let rejectedInvalid = false;
+        for (const file of files) {
+            if (!acceptedTypes.includes(file.type) || file.size > 2 * 1024 * 1024) {
+                rejectedInvalid = true;
+                continue;
+            }
+            valid.push(file);
+        }
+        if (!valid.length) {
+            syncReferenceFormState();
+            setError("Design reference must be a JPG, PNG or WebP image of 2 MB or less.");
+            return;
+        }
+        let skippedLimit = false;
+        if (!shouldAppend) {
+            refItems.forEach(item => {
+                if (item.kind === "file" && item.url) URL.revokeObjectURL(item.url);
+            });
+            if (valid.length > maxReferenceImages) skippedLimit = true;
+            refItems = valid.slice(0, maxReferenceImages).map(file => ({
+                kind: "file",
+                file,
+                url: URL.createObjectURL(file),
+                name: file.name,
+                meta: formatFileSize(file.size),
+            }));
+        } else {
+            const remaining = Math.max(0, maxReferenceImages - refItems.length);
+            if (valid.length > remaining) skippedLimit = true;
+            valid.slice(0, remaining).forEach(file => {
+                refItems.push({
+                    kind: "file",
+                    file,
+                    url: URL.createObjectURL(file),
+                    name: file.name,
+                    meta: formatFileSize(file.size),
+                });
+            });
+        }
+        syncReferenceFormState();
+        renderReferenceGallery();
+        if (rejectedInvalid) {
+            setError("Some files were skipped. Design reference must be a JPG, PNG or WebP image of 2 MB or less.");
+        } else if (skippedLimit) {
+            setError(`Upload up to ${maxReferenceImages} design reference images. Extra files were skipped.`);
+        } else {
+            setError();
+        }
+    }
+
+    if (referenceUpload && refInput) {
+        refAddBtn?.addEventListener("click", event => {
+            event.stopPropagation();
+            if (refItems.length >= maxReferenceImages) {
+                setError(`Upload up to ${maxReferenceImages} design reference images. Remove one to add another.`);
+                return;
+            }
+            refAppendMode = true;
+            refInput.click();
+        });
+        refDropzone?.addEventListener("click", event => {
+            if (event.target.closest("button") || event.target === refInput) return;
+            if (refItems.length >= maxReferenceImages) return;
+            refAppendMode = true;
+            refInput.click();
+        });
+        ["dragenter", "dragover"].forEach(type => {
+            refDropzone?.addEventListener(type, event => {
+                event.preventDefault();
+                if (refItems.length < maxReferenceImages) refDropzone.classList.add("is-dragging");
+            });
+        });
+        ["dragleave", "dragend"].forEach(type => {
+            refDropzone?.addEventListener(type, () => refDropzone.classList.remove("is-dragging"));
+        });
+        refDropzone?.addEventListener("drop", event => {
+            event.preventDefault();
+            refDropzone.classList.remove("is-dragging");
+            const dropped = [...(event.dataTransfer?.files || [])];
+            if (dropped.length) ingestReferenceFiles(dropped, true);
+        });
+        refInput.addEventListener("cancel", () => {
+            refAppendMode = false;
+        });
+        refInput.addEventListener("change", () => {
+            const picked = [...refInput.files];
+            const shouldAppend = refAppendMode;
+            refAppendMode = false;
+            if (!picked.length) return;
+            ingestReferenceFiles(picked, shouldAppend);
+        });
+        syncReferenceFormState();
+        renderReferenceGallery();
+    }
 
     const currentSource = () => wizard.elements.shoe_source.value;
 
@@ -139,6 +389,12 @@ if (wizard) {
         if (number === 1 && currentSource() === "catalog" && !variant.value) {
             return focusInvalid(!product.value ? product : !color.value ? color : variant, "Choose an available shoe, color, and size.");
         }
+        if (number === 2 && referenceUpload) {
+            if (refItems.length === 0) {
+                return focusInvalid(refAddBtn || refInput, "Add your design reference.");
+            }
+            return true;
+        }
         const required = number === 2
             ? uploads.filter(upload => upload.querySelector("input[type=file]").name === "reference")
             : uploads.filter(upload => upload.closest('[data-source="own"]') && currentSource() === "own");
@@ -152,18 +408,27 @@ if (wizard) {
 
     function renderReview() {
         review.replaceChildren();
-        function group(title, text, editStep, images) {
+        function group(title, text, editStep, images, meta = "") {
             const section = document.createElement("div");
+            const head = document.createElement("div");
+            head.className = "request-review-head";
             const heading = document.createElement("h3");
+            heading.textContent = title;
+            head.append(heading);
+            if (meta) {
+                const countBadge = document.createElement("span");
+                countBadge.className = "request-review-count";
+                countBadge.textContent = meta;
+                head.append(countBadge);
+            }
             const description = document.createElement("p");
             const edit = document.createElement("button");
-            heading.textContent = title;
             description.textContent = text;
             edit.type = "button";
             edit.className = "request-link";
             edit.textContent = "Edit " + title.toLowerCase();
             edit.addEventListener("click", () => showStep(editStep));
-            section.append(heading, description);
+            section.append(head, description);
             if (images.length) {
                 const photos = document.createElement("div");
                 photos.className = "request-review-images";
@@ -176,16 +441,42 @@ if (wizard) {
 
         const selected = variant.selectedOptions[0];
         const own = currentSource() === "own";
-        const shoeImages = own ? uploads.filter(upload => upload.closest('[data-source="own"]') && imageChosen(upload)).map(upload => upload.querySelector("img").cloneNode()) : [];
+        const shoeImages = own ? uploads.filter(upload => upload.closest('[data-source="own"]') && imageChosen(upload)).map(upload => upload.querySelector("[data-image-preview]").cloneNode(true)) : [];
         if (!own && !preview.hidden) {
             const shoePhoto = preview.querySelector(".reference-shoe-frame").cloneNode(true);
             shoeImages.push(shoePhoto);
         }
         const shoeText = own ? "Use My Own Shoes" : [selected?.dataset.name, selected?.dataset.color, selected?.value ? selected.textContent.trim() : ""].filter(Boolean).join(" · ") || "Choose a Shoe from VELTRA";
         group("Shoes", shoeText, 1, shoeImages);
-        const reference = uploads.find(upload => upload.querySelector("input[type=file]").name === "reference");
-        group("Design", wizard.elements.notes.value.trim() || "No design notes added.", 2,
-            imageChosen(reference) ? [reference.querySelector("img").cloneNode()] : []);
+
+        let designImages = [];
+        let designMeta = "";
+        if (referenceUpload) {
+            designImages = refItems.map((item, index) => {
+                const tile = document.createElement("button");
+                tile.type = "button";
+                tile.className = "request-review-thumb";
+                tile.setAttribute("aria-label", `Preview ${item.name} larger`);
+                const img = document.createElement("img");
+                img.src = item.url;
+                img.alt = refItems.length > 1 ? `Design reference ${index + 1}` : "Design reference";
+                tile.append(img);
+                if (refItems.length > 1) {
+                    const tag = document.createElement("span");
+                    tag.className = "request-review-thumb-tag" + (index === 0 ? " is-primary" : "");
+                    tag.textContent = index === 0 ? "Primary" : `#${index + 1}`;
+                    tile.append(tag);
+                }
+                tile.dataset.imagePreview = `${index === 0 ? "Primary · " : `#${index + 1} · `}${item.name}`;
+                tile.setAttribute("aria-haspopup", "dialog");
+                return tile;
+            });
+            designMeta = refItems.length === 1 ? "1 reference image" : `${refItems.length} reference images`;
+        } else {
+            const reference = uploads.find(upload => upload.querySelector("input[type=file]").name === "reference");
+            if (reference && imageChosen(reference)) designImages = [reference.querySelector("img").cloneNode()];
+        }
+        group("Design", wizard.elements.notes.value.trim() || "No design notes added.", 2, designImages, designMeta);
     }
 
     function showStep(number, focus = true) {
@@ -273,6 +564,7 @@ if (wizard) {
         const contactFields=[...wizard.querySelectorAll('[name="contact_name"], [name="contact_phone"], [name="fulfillment"], [name="delivery_address"]')];
         wizard.elements.delivery_address.required=wizard.elements.fulfillment.value==='delivery';
         for(const field of contactFields) if(!field.checkValidity()) {field.reportValidity();return;}
+        syncReferenceFormState();
         const data = new FormData(wizard);
         busy = true;
         submit.disabled = back.disabled = true;

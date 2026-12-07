@@ -645,6 +645,177 @@
         "basis": "Medial sole arch on +X and heel-to-forefoot curvature agree with the normalized Court source; decorative marks are not used as anatomical evidence."
       },
       "upperLayoutVersion": 2
+    },
+    {
+      "id": 103,
+      "slug": "veltra-slip-on",
+      "name": "Canvas Slip-On",
+      "configurationVersion": 2,
+      "enabled": true,
+      "category": "Customizable Slip-On",
+      "description": "A canvas slip-on with suede accents, elastic inserts and a rubber sole.",
+      "model": "assets/models/veltra-slip-on-v1.glb",
+      "preview": "assets/models/veltra-slip-on-pair-preview.webp",
+      "basePriceCentavos": 240000,
+      "maxQuantity": 5,
+      "replaceBaseColor": true,
+      "requiresStock": true,
+      "presentationVersion": "slip-on-v1",
+      "attachments": {
+        "version": "slip-on-branding-v1",
+        "mapping": "assets/models/slip-on-branding-v1.json",
+        "logoOnly": true
+      },
+      "presentation": {
+        "defaultView": [
+          -1.7,
+          1.25,
+          2.3
+        ],
+        "canonicalPreviews": true
+      },
+      "credit": {
+        "title": "Slip-On Shoe",
+        "author": "vinish.dev",
+        "source": "https://vinish.dev/free-3d-models/shoes",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "sizes": [
+        {
+          "value": 36,
+          "enabled": true
+        },
+        {
+          "value": 37,
+          "enabled": true
+        },
+        {
+          "value": 38,
+          "enabled": true
+        },
+        {
+          "value": 39,
+          "enabled": true
+        },
+        {
+          "value": 40,
+          "enabled": true
+        },
+        {
+          "value": 41,
+          "enabled": true
+        },
+        {
+          "value": 42,
+          "enabled": true
+        },
+        {
+          "value": 43,
+          "enabled": true
+        },
+        {
+          "value": 44,
+          "enabled": true
+        },
+        {
+          "value": 45,
+          "enabled": false
+        }
+      ],
+      "components": [
+        {
+          "id": 2301,
+          "name": "Canvas upper",
+          "mesh": "slip_on_canvas",
+          "fabric": true,
+          "view": "side",
+          "originalHex": "#b88926",
+          "defaultColorOffset": 100,
+          "triangles": 6322
+        },
+        {
+          "id": 2302,
+          "name": "Suede toe and heel",
+          "mesh": "slip_on_suede",
+          "fabric": true,
+          "view": "side",
+          "originalHex": "#654328",
+          "defaultColorOffset": 100,
+          "triangles": 2277,
+          "description": "The toe and heel share the same suede color and finish."
+        },
+        {
+          "id": 2303,
+          "name": "Elastic inserts",
+          "mesh": "slip_on_elastic",
+          "fabric": true,
+          "view": "top",
+          "originalHex": "#563b2f",
+          "defaultColorOffset": 100,
+          "triangles": 1112
+        },
+        {
+          "id": 2304,
+          "name": "Edge binding",
+          "mesh": "slip_on_binding",
+          "fabric": false,
+          "view": "top",
+          "originalHex": "#4a2c1c",
+          "defaultColorOffset": 100,
+          "triangles": 4288
+        },
+        {
+          "id": 2305,
+          "name": "Stitching",
+          "mesh": "slip_on_thread",
+          "fabric": false,
+          "view": "side",
+          "originalHex": "#d9d1bd",
+          "defaultColorOffset": 100,
+          "triangles": 3360
+        },
+        {
+          "id": 2306,
+          "name": "Collar lining",
+          "mesh": "slip_on_lining",
+          "fabric": true,
+          "view": "top",
+          "originalHex": "#eeeae0",
+          "defaultColorOffset": 100,
+          "triangles": 2816
+        },
+        {
+          "id": 2307,
+          "name": "Insole",
+          "mesh": "slip_on_insole",
+          "fabric": false,
+          "view": "top",
+          "originalHex": "#c6ae8d",
+          "defaultColorOffset": 100,
+          "triangles": 1108
+        },
+        {
+          "id": 2308,
+          "name": "Rubber sidewall",
+          "mesh": "slip_on_sidewall",
+          "fabric": false,
+          "view": "side",
+          "originalHex": "#eee9df",
+          "defaultColorOffset": 100,
+          "triangles": 3045
+        },
+        {
+          "id": 2309,
+          "name": "Outsole tread",
+          "mesh": "slip_on_tread",
+          "fabric": false,
+          "view": "bottom",
+          "originalHex": "#9c6a3d",
+          "defaultColorOffset": 100,
+          "triangles": 996
+        }
+      ]
     }
   ],
   "colors": [

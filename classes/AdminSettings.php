@@ -47,10 +47,36 @@ final class AdminSettings
     }
     public static function catalog(array $catalog,?PDO $db): array
     {
-        if(!$db||!AdminOperations::enabled($db))return $catalog;
-        $s=new self(new AdminOperations($db));$patch=$s->get('catalog',[]);$version=$s->version('catalog');
-        foreach($catalog['templates'] as &$t){$t=array_replace($t,$patch['templates'][(string)$t['id']]??[]);foreach($t['components'] as &$part)if(isset($t['componentDefaults'][(string)$part['id']]))$part['defaultColorOffset']=$t['componentDefaults'][(string)$part['id']];unset($part);if($version)$t['presentationVersion']=($t['presentationVersion']??'pair-v2').'-settings-'.$version;}unset($t);
-        foreach(['colors','finishes','patterns'] as $g)foreach($catalog[$g] as &$option)$option=array_replace($option,$patch[$g][(string)$option['id']]??[]);unset($option);
+        if(!$db)return $catalog;
+        $hasOps=AdminOperations::enabled($db);
+        $patch=[];$version=0;
+        if($hasOps){$s=new self(new AdminOperations($db));$patch=$s->get('catalog',[]);$version=$s->version('catalog');}
+        $stockTracked=class_exists('TemplateInventory')&&TemplateInventory::installed($db);
+        $stockMap=$stockTracked?TemplateInventory::stockMap($db):[];
+        foreach($catalog['templates'] as &$t){
+            $t=array_replace($t,$patch['templates'][(string)$t['id']]??[]);
+            foreach($t['components'] as &$part)if(isset($t['componentDefaults'][(string)$part['id']]))$part['defaultColorOffset']=$t['componentDefaults'][(string)$part['id']];unset($part);
+            if($version)$t['presentationVersion']=($t['presentationVersion']??'pair-v2').'-settings-'.$version;
+            if($stockTracked||!empty($t['requiresStock'])){
+                $tplStock=$stockMap[(int)$t['id']]??[];
+                $total=0;$availSizes=0;$lowSizes=0;$outSizes=0;
+                foreach($t['sizes'] as &$sizeRow){
+                    $eu=(int)$sizeRow['value'];
+                    $qty=isset($tplStock[$eu])?(int)$tplStock[$eu]['stock_quantity']:0;
+                    $sizeRow['stock']=$qty;
+                    $sizeRow['enabled']=$qty>0;
+                    $total+=$qty;
+                    if($qty>0){$availSizes++;if($qty<=5)$lowSizes++;}else{$outSizes++;}
+                }unset($sizeRow);
+                $t['stockTracked']=true;
+                $t['totalStock']=$total;
+                $t['availableSizesCount']=$availSizes;
+                $t['lowStockSizesCount']=$lowSizes;
+                $t['outOfStockSizesCount']=$outSizes;
+                $t['inStock']=$total>0;
+            }
+        }unset($t);
+        if($hasOps){foreach(['colors','finishes','patterns'] as $g)foreach($catalog[$g] as &$option)$option=array_replace($option,$patch[$g][(string)$option['id']]??[]);unset($option);}
         return $catalog;
     }
     /** Retired endpoint retained only to reject legacy callers. */

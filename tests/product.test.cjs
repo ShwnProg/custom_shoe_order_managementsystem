@@ -180,8 +180,8 @@ test("initial page, images, guide, related links, and required-size validation",
     await t.click(t.$("thumbnails").children[1]);
     assert.match(t.$("gallery-caption").textContent, /sample imagery/);
     assert.equal(t.$("main-image").style.left, "-100%");
-    await t.click(t.$("enlarge"));
-    assert.equal(t.$("image-viewer").open, true);
+    assert(t.$("enlarge").hasAttribute("data-image-preview"));
+    assert(t.$("enlarge").hasAttribute("data-image-preview-crop"));
     await t.click(t.$("guide-open"));
     assert.equal(t.$("size-guide").open, true);
     assert.equal(t.$("guide-rows").children.length, 10);
@@ -270,7 +270,6 @@ test("PHP entries share the product body and every Shop product URL resolves", a
         return [
             "main",
             "#size-guide",
-            "#image-viewer",
             "#product-information",
             "#static-cart",
         ].map((selector) =>

@@ -118,7 +118,7 @@ $summaryCurrentChoice=$summaryCOD?'cod':'card';
  <p><?= request_escape($receiptStatus.' / '.(['card'=>'Card','cod'=>'Cash on Delivery','gcash'=>'GCash','cash'=>'Cash','bank'=>'Bank transfer'][$payment['method']]??$payment['method'])) ?><?php if($payment['payment_date']): ?> &middot; <?= date('M j, Y',strtotime($payment['payment_date'])) ?><?php endif; ?></p>
  <?php if($payment['reference']): ?><dl><dt>Reference</dt><dd class="order-reference"><?= request_escape($payment['reference']) ?></dd></dl><?php endif; ?>
  <?php if($payment['reason']&&$payment['status']!=='verified'): ?><p><?= request_escape($payment['reason']) ?></p><?php endif; ?>
- <?php if($payment['proof_mime']): ?><a href="<?= request_escape(app_url('controllers/operation_image.php?id='.$payment['id'])) ?>">View payment attachment</a><?php endif; ?>
+ <?php if($payment['proof_mime']): ?><a data-image-preview aria-haspopup="dialog" href="<?= request_escape(app_url('controllers/operation_image.php?id='.$payment['id'])) ?>">View payment attachment</a><?php endif; ?>
  </article>
  <?php endforeach; ?>
 </details>

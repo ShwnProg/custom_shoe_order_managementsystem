@@ -223,7 +223,6 @@
         colorId,
         sizeId = null,
         variant = null,
-        currentImage = null,
         selectionVersion = 0,
         feedbackTimer;
     const slug = new URLSearchParams(location.search).get("slug");
@@ -298,7 +297,6 @@
                   " \u00b7 Product photography coming soon. Color swatch is illustrative.";
     }
     function setImage(image) {
-        currentImage = image;
         attachImage(
             $("main-image"),
             image.src,
@@ -343,18 +341,6 @@
         });
         if (images.length) setImage(images[0]);
     }
-    $("enlarge").addEventListener("click", () => {
-        if (!currentImage) return;
-        $("viewer-title").textContent = product.name;
-        attachImage(
-            $("viewer-image"),
-            currentImage.src,
-            product.name + " \u00b7 " + caption(currentImage),
-        );
-        viewStyle($("viewer-image"), currentImage);
-        $("viewer-caption").textContent = caption(currentImage);
-        openDialog($("image-viewer"));
-    });
     function quantityMax() {
         return variant ? Math.max(0, variant.stock) : 0;
     }

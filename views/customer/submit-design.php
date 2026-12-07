@@ -13,7 +13,7 @@ if ($valid) {
             if (!csrf_is_valid(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) throw new DomainException('This review expired. Refresh and try again.');
             $design = $pending['design'];
             $design['shoe'] = StudioCatalog::snapshot($design['shoe']['configuration'], $design['shoe']['quantity']) + ['request_details'=>$design['shoe']['request_details']];
-            $draft=['key'=>$pending['key'],'quantities'=>[],'receipt'=>[],'designs'=>[$pending['key']=>$design]];
+            $draft=['key'=>bin2hex(random_bytes(16)),'quantities'=>[],'receipt'=>[],'designs'=>[$pending['key']=>$design]];
             $_SESSION['cart_checkout_draft']=StudioOrders::prepare($conn,(int)$currentUser['user_id'],$draft);
             unset($_SESSION['studio_submission'], $_SESSION['studio_login_return']);
             header('Location: ' . app_url('views/customer/checkout.php?cart=1'), true, 303); exit;

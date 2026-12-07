@@ -340,7 +340,7 @@ final class AdminOperations
                 $this->query("INSERT INTO custom_request_events(request_id,actor_id,label,message) VALUES(?,?,'Payment method updated','Switched to Cash on Delivery (COD).')",[$order['id'],$actor]);
             }else{
                 $this->query("UPDATE custom_design_requests SET payment_method='card',version=version+1 WHERE id=?",[$order['id']]);
-                if(($order['shoe_source']??'')==='catalog'&&$work['stock_state']==='reserved')$reservations->deadline('request',(int)$order['id'],true);
+                if(in_array($order['shoe_source']??'',['catalog','studio'],true)&&$work['stock_state']==='reserved')$reservations->deadline('request',(int)$order['id'],true);
                 $this->query("INSERT INTO custom_request_events(request_id,actor_id,label,message) VALUES(?,?,'Payment method updated','Switched to Credit or debit card.')",[$order['id'],$actor]);
             }
         }

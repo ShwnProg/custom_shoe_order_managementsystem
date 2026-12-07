@@ -27,7 +27,7 @@ import { themesFor, themeSwatches, applyColorTheme, restoreThemeColors } from ".
 import {
   accessorySections,
   accessoryFields,
-  accessoryOptions,
+  availableAccessories,
   accessoryConfig,
   accessoryChoice,
   selectAccessory,
@@ -45,7 +45,7 @@ export async function mountWorkspace(
 ) {
   document.body.classList.add("studio-workspace");
   const session = await enterWorkspace(location.href);
-  const sections = [...visibleComponents(template), ...(template.attachments ? accessorySections : [])];
+  const sections = [...visibleComponents(template), ...accessorySections(template)];
   let config = defaultDesign(),
     savedId = null,
     baseline = JSON.stringify(config),
@@ -473,7 +473,6 @@ export async function mountWorkspace(
       config,
       baseline,
       requestDetails: session.requestDetails || {},
-      submissionKey: session.submissionKey,
       legacyCartKey: session.legacyCartKey,
       ...(session.revisionRequestId ? {revisionRequestId:session.revisionRequestId,revisionVersion:session.revisionVersion,revisionSubmissionKey:session.revisionSubmissionKey,revisionNotes:session.revisionNotes||''} : {}),
       updatedAt: new Date().toISOString(),
@@ -820,12 +819,8 @@ export async function mountWorkspace(
     }
     const kind = category,
       field = accessoryFields[kind],
-      available = accessoryOptions.filter(
-        (o) =>
-          o.kind === kind &&
-          o.enabled &&
-          o.templateId === template.id &&
-          (o.id !== 3100 || value.tongueLogoId === 3100),
+      available = availableAccessories(kind, template.id).filter(
+        o => o.id !== 3100 || template.attachments.logoOnly || value.tongueLogoId === 3100,
       );
     const group = el(
         "fieldset",
@@ -876,7 +871,7 @@ export async function mountWorkspace(
             "workspace-metal-sample workspace-metal-" + o.key,
           );
           preview.append(sample);
-        } else if (kind === "charm" && o.key === "none") {
+        } else if ((kind === "charm" && o.key === "none") || (o.id === 3100 && template.attachments.logoOnly)) {
           preview.append(el("span", "\u2014", "workspace-no-charm"));
         } else {
           const img = el("img");
@@ -893,7 +888,7 @@ export async function mountWorkspace(
                       : "charm-" +
                         o.key +
                         "-" +
-                        accessoryChoice("metal", value.charmFinishId).key) +
+                        accessoryChoice("metal", value.charmFinishId, template.id).key) +
                     ".png",
                 );
           if (kind === "logo") preview.classList.add("workspace-logo-preview");
@@ -901,7 +896,7 @@ export async function mountWorkspace(
         }
         const shortName =
           {
-            3100: "Original",
+            3100: template.attachments.logoOnly ? "No logo" : "Original",
             3101: "Icon",
             3102: "Full Logo",
             3302: "Lace Bar",
@@ -912,13 +907,13 @@ export async function mountWorkspace(
       }
       list.append(b);
     }
-    const selected = accessoryChoice(kind, value[field]);
+    const selected = accessoryChoice(kind, value[field], template.id);
     const summary = el(
       "p",
       selected.name +
         (selected.surchargeCentavos
           ? " \u00b7 +" + peso(selected.surchargeCentavos) + " / pair"
-          : " \u00b7 Included"),
+          : selected.id === 3100 && template.attachments.logoOnly ? "" : " \u00b7 Included"),
       "workspace-selected-name",
     );
     if (section.accessory === "charm")
@@ -1113,31 +1108,69 @@ export async function mountWorkspace(
     );
     const sizes = el("div", undefined, "workspace-sizes");
     sizes.setAttribute("role", "group");sizes.setAttribute("aria-labelledby", sizeTitle.id);
+    const selectedSizeRow = config.size !== null
+      ? template.sizes.find((row) => row.value === config.size) || null
+      : null;
+    const selectedSizeStock = template.stockTracked && selectedSizeRow
+      ? Number(selectedSizeRow.stock ?? 0)
+      : null;
+    if (selectedSizeStock !== null && selectedSizeStock > 0 && config.quantity > selectedSizeStock) {
+      config.quantity = selectedSizeStock;
+    }
     for (const s of template.sizes) {
+      const hasStock = !template.stockTracked || Number(s.stock ?? 0) > 0;
+      const available = Boolean(s.enabled) && hasStock;
       const b = button(s.value, async () => {
         config.size = s.value;
+        if (template.stockTracked && Number(s.stock ?? 0) > 0 && config.quantity > Number(s.stock)) {
+          config.quantity = Number(s.stock);
+        }
         await persist();
         renderReview();
       });
       b.id = "review-size-" + s.value;
-      b.disabled = !s.enabled;
+      b.disabled = !available;
       b.setAttribute(
         "aria-label",
-        "Size " + s.value + (s.enabled ? "" : " unavailable"),
+        "Size " + s.value + (available ? (template.stockTracked ? ", " + s.stock + " available" : "") : " out of stock"),
       );
       b.setAttribute("aria-pressed", String(config.size === s.value));
       sizes.append(b);
+    }
+    let sizeStockNote = null;
+    if (template.stockTracked) {
+      sizeStockNote = el("p", "", "workspace-size-stock");
+      sizeStockNote.setAttribute("aria-live", "polite");
+      if ((template.totalStock ?? 0) <= 0) {
+        sizeStockNote.textContent = "This template is currently out of stock.";
+        sizeStockNote.classList.add("is-empty");
+      } else if (config.size === null) {
+        sizeStockNote.textContent = "Select a size to see available stock. Crossed-out sizes are out of stock.";
+      } else if (selectedSizeStock <= 0) {
+        sizeStockNote.textContent = "Size " + config.size + " is currently out of stock. Choose another available size.";
+        sizeStockNote.classList.add("is-empty");
+      } else if (selectedSizeStock <= 5) {
+        sizeStockNote.textContent = "Only " + selectedSizeStock + (selectedSizeStock === 1 ? " pair" : " pairs") + " left in Size " + config.size + ".";
+        sizeStockNote.classList.add("is-low");
+      } else {
+        sizeStockNote.textContent = selectedSizeStock + " pairs available in Size " + config.size + ".";
+        sizeStockNote.classList.add("is-ok");
+      }
     }
     const qtyLabel = el("label", "Quantity"),
       qty = el("select");
     qty.id = "review-quantity";
     qtyLabel.htmlFor = qty.id;
-    for (let i = 1; i <= template.maxQuantity; i++) {
+    const maxQty = selectedSizeStock !== null
+      ? Math.min(template.maxQuantity, Math.max(1, selectedSizeStock))
+      : template.maxQuantity;
+    for (let i = 1; i <= maxQty; i++) {
       const o = el("option", i);
       o.value = i;
       qty.append(o);
     }
-    qty.value = config.quantity;
+    qty.value = String(Math.min(config.quantity, maxQty));
+    qty.disabled = template.stockTracked && ((template.totalStock ?? 0) <= 0 || (selectedSizeStock !== null && selectedSizeStock <= 0));
     qty.addEventListener("change", () =>
       run(async () => {
         config.quantity = Number(qty.value);
@@ -1146,7 +1179,9 @@ export async function mountWorkspace(
       }),
     );
     const qtyField=el("div",undefined,"workspace-review-field");qtyField.append(qtyLabel,qty);
-    designCard.append(nameField,sizeHead,sizes,qtyField);
+    designCard.append(nameField,sizeHead,sizes);
+    if (sizeStockNote) designCard.append(sizeStockNote);
+    designCard.append(qtyField);
     const p = priceDesign(config),
       bill = el("section", undefined, "workspace-review-card workspace-review-bill");
     bill.append(el("h2","Price summary"));
@@ -1193,13 +1228,13 @@ export async function mountWorkspace(
             const response=await fetch(new URL('../../../controllers/design_revision.php',import.meta.url),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({request:session.revisionRequestId,version:session.revisionVersion,submission_key:session.revisionSubmissionKey,csrf_token:document.body.dataset.studioCsrf,config,preview:viewer.capture(),notes:revisionNotes.value})});
             const result=await response.json();if(!response.ok)throw Error(result.error);await repo.discardWorkspace(session.sessionId);navigateAway(new URL(result.redirect,siteRoot).href);return;
           }
-          session.submissionKey ||= crypto.randomUUID().replaceAll('-', '');
+          const submissionKey = crypto.randomUUID().replaceAll('-', '');
           for(const field of contactFields.querySelectorAll('input,textarea')) details[field.name]=field.value;
           details.fulfillment=method.value;
           await persist();
           const response=await fetch(new URL('../../../controllers/studio_request.php',import.meta.url), {
             method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({...details,config,preview:viewer.capture(),submission_key:session.submissionKey,csrf_token:document.body.dataset.studioCsrf || document.body.dataset.requestCsrf}),
+            body:JSON.stringify({...details,config,preview:viewer.capture(),submission_key:submissionKey,csrf_token:document.body.dataset.studioCsrf || document.body.dataset.requestCsrf}),
             signal:AbortSignal.timeout(30000)
           });
           const result=await response.json();
@@ -1252,7 +1287,7 @@ export async function mountWorkspace(
         el(
           "p",
           (choice.kind === "logo"
-            ? "Tongue Branding"
+            ? accessorySections(template)[0].name
             : choice.kind === "label"
               ? "Logo Color"
               : choice.kind === "charm"

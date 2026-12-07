@@ -24,7 +24,8 @@ try {
         $_SESSION['studio_login_return'] = $key;
         json_response(true, 'Sign in to confirm your request.', ['redirect'=>app_url('views/auth/login.php')]);
     }
-    $draft['key']=$key; $draft['designs']=[$key=>$design];
+    // The browser's design key identifies the line, not a purchase attempt.
+    $draft['designs']=[$key=>$design];
     $_SESSION['cart_checkout_draft']=StudioOrders::prepare($conn,(int)$user['user_id'],$draft);
     json_response(true, 'Continue to checkout.', ['redirect'=>app_url('views/customer/checkout.php?cart=1')]);
 } catch (DomainException $error) { json_response(false, $error->getMessage(), [], 422); }

@@ -1,7 +1,7 @@
 import { getTemplate, catalogAccessories, clone } from "./data.js";
 
 export const ACCESSORY_VERSION = "court-attachments-v2";
-export const accessorySections = [
+const courtSections = [
       {
         id: 1301,
         name: "Tongue Branding",
@@ -17,6 +17,10 @@ export const accessorySections = [
         view: "charm",
       },
     ];
+export const accessorySections = template =>
+  !template?.attachments ? [] : template.attachments.logoOnly
+    ? [{ ...courtSections[0], name: "VELTRA Branding", description: "Apply the VELTRA logo to the canvas upper of both shoes." }]
+    : courtSections;
 // Editable prototype prices. Charm surcharges cover TWO matching accessories.
 export const accessoryOptions = catalogAccessories;
 export const accessoryFields = {
@@ -25,10 +29,10 @@ export const accessoryFields = {
   charm: "charmDesignId",
   metal: "charmFinishId",
 };
-export function defaultAccessories({ legacy = false } = {}) {
+export function defaultAccessories({ legacy = false, template } = {}) {
   return {
-    assetVersion: ACCESSORY_VERSION,
-    tongueLogoId: legacy ? 3100 : 3101,
+    assetVersion: template?.attachments?.version ?? ACCESSORY_VERSION,
+    tongueLogoId: legacy || template?.attachments?.logoOnly ? 3100 : 3101,
     labelTreatmentId: 3201,
     logoColorId: 3201,
     attachmentType: "none",
@@ -39,15 +43,14 @@ export function defaultAccessories({ legacy = false } = {}) {
 // V1 labels named their fabric background: white label = black ink (3201).
 // Normalize a copy; immutable saved/order snapshots are never rewritten here.
 export const accessoryConfig = (config) => {
-  if (!getTemplate(config.templateId)?.attachments) return undefined;
+  const template = getTemplate(config.templateId);
+  if (!template?.attachments) return undefined;
   const a = config.accessories;
-  if (!a) return defaultAccessories({ legacy: true });
-  const known = ["court-attachments-v1", ACCESSORY_VERSION].includes(
-    a.assetVersion,
-  );
+  if (!a) return defaultAccessories({ legacy: true, template });
+  const legacyCourt = template.id === 101 && a.assetVersion === "court-attachments-v1";
   return {
     ...a,
-    assetVersion: known ? ACCESSORY_VERSION : a.assetVersion,
+    assetVersion: legacyCourt ? ACCESSORY_VERSION : a.assetVersion,
     logoColorId: a.logoColorId ?? a.labelTreatmentId,
     labelTreatmentId: a.logoColorId ?? a.labelTreatmentId,
     attachmentType:
@@ -58,14 +61,16 @@ export const accessoryConfig = (config) => {
           : "eyelet",
   };
 };
+const logoKind = kind => kind === "logo" || kind === "label";
+export function availableAccessories(kind, templateId) {
+  const template = getTemplate(templateId);
+  if (!template?.attachments || (template.attachments.logoOnly && !logoKind(kind))) return [];
+  return accessoryOptions
+    .filter(o => o.kind === kind && o.enabled && o.templateId === (template.attachments.logoOnly ? 101 : templateId))
+    .map(o => template.attachments.logoOnly && o.id === 3100 ? { ...o, name: "No logo" } : o);
+}
 export const accessoryChoice = (kind, id, templateId = 101) =>
-  accessoryOptions.find(
-    (o) =>
-      o.kind === kind &&
-      o.id === id &&
-      o.enabled &&
-      o.templateId === templateId,
-  );
+  availableAccessories(kind, templateId).find(o => o.id === id);
 export function validateAccessories(config) {
   const template = getTemplate(config?.templateId);
   if (!template?.attachments)
@@ -77,7 +82,10 @@ export function validateAccessories(config) {
     return [
       "This accessory asset version is unavailable. Your saved copy is kept.",
     ];
+  if (template.attachments.logoOnly && (value.charmDesignId !== 3300 || value.charmFinishId !== 3401))
+    return ["Charms are unavailable for this template."];
   return Object.entries(accessoryFields)
+    .filter(([kind]) => !template.attachments.logoOnly || logoKind(kind))
     .filter(([kind, field]) => !accessoryChoice(kind, value[field], config.templateId))
     .map(([kind]) => "Choose an available " + kind + " option.");
 }
@@ -109,10 +117,10 @@ export function accessorySnapshot(config) {
     assetVersion: value.assetVersion,
     logoColorId: value.logoColorId,
     attachmentType: value.attachmentType,
-    selections: Object.entries(accessoryFields).map(([kind, field]) => {
+    selections: Object.entries(accessoryFields).filter(([kind]) => !template.attachments.logoOnly || logoKind(kind)).map(([kind, field]) => {
       const o = accessoryChoice(kind, value[field], config.templateId);
       const applicable = !(
-        (kind === "label" && value.tongueLogoId === 3100) ||
+        ((kind === "label" || (template.attachments.logoOnly && kind === "logo")) && value.tongueLogoId === 3100) ||
         (kind === "metal" && value.charmDesignId === 3300)
       );
       return {

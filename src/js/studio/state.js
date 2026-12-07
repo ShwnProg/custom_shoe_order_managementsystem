@@ -21,7 +21,7 @@ export function defaultDesign(templateId = activeTemplate.id) {
     name: "My " + template.name,
     size: null,
     quantity: 1,
-    ...(template.attachments ? { accessories: defaultAccessories() } : {}),
+    ...(template.attachments ? { accessories: defaultAccessories({ template }) } : {}),
     selections: visibleComponents(template).map((c) => ({
       componentId: c.id,
       colorOptionId: c.id * 1000 + (c.defaultColorOffset || 101),
@@ -86,15 +86,42 @@ export function validateDesign(config, { forCart = false } = {}) {
   const errors = validateAppearance(config);
   if (errors.length) return errors;
   const template = getTemplate(config.templateId);
-    if(forCart&&template.availableForNew===false)errors.push('This template is archived for new orders. Your saved design is kept.');
-    if(forCart&&config.selections.some(s=>[s.colorOptionId,s.finishOptionId,s.patternOptionId].some(id=>options.find(o=>o.id===id)?.selectable===false)))errors.push('An option is archived for new orders. Choose an available option; your saved copy is kept.');
+  if (forCart && template.availableForNew === false)
+    errors.push('This template is archived for new orders. Your saved design is kept.');
+  if (forCart && template.stockTracked && (template.totalStock ?? 0) <= 0)
+    errors.push('This template is currently out of stock. Your saved design is kept.');
+  if (forCart && config.selections.some(s => [s.colorOptionId, s.finishOptionId, s.patternOptionId].some(id => options.find(o => o.id === id)?.selectable === false)))
+    errors.push('An option is archived for new orders. Choose an available option; your saved copy is kept.');
   if (
     config.size !== null &&
     !template.sizes.some((s) => s.enabled && s.value === config.size)
   )
-    errors.push("Choose an available size.");
+    errors.push(
+      template.stockTracked
+        ? "Size " + config.size + " is currently out of stock. Choose another available size."
+        : "Choose an available size.",
+    );
   if (forCart && config.size === null)
     errors.push("Select a size before adding this design to your cart.");
+  const chosenSize = config.size !== null
+    ? template.sizes.find((s) => s.value === config.size)
+    : null;
+  if (
+    forCart &&
+    template.stockTracked &&
+    chosenSize &&
+    Number.isFinite(chosenSize.stock) &&
+    chosenSize.stock > 0 &&
+    config.quantity > chosenSize.stock
+  )
+    errors.push(
+      "Only " +
+        chosenSize.stock +
+        (chosenSize.stock === 1 ? " pair is" : " pairs are") +
+        " available in Size " +
+        config.size +
+        ".",
+    );
   if (
     !Number.isInteger(config.quantity) ||
     config.quantity < 1 ||

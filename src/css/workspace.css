@@ -801,7 +801,11 @@ body.studio-workspace {
   font-size: 13px;
 }
 .workspace-sizes button:hover:not(:disabled):not([aria-pressed="true"]) { border-color: #254b3b; background: #f2f6f2; }
-.workspace-sizes button:disabled { background: #f6f7f4; color: #a0a49d; border-color: #e6e8e1; cursor: not-allowed; }
+.workspace-sizes button:disabled { background: #f6f7f4; color: #a0a49d; border-color: #e6e8e1; text-decoration: line-through; cursor: not-allowed; }
+.workspace-size-stock { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: #5c635a; }
+.workspace-size-stock.is-ok { color: #2d6a4f; font-weight: 500; }
+.workspace-size-stock.is-low { color: #9a6b1f; font-weight: 600; }
+.workspace-size-stock.is-empty { color: #a6443d; font-weight: 600; }
 .workspace-sizes button[aria-pressed="true"] {
   color: #fff;
   background: #193c2e;

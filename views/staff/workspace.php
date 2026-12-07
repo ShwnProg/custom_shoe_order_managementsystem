@@ -7,8 +7,8 @@
 require __DIR__.'/../../autoload.php';require_once __DIR__.'/../../config/admin_requests.php';require_once __DIR__.'/../customer/components/icon.php';
 header('Cache-Control: private, no-store');$currentUser=require_authenticated_user($conn);$actor=(int)$currentUser['user_id'];
 if(!DeliveryWorkflow::staff($conn,$actor)){http_response_code(403);exit('Staff access required.');}
-$section=is_string($_GET['view']??null)?$_GET['view']:'dashboard';if(!in_array($section,['dashboard','tasks','products','inventory','profile','returns'],true)){http_response_code(404);exit;}
-$title=['dashboard'=>'Dashboard','tasks'=>'My Tasks','products'=>'Products','inventory'=>'Inventory','profile'=>'Profile','returns'=>'Returns & Refunds'][$section];$context=[];$id=0;$ops=new AdminOperations($conn);$flash=request_take_flash();
+$section=is_string($_GET['view']??null)?$_GET['view']:'dashboard';if(!in_array($section,['dashboard','tasks','products','inventory','template_inventory','profile','returns'],true)){http_response_code(404);exit;}
+$title=['dashboard'=>'Dashboard','tasks'=>'My Tasks','products'=>'Products','inventory'=>($_GET['source']??'')==='templates'?'3D Templates Inventory':'Ready-to-wear Inventory','template_inventory'=>'3D Templates Inventory','profile'=>'Profile','returns'=>'Returns & Refunds'][$section];$context=[];$id=0;$ops=new AdminOperations($conn);$flash=request_take_flash();
 if($section==='profile'){require __DIR__.'/../customer/profile.php';exit;}
 $kind=is_string($_GET['kind']??null)?$_GET['kind']:'';$orderId=(int)($_GET['order']??0);
 if($orderId){$section='tasks';try{$wfOrder=(new DeliveryWorkflow($conn))->access($kind,$orderId,$actor);$wfKind=$kind;$title='Order '.($kind==='ready'?ready_order_number($orderId):request_number($orderId));}catch(DomainException){http_response_code(404);exit('Assigned order not found.');}}
@@ -64,11 +64,11 @@ if($orderId):
             <?php if($kind==='ready'): ?>
             <ul class="staff-items-list"><?php foreach((new ReadyPairOrders($conn))->orderItems($wfOrder) as $line):$item=json_decode($line['product_snapshot'],true); ?><li><strong><?= request_escape($item['name']??'Shoe') ?></strong><span><?= request_escape(implode(' · ',array_filter([$item['color']??'',!empty($item['eu_size'])?'Size '.$item['eu_size']:'','Qty '.$line['quantity']]))) ?></span></li><?php endforeach; ?></ul>
             <?php else: ?>
-            <?php $staffImages=(new CustomDesignRequests($conn))->imageKinds($orderId); ?>
+            <?php $staffImages=(new CustomDesignRequests($conn))->imageKinds($orderId); $staffRefCount=CustomDesignRequests::referenceCount($staffImages); ?>
             <div class="order-design-body">
                 <?php if($staffImages): ?>
                 <div class="order-design-media">
-                    <div class="request-review-images"><?php foreach($staffImages as $image): ?><a href="<?= request_escape(request_image_url($image,$orderId)) ?>"><img width="180" height="135" src="<?= request_escape(request_image_url($image,$orderId)) ?>" alt="<?= request_escape(CustomDesignRequests::IMAGES[$image]??($image.' design photo')) ?>"><span><?= request_escape(CustomDesignRequests::IMAGES[$image]??ucfirst($image)) ?></span></a><?php endforeach; ?></div>
+                    <div class="request-review-images"><?php foreach($staffImages as $image): $staffImgLabel=CustomDesignRequests::imageLabel($image,$staffRefCount); ?><a data-image-preview aria-haspopup="dialog" href="<?= request_escape(request_image_url($image,$orderId)) ?>"><img width="180" height="135" src="<?= request_escape(request_image_url($image,$orderId)) ?>" alt="<?= request_escape($staffImgLabel) ?>"><span><?= request_escape($staffImgLabel) ?></span></a><?php endforeach; ?></div>
                 </div>
                 <?php endif; ?>
                 <div class="order-design-info">
@@ -109,7 +109,7 @@ if($orderId):
 elseif($section==='products'):
     require __DIR__.'/../admin/components/catalog-controller.php';
     require __DIR__.'/../admin/components/catalog-page.php';
-elseif($section==='inventory'):
+elseif(in_array($section,['inventory','template_inventory'],true)):
     require __DIR__.'/../admin/components/inventory-controller.php';
     require __DIR__.'/../admin/components/inventory-page.php';
 else:

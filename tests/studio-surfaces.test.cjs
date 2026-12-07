@@ -90,4 +90,29 @@ test("Original restores physical properties and maps exactly after weave/grain/m
   assert.deepEqual(material.normalScale, source.normalScale);
   assert.equal(material.userData.surfaceUniforms.sfSurface.value, 0);
   assert.equal(material.userData.surfaceUniforms.sfPattern.value, 0);
+  assert.equal(material.userData.surfaceUniforms.sfNeutralBase.value, 0);
+});
+
+test("Slip-On Cloud White neutralizes colored albedo and Original restores it", async () => {
+  const T = await mod("src/vendor/three/build/three.module.js"),
+    F = await mod("src/js/studio/surfaces.js"),
+    D = await mod("src/js/studio/data.js");
+  const material = F.prepareSurfaceMaterial(new T.MeshStandardMaterial({
+    color: "#b88926", map: new T.Texture(), normalMap: new T.Texture(),
+  }));
+  const base = F.snapshotSurface(material);
+  const upper = D.getTemplate(103).components[0];
+  for (const offset of [101, 100]) {
+    const choice = D.options.find(o => o.id === upper.id * 1000 + offset && o.kind === "color");
+    const preserveBaseColor = choice.preserveSource === true;
+    F.applySurface(material, await F.composeSurface({
+      base, finish: D.finishes[0], pattern: D.patterns[0],
+      color: D.colors.find(c => c.id === choice.colorId),
+      preserveBaseColor,
+    }));
+    assert.equal(material.userData.surfaceUniforms.sfNeutralBase.value, preserveBaseColor ? 0 : 1);
+    assert.equal(material.color.getHexString(), preserveBaseColor ? base.color.getHexString() : "ffffff");
+    assert.equal(material.map, base.map);
+    assert.equal(material.normalMap, base.normalMap);
+  }
 });

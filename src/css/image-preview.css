@@ -1,0 +1,91 @@
+[data-image-preview]:has(img) { cursor: zoom-in; }
+[data-image-preview]:focus-visible, .image-preview-dialog .image-preview-close:focus-visible {
+    outline: 2px solid #36614c;
+    outline-offset: 3px;
+}
+
+dialog.image-preview-dialog {
+    box-sizing: border-box;
+    width: min(880px, calc(100% - 24px));
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #dedfd8;
+    border-radius: 12px;
+    background: #fff;
+    color: #20241f;
+    box-shadow: 0 20px 64px #10141040;
+}
+
+.image-preview-dialog::backdrop { background: #151915c2; }
+.image-preview-dialog .image-preview-header {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px 8px 16px;
+    background: #fff;
+    border-bottom: 1px solid #e6e7e1;
+}
+
+.image-preview-dialog .image-preview-header h2 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.image-preview-dialog .image-preview-close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid #dbded5;
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-size: .875rem;
+    cursor: pointer;
+}
+
+.image-preview-dialog .image-preview-close:hover { background: #f0f2ed; }
+.image-preview-stage {
+    display: grid;
+    justify-items: center;
+    padding: 10px;
+    background: #f4f4f0;
+}
+
+.image-preview-stage.is-cropped {
+    position: relative;
+    width: min(100%, calc((100dvh - 110px) * 1.5));
+    aspect-ratio: 3 / 2;
+    margin-inline: auto;
+    padding: 0;
+    overflow: hidden;
+}
+
+.image-preview-stage img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: calc(100dvh - 110px);
+    object-fit: contain;
+}
+
+.image-preview-stage.is-cropped img { max-height: none; }
+.image-preview-stage[hidden], .image-preview-stage img[hidden], .image-preview-dialog .image-preview-status:empty { display: none; }
+.image-preview-dialog .image-preview-status { margin: 0; padding: 24px 16px; font-size: .9375rem; }

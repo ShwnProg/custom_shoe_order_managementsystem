@@ -345,12 +345,6 @@ body.admin-page {
 .admin-page .ops-table-wrap:focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
 .admin-page .admin-empty { padding:28px 20px; }
 .admin-page .admin-back { min-height:44px; }
-.admin-image-dialog { width:min(1000px,calc(100% - 32px)); max-height:90dvh; padding:16px; border:1px solid var(--line-dark); background:var(--paper); color:var(--ink); }
-.admin-image-dialog::backdrop { background:#1c1c1c99; }
-.admin-image-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:12px; }
-.admin-image-heading h2 { margin:0; font-size:1rem; }
-.admin-image-dialog img { display:block; width:100%; height:auto; max-height:72dvh; object-fit:contain; }
-.admin-image-dialog .admin-icon-button { display:grid; }
 .admin-page .request-review-images a { display:flex; flex-direction:column; gap:6px; }
 .admin-page .request-link { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:8px 12px; border:1px solid var(--line-dark); background:var(--paper); font-size:var(--admin-text-sm); font-weight:600; text-decoration:none; }
 .admin-page .request-link:hover { background:var(--soft); border-color:var(--ink); }

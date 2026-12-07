@@ -300,12 +300,31 @@ async function renderDraftRecovery() {
   }
   root.append(section);
 }
+function templateSizeSummary(t, tracked) {
+  const available = (t.sizes || [])
+    .filter((s) => s.enabled && (!tracked || Number(s.stock ?? 0) > 0))
+    .map((s) => Number(s.value))
+    .sort((a, b) => a - b);
+  if (!available.length) return "Currently out of stock";
+  if (available.length === 1) return "Size " + available[0];
+  const contiguous = available.every((v, i) => i === 0 || v === available[i - 1] + 1);
+  return contiguous
+    ? "Sizes " + available[0] + "\u2013" + available[available.length - 1]
+    : available.length + " sizes (" + available[0] + "\u2013" + available[available.length - 1] + ")";
+}
 // One component for each available catalog record; all links use its stable slug.
 function templateCard(t) {
-    const card = el("article", undefined, "studio-card");
+    const tracked = Boolean(t.stockTracked);
+    const totalStock = Number(t.totalStock ?? 0);
+    const inStock = !tracked || totalStock > 0;
+    const stockState = !inStock ? "out" : (tracked && totalStock <= 5 ? "low" : "in");
+    const stockText = { in: "In stock", low: "Few left", out: "Sold out" }[stockState];
+    const card = el("article", undefined, "studio-card" + (!inStock ? " is-sold-out" : ""));
     card.dataset.templateId = t.id;
-    const a = link("", "customize", { mode: "new", template: t.slug }),
-      img = el("img");
+    const visual = inStock
+      ? link("", "customize", { mode: "new", template: t.slug })
+      : el("div", undefined, "studio-card__media-static");
+    const img = el("img");
     safeImage(
       img,
       t.preview,
@@ -313,19 +332,71 @@ function templateCard(t) {
     );
     img.width = 1000;
     img.height = 750;
-    a.append(img);
+    visual.append(img);
     const body = el("div", undefined, "studio-card-body"),
+      meta = el("div", undefined, "template-card-meta"),
       h = el("h2");
-    h.append(link(t.name, "customize", { mode: "new", template: t.slug }));
+    meta.append(el("span", t.category, "studio-eyebrow"));
+    if (tracked) {
+      const stockBadge = el("span", undefined, "template-stock template-stock--" + stockState);
+      stockBadge.append(el("i"), document.createTextNode(stockText));
+      meta.append(stockBadge);
+    }
+    if (inStock) {
+      h.append(link(t.name, "customize", { mode: "new", template: t.slug }));
+    } else {
+      h.textContent = t.name;
+    }
+    const priceRow = el("div", undefined, "template-price-row");
+    const priceEl = el("p", undefined, "studio-price");
+    priceEl.append(
+      el("span", "From ", "studio-price__prefix"),
+      el("strong", peso(t.basePriceCentavos), "studio-price__amount"),
+      el("span", " / pair", "studio-price__unit"),
+    );
+    priceRow.append(priceEl);
+    const activePartsCount = (t.components || []).filter((c) => !c.retired).length;
+    const specLine = el("p", undefined, "template-stock-note" + (stockState === "low" ? " is-low" : ""));
+    if (!inStock) {
+      specLine.textContent = "Currently out of stock";
+    } else if (tracked && totalStock <= 5) {
+      specLine.textContent = "Only " + totalStock + (totalStock === 1 ? " pair" : " pairs") + " left · " + templateSizeSummary(t, tracked);
+    } else {
+      const partsText = activePartsCount ? activePartsCount + " parts" : "";
+      const sizesText = templateSizeSummary(t, tracked);
+      specLine.textContent = [partsText, sizesText].filter(Boolean).join(" · ");
+    }
+    priceRow.append(specLine);
+    let cta;
+    if (inStock) {
+      cta = link("", "customize", { mode: "new", template: t.slug }, "studio-primary");
+      const arrow = document.createElement("i");
+      arrow.className = "system-icon fa-solid fa-arrow-right template-cta-arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      cta.append(el("span", "Customize"), arrow);
+    } else {
+      cta = el("button", "Out of stock", "studio-primary studio-primary--disabled");
+      cta.type = "button";
+      cta.disabled = true;
+    }
     body.append(
-      el("p", t.category, "studio-eyebrow"),
+      meta,
       h,
       el("p", t.description, "template-description"),
-      el("p", "From " + peso(t.basePriceCentavos) + " / pair", "studio-price"),
-      link("Customize", "customize", { mode: "new", template: t.slug }, "studio-primary"),
+      priceRow,
+      cta,
     );
-    card.append(a, body);
-      if(t.componentDefaults)import('./template-preview.js').then(m=>m.refreshTemplatePreview(img,t));
+    if (t.credit) {
+      const credit = el("small", undefined, "template-stock-note");
+      const source = el("a", `${t.credit.title} by ${t.credit.author}`);
+      source.href = t.credit.source;
+      const license = el("a", t.credit.license);
+      license.href = t.credit.licenseUrl;
+      credit.append(source, " · ", license, " · Adapted for VELTRA");
+      body.append(credit);
+    }
+    card.append(visual, body);
+    if(t.componentDefaults)import('./template-preview.js').then(m=>m.refreshTemplatePreview(img,t));
     return card;
 }
 function selectionLabel(s, templateId) {
@@ -455,7 +526,8 @@ async function renderSaved() {
       actions.append(add, buy);
       body.append(actions, el("p", "Price and delivery are confirmed at checkout.", "saved-design-card__note"));
     } else {
-      const continueLink = link("Choose a size to order", "customize", { mode: "edit", template: template.slug, design: d.id }, "studio-primary");
+      const continueLabel = d.config.size !== null ? "Update size to order" : "Choose a size to order";
+      const continueLink = link(continueLabel, "customize", { mode: "edit", template: template.slug, design: d.id }, "studio-primary");
       body.append(continueLink, el("p", "Your saved design stays unchanged until you save your edits.", "saved-design-card__note"));
     }
     const remove = button('', async () => {
@@ -612,7 +684,7 @@ if (host) {
     const screen = host.dataset.studioPage;
     if (screen === "templates") await renderTemplates();
     else if (screen === "customize") {
-      const { mountWorkspace } = await import("./workspace.js?v=review-ui-2");
+      const { mountWorkspace } = await import("./workspace.js?v=checkout-attempt-1");
       await mountWorkspace(root, { url, guide, confirmChange, badges });
     }
     else if (screen === "saved") await renderSaved();

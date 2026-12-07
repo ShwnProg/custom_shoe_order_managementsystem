@@ -9,9 +9,9 @@ const validatePHP=config=>JSON.parse(execFileSync(phpExecutable(),['-r',`
  catch (DomainException $error) { echo json_encode(['error'=>$error->getMessage()]); }
 `],{input:JSON.stringify(config),encoding:'utf8',windowsHide:true}));
 
-test('both templates use the same authoritative options and once-per-pair prices; tampering is rejected',async()=>{
+test('studio templates use the same authoritative options and once-per-pair prices; tampering is rejected',async()=>{
  const data=await load('data'),state=await load('state'),{priceDesign}=await load('pricing');
- assert.deepEqual(data.templates.map(t=>t.slug),['white-court','veltra-street']);
+ assert.deepEqual(data.templates.map(t=>t.slug),['white-court','veltra-street','veltra-slip-on']);
  for(const template of data.templates){
   let config=state.defaultDesign(template.id);config.size=42;config.quantity=3;
   assert.deepEqual(state.validateDesign(config,{forCart:true}),[]);
@@ -35,6 +35,19 @@ test('both templates use the same authoritative options and once-per-pair prices
  const court=state.defaultDesign(101);court.size=40;court.accessories.charmDesignId=3301;
  assert.equal(validatePHP(court).pricing.unitCentavos,priceDesign(court).unitCentavos);
  court.accessories.charmDesignId=9999;assert(validatePHP(court).error);
+ const {accessorySnapshot,selectAccessory}=await load('accessory-data');
+ const slipOn=state.defaultDesign(103);slipOn.size=40;
+ const {accessories:unused,...oldSlipOn}=slipOn;
+ assert.deepEqual(validatePHP(oldSlipOn).accessories,[]);
+ assert.deepEqual(state.validateDesign(oldSlipOn,{forCart:true}),[]);
+ const branded=selectAccessory(selectAccessory(oldSlipOn,'logo',3102),'label',3202);
+ const brandedSnapshot=validatePHP(branded);
+ assert.deepEqual(brandedSnapshot.accessories,['VELTRA Full Logo','White']);
+ assert.equal(brandedSnapshot.pricing.unitCentavos,240000);
+ assert.deepEqual(brandedSnapshot.configuration.accessories,branded.accessories);
+ assert.deepEqual(accessorySnapshot(selectAccessory(branded,'logo',3100)).selections.filter(o=>o.applicable),[]);
+ assert.throws(()=>selectAccessory(branded,'charm',3301),/unavailable/);
+ assert(validatePHP({...branded,accessories:{...branded.accessories,charmDesignId:3301}}).error);
 });
 
 test('Street has a grounded matching pair, retained source triangles, valid normals/tangents and shared part materials',async()=>{
