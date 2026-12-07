@@ -30,7 +30,7 @@ test(
       });
       page.on("dialog", (d) => d.accept());
       await page.emulateMedia({ reducedMotion: "reduce" });
-      const ready = () =>
+      const ready = () => 
         page.waitForFunction(
           () =>
             document.querySelector(".workspace-actions .studio-primary")

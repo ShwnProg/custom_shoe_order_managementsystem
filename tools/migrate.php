@@ -21,7 +21,21 @@ try{
   foreach(['products'=>['deleted_at'],'product_variants'=>['deleted_at','version'],'studio_saved_designs'=>['configuration'],'admin_order_work'=>['qc_state'],'stripe_card_payments'=>['intent_id'],'product_color_photos'=>['content']] as $table=>$columns)foreach($columns as $column){$q=$conn->prepare('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name=? AND column_name=?');$q->execute([$table,$column]);if(!$q->fetchColumn())throw new RuntimeException('Baseline prerequisite missing: '.$table.'.'.$column);}
  }
  $insert=$conn->prepare('INSERT INTO database_migrations(filename,checksum,baseline) VALUES(?,?,?)');
- foreach($files as $file){$name=basename($file);if(isset($applied[$name]))continue;$isBaseline=$baseline!==null&&substr($name,0,3)<=$baseline;
-  if(!$isBaseline)MigrationSql::execute($conn,file_get_contents($file));$insert->execute([$name,hash_file('sha256',$file),(int)$isBaseline]);echo ($isBaseline?'Baseline recorded: ':'Applied: ').$name."\n";
+ // These nine historical migrations only build and seed the retired SQL customizer.
+ // Existing installations keep their recorded history and any saved legacy data.
+ $retiredCustomizer = [
+   '003_customization.sql', '004_detailed_customization.sql', '005_customizer_palette.sql',
+   '006_customizer_base_price.sql', '007_surface_layers_and_tones.sql', '008_template_pair_price.sql',
+   '009_veltra_template_name.sql', '010_tongue_branding_lace_charms.sql',
+   '011_transparent_branding_outer_eyelet_charms.sql',
+ ];
+ foreach($files as $file){
+  $name=basename($file);
+  if(isset($applied[$name]))continue;
+  $isBaseline=$baseline!==null&&substr($name,0,3)<=$baseline;
+  $isRetired=($freshInstallation??false)&&in_array($name,$retiredCustomizer,true);
+  if(!$isBaseline&&!$isRetired)MigrationSql::execute($conn,file_get_contents($file));
+  $insert->execute([$name,hash_file('sha256',$file),(int)($isBaseline||$isRetired)]);
+  echo ($isRetired?'Retired customizer migration recorded: ':($isBaseline?'Baseline recorded: ':'Applied: ')).$name."\n";
  }
 }finally{$q=$conn->prepare('SELECT RELEASE_LOCK(?)');$q->execute([$lock]);}

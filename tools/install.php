@@ -6,4 +6,5 @@ if(!$conn instanceof PDO)throw new RuntimeException('Database unavailable.');
 if($conn->query('SHOW TABLES')->fetch())throw new RuntimeException('Installation requires an empty database. Use migrations for an existing installation.');
 $conn->exec(file_get_contents(__DIR__.'/../database/accounts.sql'));
 $conn->exec(file_get_contents(__DIR__.'/../database/schema.sql'));
+$freshInstallation = true;
 require __DIR__.'/migrate.php';

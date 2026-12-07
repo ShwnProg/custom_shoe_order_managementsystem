@@ -11,11 +11,35 @@ final class AdminReports
     public function rows(string $type,string $from,string $to,int $limit=201): array
     {
         $limit=max(1,min(10001,$limit));$dates=[$from,$to.' 23:59:59'];
+        $orders = in_array($type, ['balances', 'orders'], true) ? OrderDirectory::source($this->ops->db) : '';
+        $source = OrderDirectory::LABEL;
         return match($type){
-            'balances'=>$this->ops->query("SELECT o.source,o.id,o.status,o.due_centavos,COALESCE(p.received,0) AS recorded_collections_centavos,CASE WHEN o.legacy_verified=1 AND p.received IS NULL THEN NULL ELSE GREATEST(0,o.due_centavos-COALESCE(p.received,0)) END AS outstanding_centavos,CASE WHEN o.legacy_verified=1 AND p.received IS NULL THEN 'Historical received amount unrecorded' ELSE 'Based on recorded collections' END AS reconciliation FROM (SELECT 'request' AS kind,CASE WHEN r.shoe_source='studio' THEN '3D design' ELSE 'Customization request' END AS source,r.id,r.status,r.created_at,q.customization_centavos+q.shoe_centavos+q.delivery_centavos AS due_centavos,r.payment_verified AS legacy_verified FROM custom_design_requests r JOIN custom_request_quotes q ON q.request_id=r.id WHERE r.status IN ('accepted','in_production','quality_check','shipped','ready_for_pickup','completed') UNION ALL SELECT 'ready','Ready-to-wear',r.id,r.status,r.created_at,r.total_centavos,r.status='paid' FROM ready_pair_orders r WHERE r.status<>'cancelled') o LEFT JOIN (SELECT order_kind,order_id,SUM(amount_centavos) AS received FROM admin_payments WHERE entry_kind='payment' AND status='verified' GROUP BY order_kind,order_id) p ON p.order_kind=o.kind AND p.order_id=o.id WHERE o.created_at BETWEEN ? AND ? ORDER BY o.created_at DESC LIMIT $limit",$dates)->fetchAll(PDO::FETCH_ASSOC),
+            'balances' => $this->ops->query(
+                "SELECT $source AS source, o.order_id AS id, o.status, o.due_centavos,
+                    COALESCE(p.received, 0) AS recorded_collections_centavos,
+                    CASE WHEN o.legacy_verified = 1 AND p.received IS NULL THEN NULL
+                        ELSE GREATEST(0, o.due_centavos - COALESCE(p.received, 0)) END AS outstanding_centavos,
+                    CASE WHEN o.legacy_verified = 1 AND p.received IS NULL THEN 'Historical received amount unrecorded'
+                        ELSE 'Based on recorded collections' END AS reconciliation
+                FROM $orders o
+                LEFT JOIN (SELECT order_kind, order_id, SUM(amount_centavos) AS received FROM admin_payments
+                    WHERE entry_kind = 'payment' AND status = 'verified' GROUP BY order_kind, order_id) p
+                    ON p.order_kind = o.order_kind AND p.order_id = o.order_id
+                WHERE o.created_at BETWEEN ? AND ?
+                    AND ((o.order_kind = 'ready' AND o.status <> 'cancelled')
+                        OR (o.order_kind = 'request' AND o.has_quote = 1
+                            AND o.status IN ('accepted','in_production','quality_check','shipped','ready_for_pickup','completed')))
+                ORDER BY o.created_at DESC, o.order_id DESC, o.order_kind LIMIT $limit", $dates
+            )->fetchAll(PDO::FETCH_ASSOC),
             'payments'=>$this->ops->query("SELECT p.id,p.order_kind,p.order_id,p.entry_kind,p.amount_centavos,p.method,p.reference,p.status,p.payment_date,p.verified_at FROM admin_payments p WHERE p.created_at BETWEEN ? AND ? ORDER BY p.id DESC LIMIT $limit",$dates)->fetchAll(PDO::FETCH_ASSOC),
             'inventory'=>$this->ops->query("SELECT id,actor_id,order_id AS variant_id,action,before_data,after_data,created_at FROM admin_audit WHERE order_kind='inventory' AND created_at BETWEEN ? AND ? ORDER BY id DESC LIMIT $limit",$dates)->fetchAll(PDO::FETCH_ASSOC),
-            'orders'=>$this->ops->query("SELECT CASE WHEN r.shoe_source='studio' THEN '3D design' ELSE 'Customization request' END AS source,r.id,r.status,r.created_at,CONCAT_WS(' ',u.firstname,u.lastname) AS customer,q.customization_centavos+q.shoe_centavos+q.delivery_centavos AS quoted_or_order_centavos FROM custom_design_requests r JOIN users u ON u.user_id=r.user_id LEFT JOIN custom_request_quotes q ON q.request_id=r.id WHERE r.created_at BETWEEN ? AND ? UNION ALL SELECT 'Ready-to-wear',r.id,r.status,r.created_at,CONCAT_WS(' ',u.firstname,u.lastname),r.total_centavos FROM ready_pair_orders r JOIN users u ON u.user_id=r.user_id WHERE r.created_at BETWEEN ? AND ? ORDER BY created_at DESC LIMIT $limit",[...$dates,...$dates])->fetchAll(PDO::FETCH_ASSOC),
+            'orders' => $this->ops->query(
+                "SELECT $source AS source, o.order_id AS id, o.status, o.created_at,
+                    CONCAT_WS(' ', u.firstname, u.lastname) AS customer, o.due_centavos AS quoted_or_order_centavos
+                FROM $orders o JOIN users u ON u.user_id = o.user_id
+                WHERE o.created_at BETWEEN ? AND ?
+                ORDER BY o.created_at DESC, o.order_id DESC, o.order_kind LIMIT $limit", $dates
+            )->fetchAll(PDO::FETCH_ASSOC),
             default=>throw new DomainException('Choose an available report.')
         };
     }

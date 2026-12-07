@@ -54,13 +54,19 @@ final class AdminDashboard
     {
         if(!$this->can('payments')||!$this->installed)return [];
         $limit=max(1,min(100,$limit));$offset=max(0,$offset);
-        $where="p.status='pending' AND (o.id IS NOT NULL OR r.shoe_source IN ('own','catalog','studio'))";$args=[];
+        $orders = OrderDirectory::source($this->db);
+        $where="p.status='pending' AND (o.order_kind='ready' OR o.shoe_source IN ('own','catalog','studio'))";$args=[];
         if(RefundRequests::installed($this->db))$where.=' AND NOT EXISTS(SELECT 1 FROM refund_requests rf WHERE rf.payment_id=p.id)';
         if($search!==''){
             $where.=" AND (LOCATE(?,CONCAT(IF(p.order_kind='ready','VP-','VR-'),LPAD(p.order_id,GREATEST(5,CHAR_LENGTH(p.order_id)),'0')))>0 OR LOCATE(?,CONCAT_WS(' ',u.firstname,u.lastname))>0 OR LOCATE(?,p.reference)>0)";
             $args=[$search,$search,$search];
         }
-        return $this->ops->query("SELECT p.id AS payment_id,p.order_kind AS kind,p.order_id AS id,p.entry_kind,p.amount_centavos,p.created_at AS relevant_date,r.shoe_source AS source,u.firstname,u.lastname FROM admin_payments p LEFT JOIN custom_design_requests r ON p.order_kind='request' AND r.id=p.order_id LEFT JOIN ready_pair_orders o ON p.order_kind='ready' AND o.id=p.order_id JOIN users u ON u.user_id=COALESCE(r.user_id,o.user_id) WHERE $where ORDER BY p.created_at,p.id LIMIT $limit OFFSET $offset",$args)->fetchAll(PDO::FETCH_ASSOC);
+        return $this->ops->query("SELECT p.id AS payment_id, p.order_kind AS kind, p.order_id AS id,
+            p.entry_kind, p.amount_centavos, p.created_at AS relevant_date, o.shoe_source AS source, u.firstname, u.lastname
+            FROM admin_payments p
+            JOIN $orders o ON o.order_kind = p.order_kind AND o.order_id = p.order_id
+            JOIN users u ON u.user_id = o.user_id
+            WHERE $where ORDER BY p.created_at, p.id LIMIT $limit OFFSET $offset", $args)->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function attention(int $limit=5): array
