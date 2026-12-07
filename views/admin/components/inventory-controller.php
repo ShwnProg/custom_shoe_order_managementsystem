@@ -236,3 +236,39 @@ $stockLink = static function (array $extra = []) use ($inventoryBase, $inventory
     }
     return $inventoryBase . '?' . http_build_query($params);
 };
+
+// Explicit input scope shared by Admin and Staff.
+$inventoryViewModel = [
+    'conn' => $conn,
+    'currentUser' => $currentUser,
+    'focusProduct' => $focusProduct,
+    'focusStock' => $focusStock,
+    'focusTemplate' => $focusTemplate,
+    'focusTemplateData' => $focusTemplateData,
+    'historyCount' => $historyCount,
+    'historyPage' => $historyPage,
+    'historyRows' => $historyRows,
+    'inventoryCanMove' => $inventoryCanMove,
+    'inventoryError' => $inventoryError,
+    'inventoryOps' => $inventoryOps,
+    'inventoryTab' => $inventoryTab,
+    'inventoryUrl' => $inventoryUrl,
+    'inventoryView' => $inventoryView,
+    'selectedId' => $selectedId,
+    'selectedStock' => $selectedStock,
+    'stockCount' => $stockCount,
+    'stockDirection' => $stockDirection,
+    'stockFilter' => $stockFilter,
+    'stockLink' => $stockLink,
+    'stockPage' => $stockPage,
+    'stockPhotos' => $stockPhotos,
+    'stockProductCount' => $stockProductCount,
+    'stockProducts' => $stockProducts,
+    'stockRows' => $stockRows,
+    'stockSearch' => $stockSearch,
+    'stockSource' => $stockSource,
+    'stockSummary' => $stockSummary,
+    'templateInventoryReady' => $templateInventoryReady,
+    'templateStockGroups' => $templateStockGroups,
+    'templateSummary' => $templateSummary,
+];

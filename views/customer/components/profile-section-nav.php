@@ -1,6 +1,8 @@
 <?php
+/** @var bool $profileCanSaveAddress */
 $profileNavigation = [
     ['id' => 'personal', 'label' => 'Personal information', 'icon' => 'user'],
+    ...(!empty($profileCanSaveAddress) ? [['id' => 'delivery-address', 'label' => 'Delivery address', 'icon' => 'location']] : []),
     ['id' => 'security', 'label' => 'Password & security', 'icon' => 'lock'],
 ];
 ?>

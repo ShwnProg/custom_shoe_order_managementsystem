@@ -39,9 +39,16 @@ $activePage = 'templates';
 $additionalStyles = ['src/css/custom-request.css', 'src/css/ready-checkout.css'];
 $checkout = new ReadyPairOrders($conn);
 $userId = (int) $currentUser['user_id'];
+$addresses = new CustomerAddress($conn);
+$addressRecord = $addresses->record($userId);
+$savedDeliveryAddress = $addressRecord['delivery_address'] ?? '';
+$structuredAddress = !empty($addressRecord['address_details']);
+$addressRequired = $savedDeliveryAddress === '' && $addresses->installed();
+$addressProfileUrl = CustomerAddress::profileUrl($cartMode ? 'cart' : "pair:$variant:$quantity");
 $deliveryFee = ready_delivery_fee();
 $stripeAvailable = StripeCardPayments::available($conn);
 $input = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : [];
+$addressChanged = $structuredAddress && ($input['delivery_address'] ?? null) !== $savedDeliveryAddress;
 $error = null;
 $selection = null;
 $lines = [];
@@ -73,6 +80,8 @@ if (($input['card_action']??'')==='prepare') {
     header('Content-Type: application/json'); $preparedId=0; $preparedKind='ready';
     try {
         if (!csrf_is_valid(is_string($input['csrf_token']??null)?$input['csrf_token']:null)) {http_response_code(403);throw new DomainException('This checkout expired. Reload before paying.');}
+        if ($addressRequired) throw new DomainException(CustomerAddress::REQUIRED);
+        if ($addressChanged) throw new DomainException('Your delivery address changed. Refresh checkout and review it before paying.');
         if (!$stripeAvailable || ($input['payment_method']??'')!=='card') throw new DomainException('Card payment is unavailable.');
         $key=(string)($input['checkout_key']??'');
         if (!preg_match('/^[a-f0-9]{32}$/D',$key)) throw new DomainException('Reopen checkout before paying.');
@@ -111,6 +120,8 @@ try {
                         exit;
                     }
                     if (!$draft) throw new DomainException('Your cart checkout expired. Return to your cart to start again.');
+                    if ($addressRequired) throw new DomainException(CustomerAddress::REQUIRED);
+                    if ($addressChanged) throw new DomainException('Review your updated delivery address and submit the order again.');
                     if ($draft['designs']) {
                         [$orderId] = StudioOrders::place($conn,$userId,$draft,$input,$deliveryFee);
                         $_SESSION['placed_studio_checkouts'][$draft['key']] = ['user' => $userId, 'order' => $orderId];
@@ -129,6 +140,8 @@ try {
                     header('Location: ' . request_order_url(), true, 303);
                     exit;
                 }
+                if ($addressRequired) throw new DomainException(CustomerAddress::REQUIRED);
+                if ($addressChanged) throw new DomainException('Review your updated delivery address and submit the order again.');
                 $id = $checkout->create($userId, $variant, $quantity, $input, $deliveryFee);
                 request_flash('Order placed. You can track it here.');
                 header('Location: ' . ready_order_url($id), true, 303);
@@ -196,7 +209,13 @@ ob_start();
     <?php if($studioOnly): ?><ol class="studio-checkout-steps" aria-label="Checkout progress"><li>01 · Your design</li><li aria-current="step">02 · Checkout</li><li>03 · Payment</li></ol><?php endif; ?>
     <?php if($studioOnly): ?><p class="ready-payment-note">Your 3D design price is calculated from your selected options. No separate quote is needed.</p><?php endif; ?>
     <?php if ($error): ?><p class="request-notice" role="alert"><?= request_escape($error) ?></p><?php endif; ?>
-    <?php if (!$available): ?>
+    <?php if ($available && $addressRequired): ?>
+        <section class="request-panel">
+            <h2>Add a delivery address to continue</h2>
+            <p>Save your address in Profile and we’ll bring you back here to finish checkout.</p>
+            <a class="request-primary" href="<?= request_escape($addressProfileUrl) ?>">Add delivery address</a>
+        </section>
+    <?php elseif (!$available): ?>
         <section class="request-panel">
             <h2><?= $paymentsAvailable?'Selection unavailable':'Checkout temporarily unavailable' ?></h2>
             <p><?= $paymentsAvailable?'Return to the shop to choose an available pair and quantity.':'Please contact VELTRA before placing a ready-to-wear order. You can still submit custom designs for review.' ?></p>
@@ -224,7 +243,7 @@ ob_start();
                 </div>
                 <?php if ($deliveryFee !== null): ?>
                     <input id="ready-fulfillment" type="hidden" name="fulfillment" value="delivery">
-                    <div class="request-field" data-delivery-address><label for="ready-address">Delivery address</label><textarea id="ready-address" name="delivery_address" autocomplete="street-address" maxlength="400" rows="3"><?= $value('delivery_address',$draftDetails['delivery_address']??'') ?></textarea></div>
+                    <div class="request-field" data-delivery-address><label for="ready-address">Delivery address</label><textarea id="ready-address" name="delivery_address" autocomplete="street-address" maxlength="400" rows="3" <?= $structuredAddress ? 'readonly' : 'required' ?> aria-describedby="ready-address-help"><?= $structuredAddress ? request_escape($savedDeliveryAddress) : $value('delivery_address', ($draftDetails['delivery_address'] ?? '') ?: $savedDeliveryAddress) ?></textarea><small id="ready-address-help">Need a different address? <a href="<?= request_escape($addressProfileUrl) ?>">Edit your delivery address in Profile</a>.</small></div>
                 <?php else: ?>
                     <p role="alert">Delivery pricing is unavailable. Please contact VELTRA.</p>
                 <?php endif; ?>

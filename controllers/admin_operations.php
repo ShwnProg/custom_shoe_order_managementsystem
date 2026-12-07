@@ -40,7 +40,7 @@ try{
  }else{$ops->act((string)$kind,$id,$actor,$admin,(string)$action,$_POST,$ops->proof($_FILES['proof']??null));}
  if($action==='switch_payment_method')$flashMsg=($_POST['payment_method']??'')==='cod'?'Payment method changed to Cash on Delivery (COD).':'Payment method changed to Credit or debit card.';
  request_flash($flashMsg);
-}catch(DomainException $e){if($action==='shop_settings'&&$admin)$_SESSION['shop_settings_input']=['actor'=>$actor]+array_intersect_key($_POST,array_flip(['delivery_fee','contact','settings_version']));if($wantsJson)json_response(false,$e->getMessage(),[],422);$_SESSION['operation_form']=['action'=>$action,'id'=>$id,'values'=>array_diff_key($_POST,array_flip(['csrf_token','submission_key','work_version','settings_version']))];request_flash($e->getMessage(),true);}
+}catch(DomainException $e){if($action==='shop_settings'&&$admin)$_SESSION['shop_settings_input']=['actor'=>$actor]+array_intersect_key($_POST,array_flip(['delivery_fee','contact','shipping_address','settings_version']));if($wantsJson)json_response(false,$e->getMessage(),[],422);$_SESSION['operation_form']=['action'=>$action,'id'=>$id,'values'=>array_diff_key($_POST,array_flip(['csrf_token','submission_key','work_version','settings_version']))];request_flash($e->getMessage(),true);}
 catch(Throwable $e){error_log('Admin operation: '.$e->getMessage());if($wantsJson)json_response(false,'The change could not be saved. Reload and try again.',[],500);request_flash('The change could not be saved. Reload and try again.',true);}
 if($action==='switch_payment_method')$url.='#payment-records-title';
 header('Location: '.$url,true,303);

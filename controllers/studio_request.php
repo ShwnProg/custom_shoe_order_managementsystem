@@ -12,7 +12,7 @@ try {
     if (!is_string($key) || !preg_match('/^[a-f0-9]{32}$/D', $key)) throw new DomainException('Reopen the design review and try again.');
     $user = $conn instanceof PDO ? authenticated_user($conn) : null;
     enforce_customer_role($user,true);
-    $details = RequestDetails::validate($input, $user);
+    $details = RequestDetails::validate($input, $user, true);
     $config = $input['config'] ?? null;
     $draft = CartCheckout::draft(json_encode([['key'=>$key,'type'=>'custom_design','quantity'=>$config['quantity'] ?? null,'configuration'=>$config,'preview'=>$input['preview'] ?? null]]));
     $design = $draft['designs'][$key];

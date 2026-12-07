@@ -530,13 +530,37 @@ final class CustomDesignRequests
                 if ($custom + $shoe + $delivery === 0) {
                     throw new DomainException('Enter a quote amount greater than zero.');
                 }
+                $shippingInstructions = '';
+                if ($own) {
+                    if (DeliveryWorkflow::managed($request) && (new CustomerAddress($this->db))->installed()) {
+                        $shopAddress = AdminSettings::shippingAddress($this->db);
+                        if ($shopAddress === '') throw new DomainException('Set the shop shipping address in General Settings before sending this quote.');
+                        $notes = AdminOperations::text($input, 'shoe_instructions', 1050);
+                        $shippingInstructions = $shopAddress . ($notes !== '' ? "\n\n" . $notes : '');
+                    } else {
+                        $shippingInstructions = $this->message($input, 'shoe_instructions', true);
+                    }
+                }
                 $this->write('REPLACE INTO custom_request_quotes VALUES (?, ?, ?, ?, ?, ?, ?)', [
                     $id, $custom, $shoe, $delivery, StripeCardPayments::INSTRUCTIONS,
-                    $own ? $this->message($input, 'shoe_instructions', true) : '', $message,
+                    $shippingInstructions, $message,
                 ]);
                 $status = 'quoted';
                 $label = 'Quote sent';
             } elseif (!$admin && $status === 'quoted' && $action === 'accept') {
+                $addresses = new CustomerAddress($this->db);
+                if (DeliveryWorkflow::managed($request) && $addresses->installed()) {
+                    $savedAddress = $addresses->saved($actor);
+                    if ($savedAddress === '') throw new DomainException(CustomerAddress::REQUIRED);
+                    $snapshot = json_decode($request['shoe_snapshot'] ?? 'null', true) ?? [];
+                    if (empty($snapshot['request_details']['delivery_address'])) {
+                        $details = $snapshot['request_details'] ?? [];
+                        $details['fulfillment'] = 'delivery';
+                        $details['delivery_address'] = $savedAddress;
+                        $snapshot['request_details'] = $details;
+                        $this->write('UPDATE custom_design_requests SET shoe_snapshot=? WHERE id=?', [json_encode($snapshot, JSON_THROW_ON_ERROR), $id]);
+                    }
+                }
                 if ($catalog) {
                     $reserve = $this->db->prepare('UPDATE product_variants SET stock_quantity = stock_quantity - 1 WHERE id = ? AND deleted_at IS NULL AND stock_quantity > 0');
                     $reserve->execute([$request['variant_id']]);

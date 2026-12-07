@@ -11,6 +11,9 @@ async function fixture(options={}){
   execFileSync(phpExecutable(),['tools/install.php','--apply'],{env:{...env,DB_NAME:database},encoding:'utf8',windowsHide:true});
   const php=code=>run("require 'autoload.php';require 'config/custom_requests.php';require 'config/ready_orders.php';$conn->exec('USE '.getenv('FIXTURE_DB'));"+code);
   php(`$q=$conn->prepare("INSERT INTO users(firstname,lastname,email,password,contact,birthdate,role) VALUES(?,'Test',?,?,'09123456789','2000-01-01',?)");foreach(['admin','customer','other'] as $r)$q->execute([$r,$r.'@example.test',password_hash(getenv('FIXTURE_PASSWORD'),PASSWORD_DEFAULT),$r==='admin'?'admin':'customer']);`);
+  php(`$conn->exec("INSERT INTO customer_delivery_addresses(user_id,delivery_address) SELECT user_id,'Fixture delivery address' FROM users WHERE role='customer'");
+    $q=$conn->prepare("INSERT INTO admin_settings(setting_key,value_json) VALUES ('shop',?) ON DUPLICATE KEY UPDATE value_json=JSON_SET(value_json,'$.shipping_address',?)");
+    $q->execute([json_encode(['shipping_address'=>'Fixture VELTRA shop address']),'Fixture VELTRA shop address']);`);
   server=await startPhpServer(process.cwd(),{env:{...env,DB_NAME:database,READY_PAIR_DELIVERY_CENTAVOS:'12500'}});
   const client=()=>{const cookies=new Map();return async(route,options={})=>{const r=await fetch(server.url+route,{...options,redirect:'manual',headers:{...options.headers,Cookie:[...cookies].map(([k,v])=>k+'='+v).join('; ')}});for(const c of r.headers.getSetCookie()){const [k,...v]=c.split(';')[0].split('=');cookies.set(k,v.join('='));}return r;};};
   const token=html=>{const m=html.match(/name="csrf_token" value="([^"]+)"/);if(!m)throw Error('Missing CSRF input');return m[1];};

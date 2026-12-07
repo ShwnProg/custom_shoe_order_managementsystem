@@ -23,7 +23,18 @@ final class AdminSettings
     {
         $fee=AdminOperations::money($in['delivery_fee']??null);
         if($fee>1000000)throw new DomainException('Delivery fee must not exceed PHP 10,000.');
-        $this->save($actor,'shop',['delivery_centavos'=>$fee,'payment_instructions'=>$this->get('shop',[])['payment_instructions']??'','contact'=>AdminOperations::text($in,'contact',500),'pickup'=>$this->get('shop',[])['pickup']??''],(int)($in['settings_version']??0));
+        $shop = $this->get('shop', []);
+        $shop['delivery_centavos'] = $fee;
+        $shop['contact'] = AdminOperations::text($in, 'contact', 500);
+        if (array_key_exists('shipping_address', $in)) $shop['shipping_address'] = AdminOperations::text($in, 'shipping_address', 400);
+        $this->save($actor, 'shop', $shop, (int)($in['settings_version']??0));
+    }
+
+    public static function shippingAddress(PDO $db): string
+    {
+        if (!AdminOperations::enabled($db)) return '';
+        $shop = (new self(new AdminOperations($db)))->get('shop', []);
+        return trim((string)($shop['shipping_address'] ?? ''));
     }
     public function templates(int $actor,array $in): void
     {

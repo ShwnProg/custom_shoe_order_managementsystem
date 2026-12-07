@@ -143,7 +143,7 @@ ob_start();
     <?php $adminList=true; require __DIR__ . '/../customer/components/unified-orders-list.php'; ?>
 <?php elseif ($section === 'payments' && ($context['status']??'')!=='entries'): ?>
     <?php require __DIR__ . '/components/payments-page.php'; ?>
-<?php elseif (in_array($section, ['inventory', 'template_inventory'], true)): require __DIR__.'/components/inventory-page.php'; ?>
+<?php elseif (in_array($section, ['inventory', 'template_inventory'], true)): $renderInventory = require __DIR__.'/components/inventory-page.php'; $renderInventory(...$inventoryViewModel); ?>
 <?php elseif ($section === 'products'): ?>
     <?php require __DIR__ . '/components/catalog-page.php'; ?>
 <?php elseif (in_array($section,['templates','reports','notifications','audit','settings','accounts'],true)): ?>

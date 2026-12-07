@@ -24,6 +24,8 @@ if(AdminOperations::enabled($conn)){
 }
 $requestWork=AdminOperations::enabled($conn)?(new AdminOperations($conn))->work('request',$order):['qc_state'=>'pass'];
 $requestRules=OrderManagement::rules('request',$order,$requestWork);
+$usesShopShippingAddress = $own && $status === 'under_review' && DeliveryWorkflow::managed($order) && (new CustomerAddress($conn))->installed();
+$quoteShopAddress = $usesShopShippingAddress ? AdminSettings::shippingAddress($conn) : '';
 if ($status === 'under_review'): ?>
 <section class="request-panel" id="order-review">
     <h2><?= $studio?'3D checkout':'Review the request' ?></h2>
@@ -41,9 +43,16 @@ if ($status === 'under_review'): ?>
                 <div class="request-field"><label for="delivery-cost">Delivery charges (PHP)</label><input id="delivery-cost" name="delivery_cost" type="number" min="0" max="9999999.99" step=".01" value="0" <?= ($shoe['request_details']['fulfillment']??null)==='pickup'?'readonly aria-describedby="quote-pickup-note"':'' ?> required><?php if(($shoe['request_details']['fulfillment']??null)==='pickup'): ?><small id="quote-pickup-note">The customer selected pickup. No delivery fee applies.</small><?php endif; ?></div>
             </div>
             <p class="request-notice">After accepting the quote, the customer pays securely by card through Stripe in My Orders. Payment is confirmed automatically.</p>
-            <?php if ($own): ?><div class="request-field"><label for="shoe-instructions">Shipping or drop-off instructions</label><textarea id="shoe-instructions" name="shoe_instructions" rows="3" maxlength="1500" required></textarea></div><?php endif; ?>
+            <?php if ($usesShopShippingAddress): ?>
+                <div class="quote-note-box quote-note-box--shipping">
+                    <strong>Send customer’s shoes to VELTRA</strong>
+                    <?php if ($quoteShopAddress !== ''): ?><p><?= nl2br(request_escape($quoteShopAddress)) ?></p>
+                    <?php else: ?><p>Add the shop shipping address before sending this quote.</p><a class="request-link" href="<?= request_escape(admin_request_url(['view'=>'settings']).'#shop-shipping-address') ?>">Open shop settings</a><?php endif; ?>
+                </div>
+                <div class="request-field"><label for="shoe-instructions">Shipping notes (optional)</label><textarea id="shoe-instructions" name="shoe_instructions" rows="2" maxlength="1050" placeholder="e.g. Include your order number inside the parcel"></textarea></div>
+            <?php elseif ($own): ?><div class="request-field"><label for="shoe-instructions">Shipping or drop-off instructions</label><textarea id="shoe-instructions" name="shoe_instructions" rows="3" maxlength="1500" required></textarea></div><?php endif; ?>
             <div class="request-field"><label for="quote-message">Message to customer <small>(required if the quote changes the design estimate)</small></label><textarea id="quote-message" name="message" rows="3" maxlength="1500"></textarea></div>
-            <button class="request-primary" name="action" value="quote" data-admin-confirm disabled>Send Quote</button>
+            <?php if (!$usesShopShippingAddress || $quoteShopAddress !== ''): ?><button class="request-primary" name="action" value="quote" data-admin-confirm disabled>Send Quote</button><?php endif; ?>
         </form>
     </details>
     <?php endif; ?>

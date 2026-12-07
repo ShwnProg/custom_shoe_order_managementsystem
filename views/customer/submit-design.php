@@ -32,7 +32,7 @@ $activePage='templates'; $title='Review Design'; $additionalStyles=['src/css/cus
 <img width="400" style="max-width:100%" alt="Your shoe design" src="<?= request_escape('data:'.$pending['design']['images']['reference']['mime'].';base64,'.base64_encode($pending['design']['images']['reference']['content'])) ?>">
 <p><?= request_escape($shoe['template_name']) ?> · Size <?= (int)$shoe['eu_size'] ?> · <?= (int)$shoe['quantity'] ?> pair(s)</p>
 <p>Design subtotal: <?= request_money($shoe['pricing']['lineCentavos']) ?>. Delivery is calculated at checkout.</p>
-<p><?= request_escape($details['contact_name'].' · '.$details['contact_phone']) ?><br><?= request_escape(ucfirst($details['fulfillment']).' '.$details['delivery_address']) ?></p>
+<p><?= request_escape($details['contact_name'].' · '.$details['contact_phone']) ?><br><?= !empty($details['delivery_address']) ? request_escape($details['delivery_address']) : 'Confirm your delivery address at checkout.' ?></p>
 <?php if ($error): ?><p role="alert"><?= request_escape($error) ?></p><?php endif; ?>
 <form method="post"><input type="hidden" name="csrf_token" value="<?= request_escape(csrf_token()) ?>"><button class="request-primary">Continue to checkout</button></form>
 <?php endif; ?></section></div></main>

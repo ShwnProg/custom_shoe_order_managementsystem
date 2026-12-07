@@ -1,27 +1,39 @@
 <?php
-/**
- * View context supplied by the including page/controller.
- * @var PDO $conn
- * @var array $currentUser
- * @var int $focusProduct
- * @var array|false|null $focusStock
- * @var int $historyPage
- * @var array $historyRows
- * @var bool $inventoryCanMove
- * @var string $inventoryTab
- * @var string $inventoryUrl
- * @var int $selectedId
- * @var array|false|null $selectedStock
- * @var string $stockDirection
- * @var string $stockFilter
- * @var Closure $stockLink
- * @var int $stockPage
- * @var array $stockPhotos
- * @var array $stockProducts
- * @var array $stockRows
- * @var string $stockSearch
- * @var array $stockSummary
- */
+/** Render the complete inventory view model from inventory-controller.php. */
+return static function (
+    PDO $conn,
+    array $currentUser,
+    int $focusProduct,
+    array|false|null $focusStock,
+    int $focusTemplate,
+    ?array $focusTemplateData,
+    int $historyCount,
+    int $historyPage,
+    array $historyRows,
+    bool $inventoryCanMove,
+    ?string $inventoryError,
+    AdminOperations $inventoryOps,
+    string $inventoryTab,
+    string $inventoryUrl,
+    string $inventoryView,
+    int $selectedId,
+    array|false|null $selectedStock,
+    int $stockCount,
+    string $stockDirection,
+    string $stockFilter,
+    Closure $stockLink,
+    int $stockPage,
+    array $stockPhotos,
+    int $stockProductCount,
+    array $stockProducts,
+    array $stockRows,
+    string $stockSearch,
+    string $stockSource,
+    array $stockSummary,
+    bool $templateInventoryReady,
+    array $templateStockGroups,
+    array $templateSummary,
+): void {
 ?>
 <link rel="stylesheet" href="<?= request_escape(app_url('src/css/inventory.css?v=17')) ?>">
 <?php if($inventoryCanMove): ?>
@@ -465,3 +477,5 @@
     <?php endif; ?>
 </section>
 <script src="<?= request_escape(app_url('src/js/inventory.js?v=9')) ?>" defer></script>
+
+<?php };

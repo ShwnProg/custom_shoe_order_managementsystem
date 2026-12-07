@@ -287,19 +287,24 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
         <?php endif; ?>
     </div>
     <?php if (!$studio && !$adminArea && $status === 'quoted'): ?>
+        <?php $quoteAddresses = new CustomerAddress($conn); $quoteNeedsAddress = DeliveryWorkflow::managed($order) && $quoteAddresses->installed() && $quoteAddresses->saved((int)$currentUser['user_id']) === ''; ?>
         <div class="request-actions quote-response-bar">
+            <?php if ($quoteNeedsAddress): ?>
+                <a class="request-primary" href="<?= request_escape(CustomerAddress::profileUrl('quote:'.$id)) ?>">Add delivery address to accept quote</a>
+            <?php else: ?>
             <form class="quote-accept-form" action="<?= request_escape($actionUrl) ?>" method="post">
                 <?php $fields(); ?>
                 <div class="quote-payment-field">
                     <label for="quote-payment-method">Payment method</label>
                     <select id="quote-payment-method" name="payment_method" required>
-                        <?php foreach (ReadyPairOrders::checkoutMethods($GLOBALS['conn']) as $method => $text): ?>
+                        <?php foreach (ReadyPairOrders::checkoutMethods($conn) as $method => $text): ?>
                             <option value="<?= request_escape($method) ?>"><?= request_escape($text) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <button name="action" value="accept" class="request-primary quote-btn-accept">Accept Quote</button>
             </form>
+            <?php endif; ?>
             <form class="quote-decline-form" action="<?= request_escape($actionUrl) ?>" method="post">
                 <?php $fields(); ?>
                 <button name="action" value="decline" class="request-secondary quote-btn-decline">Decline Quote</button>
@@ -309,7 +314,7 @@ $buttonForm = static function (string $action, string $label, bool $primary = fa
     <?php if ($adminArea || in_array($status, ['accepted', 'in_production', 'quality_check', 'shipped', 'ready_for_pickup', 'completed'], true)): ?>
         <h3><?= $order['payment_verified'] ? 'Payment verified' : (($order['payment_method']??'card')==='cod'?'Cash on Delivery':'Card payment via Stripe') ?></h3>
         <?php if(!$order['payment_verified']&&($order['payment_method']??'card')!=='cod'): ?><p><?= $adminArea?'The customer pays in My Orders after accepting the quote. Stripe confirms successful payments automatically.':'Complete your card payment in Payments below. Confirmation is automatic.' ?></p><?php endif; ?>
-        <?php if ($own): ?><h3>Shipping your shoes to VELTRA</h3><p class="request-text"><?= request_escape($quote['shoe_instructions']) ?></p><?php endif; ?>
+        <?php if ($own): ?><h3>Shipping your shoes to VELTRA</h3><p class="request-text"><?= nl2br(request_escape($quote['shoe_instructions'])) ?></p><?php endif; ?>
     <?php endif; ?>
 </section>
 <?php endif; ?>

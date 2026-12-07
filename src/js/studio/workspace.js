@@ -1213,7 +1213,6 @@ export async function mountWorkspace(
     requestField('Contact number', 'contact_phone', document.body.dataset.contactPhone || '', 'tel');
     const method = el('input');method.type='hidden';method.name='fulfillment';method.value='delivery';
     details.fulfillment='delivery';contactFields.append(method);
-    requestField('Delivery address', 'delivery_address');
     requestField('Design notes (optional)', 'notes');
     const add = button(
       session.revisionRequestId ? "Submit revised design" : "Continue to checkout",
@@ -1230,6 +1229,7 @@ export async function mountWorkspace(
           }
           const submissionKey = crypto.randomUUID().replaceAll('-', '');
           for(const field of contactFields.querySelectorAll('input,textarea')) details[field.name]=field.value;
+          delete details.delivery_address;
           details.fulfillment=method.value;
           await persist();
           const response=await fetch(new URL('../../../controllers/studio_request.php',import.meta.url), {

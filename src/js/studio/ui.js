@@ -684,7 +684,7 @@ if (host) {
     const screen = host.dataset.studioPage;
     if (screen === "templates") await renderTemplates();
     else if (screen === "customize") {
-      const { mountWorkspace } = await import("./workspace.js?v=checkout-attempt-1");
+      const { mountWorkspace } = await import("./workspace.js?v=profile-address-1");
       await mountWorkspace(root, { url, guide, confirmChange, badges });
     }
     else if (screen === "saved") await renderSaved();

@@ -89,13 +89,13 @@ if($orderId):
             <h2>Recipient &amp; delivery</h2>
             <dl class="order-rail-meta">
                 <div><dt>Recipient</dt><dd><strong><?= request_escape($details['contact_name']??'—') ?></strong><?php if(!empty($details['contact_phone'])): ?><br><?= request_escape($details['contact_phone']) ?><?php endif; ?></dd></div>
-                <div><dt>Delivery address</dt><dd><?= !empty($details['delivery_address'])?nl2br(request_escape($details['delivery_address'])):'Not provided' ?></dd></div>
+                <div><dt>Customer delivery address</dt><dd><?= !empty($details['delivery_address'])?nl2br(request_escape($details['delivery_address'])):'Not provided' ?></dd></div>
             </dl>
             <?php if($staffInstructions&&(trim((string)$staffInstructions['message'])!==''||trim((string)$staffInstructions['shoe_instructions'])!=='')): ?>
             <div class="order-rail-section">
                 <h3>Approved instructions</h3>
                 <?php if(trim((string)$staffInstructions['message'])!==''): ?><p class="request-text"><?= nl2br(request_escape($staffInstructions['message'])) ?></p><?php endif; ?>
-                <?php if(trim((string)$staffInstructions['shoe_instructions'])!==''): ?><p class="request-text"><?= nl2br(request_escape($staffInstructions['shoe_instructions'])) ?></p><?php endif; ?>
+                <?php if(trim((string)$staffInstructions['shoe_instructions'])!==''): ?><p class="request-text"><strong>Ship the customer’s shoes to VELTRA</strong><br><?= nl2br(request_escape($staffInstructions['shoe_instructions'])) ?></p><?php endif; ?>
             </div>
             <?php endif; ?>
         </section>
@@ -111,7 +111,7 @@ elseif($section==='products'):
     require __DIR__.'/../admin/components/catalog-page.php';
 elseif(in_array($section,['inventory','template_inventory'],true)):
     require __DIR__.'/../admin/components/inventory-controller.php';
-    require __DIR__.'/../admin/components/inventory-page.php';
+    $renderInventory = require __DIR__.'/../admin/components/inventory-page.php'; $renderInventory(...$inventoryViewModel);
 else:
     $search=is_string($_GET['q']??null)?trim(mb_substr($_GET['q'],0,100)):'';$stage=is_string($_GET['stage']??null)?$_GET['stage']:'';
     $stages=['confirmed'=>'Confirmed','production'=>'Production','quality_check'=>'Quality check','packing'=>'Packing','shipped'=>'Shipped','delivered'=>'Delivered','completed'=>'Completed','awaiting_admin'=>'Awaiting Admin'];if($stage&&!isset($stages[$stage]))$stage='';
