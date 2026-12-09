@@ -42,7 +42,7 @@ final class AdminOperations
         $stock=$kind==='ready'?($order['status']==='cod_pending'?'reserved':($order['status']==='awaiting_payment'?'none':'unknown')):'none';
         if($create)$this->query('INSERT IGNORE INTO admin_order_work(order_kind,order_id,stock_state,legacy_verified) VALUES(?,?,?,?)',[$kind,$order['id'],$stock,(int)$legacy]);
         return $this->query('SELECT * FROM admin_order_work WHERE order_kind=? AND order_id=?',[$kind,$order['id']])->fetch(PDO::FETCH_ASSOC)
-            ?:['version'=>1,'fulfillment'=>'unconfirmed','stock_state'=>$stock,'legacy_verified'=>$legacy,'assignee'=>null,'due_date'=>null,'internal_notes'=>'','receipt_notes'=>'','qc_state'=>'pending','qc_checks'=>'[]','qc_notes'=>'','courier'=>'','tracking'=>'','confirmed_at'=>null,'delivered_at'=>null];
+            ?:['version'=>1,'fulfillment'=>'unconfirmed','stock_state'=>$stock,'legacy_verified'=>$legacy,'assignee'=>null,'assigned_at'=>null,'due_date'=>null,'internal_notes'=>'','receipt_notes'=>'','qc_state'=>'pending','qc_checks'=>'[]','qc_notes'=>'','courier'=>'','tracking'=>'','confirmed_at'=>null,'delivered_at'=>null];
     }
     public function totals(string $kind,int $id): array
     {

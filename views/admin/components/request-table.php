@@ -9,21 +9,7 @@
 
 require_once __DIR__ . '/order-status-helper.php';
 
-// When viewing unfiltered requests/studio lists, surface needs-action rows first on this page.
 $tableRows = $rows;
-if (($context['status'] ?? '') === '' && count($tableRows) > 1) {
-    $urgent = [];
-    $rest = [];
-    foreach ($tableRows as $r) {
-        $b = admin_order_status_badge(['kind' => 'request'] + $r);
-        if (!empty($b['needs_action'])) {
-            $urgent[] = $r;
-        } else {
-            $rest[] = $r;
-        }
-    }
-    $tableRows = array_merge($urgent, $rest);
-}
 ?>
 <section class="admin-queue" aria-label="<?= request_escape($section === 'studio' ? '3D design orders' : 'Reference requests') ?>">
     <div class="ui-table-wrap ops-table-wrap order-table-wrap">

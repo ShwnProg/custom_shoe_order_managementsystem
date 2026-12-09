@@ -85,11 +85,22 @@ if($orderId):
             <?php endif; ?>
             <?php endif; ?>
         </section>
+        <?php
+            $staffOrderedTs = !empty($wfOrder['created_at']) ? strtotime((string) $wfOrder['created_at']) : false;
+            $staffAssignedRaw = $staffWork['assigned_at'] ?? $staffWork['confirmed_at'] ?? null;
+            $staffAssignedTs = !empty($staffAssignedRaw) ? strtotime((string) $staffAssignedRaw) : false;
+        ?>
         <section class="request-panel order-rail-card">
             <h2>Recipient &amp; delivery</h2>
             <dl class="order-rail-meta">
                 <div><dt>Recipient</dt><dd><strong><?= request_escape($details['contact_name']??'—') ?></strong><?php if(!empty($details['contact_phone'])): ?><br><?= request_escape($details['contact_phone']) ?><?php endif; ?></dd></div>
                 <div><dt>Customer delivery address</dt><dd><?= !empty($details['delivery_address'])?nl2br(request_escape($details['delivery_address'])):'Not provided' ?></dd></div>
+                <?php if($staffOrderedTs!==false): ?>
+                <div><dt>Order placed</dt><dd><time datetime="<?= request_escape(date('Y-m-d\TH:i:s',$staffOrderedTs)) ?>"><?= request_escape(date('M j, Y · g:i a',$staffOrderedTs)) ?></time></dd></div>
+                <?php endif; ?>
+                <?php if($staffAssignedTs!==false): ?>
+                <div><dt>Assigned to you</dt><dd><time datetime="<?= request_escape(date('Y-m-d\TH:i:s',$staffAssignedTs)) ?>"><?= request_escape(date('M j, Y · g:i a',$staffAssignedTs)) ?></time></dd></div>
+                <?php endif; ?>
             </dl>
             <?php if($staffInstructions&&(trim((string)$staffInstructions['message'])!==''||trim((string)$staffInstructions['shoe_instructions'])!=='')): ?>
             <div class="order-rail-section">
@@ -116,30 +127,77 @@ elseif($section==='audit'):
     $auditScopeActorId = $actor;
     require __DIR__.'/../admin/components/audit-page.php';
 else:
-    $search=is_string($_GET['q']??null)?trim(mb_substr($_GET['q'],0,100)):'';$stage=is_string($_GET['stage']??null)?$_GET['stage']:'';
-    $stages=['confirmed'=>'Confirmed','production'=>'Production','quality_check'=>'Quality check','packing'=>'Packing','shipped'=>'Shipped','delivered'=>'Delivered','completed'=>'Completed','awaiting_admin'=>'Awaiting Admin'];if($stage&&!isset($stages[$stage]))$stage='';
-    $base=" FROM admin_order_work w LEFT JOIN ready_pair_orders r ON w.order_kind='ready' AND r.id=w.order_id LEFT JOIN custom_design_requests c ON w.order_kind='request' AND c.id=w.order_id WHERE w.assignee=? AND (r.workflow_version=1 OR c.workflow_version=1) AND COALESCE(r.status,c.status) NOT IN ('cancelled','rejected')";
-    $staffIssueSql=DeliveryWorkflow::exceptionsInstalled($conn)?"w.exception_status IN ('pending','returned')":"0";
+    require_once __DIR__ . '/../admin/components/order-status-helper.php';
+    $search=is_string($_GET['q']??null)?trim(mb_substr($_GET['q'],0,100)):'';
+    $stage=is_string($_GET['stage']??null)?$_GET['stage']:'';
+    $typeFilter=is_string($_GET['type']??null)?$_GET['type']:'all';
+    $typeChoices=['all'=>'All types','ready'=>'Ready-to-wear','studio'=>'3D Design','reference'=>'Reference Design'];
+    if(!isset($typeChoices[$typeFilter]))$typeFilter='all';
+    $stages=['confirmed'=>'Confirmed','production'=>'In production','quality_check'=>'Quality check','packing'=>'Preparing shipment','shipped'=>'Shipped','delivered'=>'Delivered','awaiting_admin'=>'Awaiting Admin','completed'=>'Completed'];
+    $allowedStages=array_merge(['all','active'],array_keys($stages));
+    if($stage!==''&&!in_array($stage,$allowedStages,true))$stage='';
+    if($stage==='all')$stage='';
+    $staffIssueSql=DeliveryWorkflow::exceptionsInstalled($conn)?"COALESCE(w.exception_status,'') IN ('pending','returned')":"0";
     $staffAwaitingSql="($staffIssueSql)";
-    $args=[$actor];if($stage==='awaiting_admin'){$base.=' AND '.$staffAwaitingSql;}elseif($stage){$base.=' AND w.fulfillment=?';$args[]=$stage;}elseif($section==='dashboard')$base.=" AND w.fulfillment<>'completed'";
-    if($search!==''){$base.=" AND LOCATE(?,CONCAT(w.order_id,' ',COALESCE(r.contact_name,JSON_UNQUOTE(JSON_EXTRACT(c.shoe_snapshot,'$.request_details.contact_name')))))>0";$args[]=$search;}
+    $staffFrom=" FROM admin_order_work w LEFT JOIN ready_pair_orders r ON w.order_kind='ready' AND r.id=w.order_id LEFT JOIN custom_design_requests c ON w.order_kind='request' AND c.id=w.order_id LEFT JOIN users u ON u.user_id=COALESCE(r.user_id,c.user_id) WHERE w.assignee=? AND (r.workflow_version=1 OR c.workflow_version=1) AND COALESCE(r.status,c.status) NOT IN ('cancelled','rejected')";
+    $filteredWhere=$staffFrom;
+    $filteredArgs=[$actor];
+    if($typeFilter==='ready'){$filteredWhere.=" AND w.order_kind='ready'";}
+    elseif($typeFilter==='studio'){$filteredWhere.=" AND w.order_kind='request' AND c.shoe_source='studio'";}
+    elseif($typeFilter==='reference'){$filteredWhere.=" AND w.order_kind='request' AND c.shoe_source IN ('own','catalog')";}
+    if($search!==''){
+        $filteredWhere.=" AND LOCATE(?,CONCAT_WS(' ',CONCAT(IF(w.order_kind='ready','VP-','VR-'),LPAD(w.order_id,GREATEST(5,CHAR_LENGTH(w.order_id)),'0')),w.order_id,CONCAT_WS(' ',u.firstname,u.lastname),COALESCE(r.contact_name,JSON_UNQUOTE(JSON_EXTRACT(c.shoe_snapshot,'$.request_details.contact_name'))),COALESCE(JSON_UNQUOTE(JSON_EXTRACT(r.product_snapshot,'$.name')),JSON_UNQUOTE(JSON_EXTRACT(c.shoe_snapshot,'$.name')),IF(c.shoe_source='own','Customer-owned shoes','Custom shoe design')),IF(w.order_kind='ready','Ready-to-wear',IF(c.shoe_source='studio','3D Design','Reference Design'))))>0";
+        $filteredArgs[]=$search;
+    }
+    $tabCounts=$ops->query("SELECT COUNT(*) AS all_count,COALESCE(SUM(w.fulfillment<>'completed' AND NOT $staffAwaitingSql),0) AS action_count,COALESCE(SUM(w.fulfillment<>'completed' AND $staffAwaitingSql),0) AS awaiting_admin_count,COALESCE(SUM(w.fulfillment='completed'),0) AS completed_count".$filteredWhere,$filteredArgs)->fetch(PDO::FETCH_ASSOC) ?: ['all_count'=>0,'action_count'=>0,'awaiting_admin_count'=>0,'completed_count'=>0];
+    $tabCounts=array_map('intval',$tabCounts);
+    $base=$filteredWhere;
+    $args=$filteredArgs;
+    if($stage==='active'){$base.=" AND w.fulfillment<>'completed' AND NOT $staffAwaitingSql";}
+    elseif($stage==='awaiting_admin'){$base.=" AND w.fulfillment<>'completed' AND $staffAwaitingSql";}
+    elseif($stage==='completed'){$base.=" AND w.fulfillment='completed'";}
+    elseif($stage!==''){$base.=' AND w.fulfillment=?';$args[]=$stage;}
+    elseif($section==='dashboard'){$base.=" AND w.fulfillment<>'completed'";}
     $count=(int)$ops->query('SELECT COUNT(*)'.$base,$args)->fetchColumn();$pages=max(1,(int)ceil($count/20));$page=max(1,min($pages,(int)($_GET['p']??1)));
-    $tasks=$ops->query("SELECT w.*,COALESCE(r.payment_method,c.payment_method) AS payment_method,COALESCE(r.status,c.status) AS order_status,COALESCE(r.status='paid',c.payment_verified,0) AS is_paid,EXISTS(SELECT 1 FROM admin_payments p WHERE p.order_kind=w.order_kind AND p.order_id=w.order_id AND p.entry_kind='payment' AND p.status='pending') AS payment_pending".$base.' ORDER BY w.due_date IS NULL,w.due_date,w.order_id DESC LIMIT 20 OFFSET '.(($page-1)*20),$args)->fetchAll(PDO::FETCH_ASSOC);
-    $stageTones=['confirmed'=>'in_production','production'=>'in_production','quality_check'=>'in_production','packing'=>'in_production','shipped'=>'in_production','delivered'=>'quoted','completed'=>'completed'];
+    $assignedOrderSql=DeliveryWorkflow::assignedAtInstalled($conn)
+        ?'COALESCE(w.assigned_at,w.confirmed_at,COALESCE(r.created_at,c.created_at))'
+        :'COALESCE(w.confirmed_at,COALESCE(r.created_at,c.created_at))';
+    $tasks=$ops->query("SELECT w.*,COALESCE(r.created_at,c.created_at) AS ordered_at,COALESCE(r.payment_method,c.payment_method) AS payment_method,COALESCE(r.status,c.status) AS order_status,COALESCE(r.status='paid',c.payment_verified,0) AS is_paid,COALESCE(r.product_snapshot,c.shoe_snapshot) AS item_snapshot,c.shoe_source AS shoe_source,NULLIF(TRIM(CONCAT_WS(' ',u.firstname,u.lastname)),'') AS customer_name,COALESCE(r.contact_name,JSON_UNQUOTE(JSON_EXTRACT(c.shoe_snapshot,'$.request_details.contact_name'))) AS recipient_name,EXISTS(SELECT 1 FROM admin_payments p WHERE p.order_kind=w.order_kind AND p.order_id=w.order_id AND p.entry_kind='payment' AND p.status='pending') AS payment_pending".$base." ORDER BY $assignedOrderSql DESC,COALESCE(r.created_at,c.created_at) DESC,w.order_id DESC,w.order_kind LIMIT 20 OFFSET ".(($page-1)*20),$args)->fetchAll(PDO::FETCH_ASSOC);
     $staffMetrics=null;$staffRefunds=['rows'=>[],'total'=>0];
     if($section==='dashboard'){
         if(RefundRequests::installed($conn))$staffRefunds=(new RefundRequests($conn))->listing($actor,'','open',1);
-        $staffMetrics=$ops->query("SELECT COALESCE(SUM(w.fulfillment<>'completed'),0) AS active_count,COALESCE(SUM(w.fulfillment='completed'),0) AS completed_count,COALESCE(SUM(w.fulfillment<>'completed' AND $staffAwaitingSql),0) AS awaiting_admin FROM admin_order_work w LEFT JOIN ready_pair_orders r ON w.order_kind='ready' AND r.id=w.order_id LEFT JOIN custom_design_requests c ON w.order_kind='request' AND c.id=w.order_id WHERE w.assignee=? AND (r.workflow_version=1 OR c.workflow_version=1) AND COALESCE(r.status,c.status) NOT IN ('cancelled','rejected')",[$actor])->fetch(PDO::FETCH_ASSOC) ?: ['active_count'=>0,'completed_count'=>0,'awaiting_admin'=>0];
+        $staffMetrics=$ops->query("SELECT COALESCE(SUM(w.fulfillment<>'completed'),0) AS active_count,COALESCE(SUM(w.fulfillment='completed'),0) AS completed_count,COALESCE(SUM(w.fulfillment<>'completed' AND $staffAwaitingSql),0) AS awaiting_admin".$staffFrom,[$actor])->fetch(PDO::FETCH_ASSOC) ?: ['active_count'=>0,'completed_count'=>0,'awaiting_admin'=>0];
         $staffMetrics=array_map('intval',$staffMetrics);
         $staffMetrics['action_now']=max(0,$staffMetrics['active_count']-$staffMetrics['awaiting_admin']);
         $staffTotal=$staffMetrics['active_count']+$staffMetrics['completed_count'];
         $staffPct=$staffTotal>0?(int)round(($staffMetrics['completed_count']/$staffTotal)*100):0;
     }
+    $staffListUrl=static function(array $overrides=[])use($section,$search,$stage,$typeFilter):string{
+        $query=['view'=>$section];
+        $nextStage=array_key_exists('stage',$overrides)?$overrides['stage']:$stage;
+        $nextType=array_key_exists('type',$overrides)?$overrides['type']:$typeFilter;
+        $nextQ=array_key_exists('q',$overrides)?$overrides['q']:$search;
+        $nextP=$overrides['p']??1;
+        if($nextStage!==''&&$nextStage!=='all')$query['stage']=$nextStage;
+        if($nextType!==''&&$nextType!=='all')$query['type']=$nextType;
+        if($nextQ!=='')$query['q']=$nextQ;
+        if((int)$nextP>1)$query['p']=(int)$nextP;
+        return app_url('views/staff/workspace.php?'.http_build_query($query));
+    };
+    $staffResetUrl=app_url('views/staff/workspace.php?view='.$section);
+    $hasActiveFilters=$search!==''||$stage!==''||$typeFilter!=='all';
+    $staffQuickTabs=[
+        ['key'=>'all','label'=>'All','count'=>$tabCounts['all_count'],'attention'=>false],
+        ['key'=>'active','label'=>'Needs your action','count'=>$tabCounts['action_count'],'attention'=>true],
+        ['key'=>'awaiting_admin','label'=>'Awaiting Admin','count'=>$tabCounts['awaiting_admin_count'],'attention'=>false],
+        ['key'=>'completed','label'=>'Completed','count'=>$tabCounts['completed_count'],'attention'=>false],
+    ];
+    $currentTabKey=$stage===''?'all':$stage;
 ?>
 <div class="ui-stack">
 <?php if($staffMetrics!==null): ?>
 <nav class="ui-kpi-grid staff-dashboard-metrics" aria-label="Task summary">
-    <a class="ui-kpi ui-kpi--priority" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks')) ?>"<?= $staffMetrics['action_now']>0?' data-active="true"':'' ?>>
+    <a class="ui-kpi ui-kpi--priority" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks&stage=active')) ?>"<?= $staffMetrics['action_now']>0?' data-active="true"':'' ?>>
         <span class="ui-kpi-head"><span class="ui-kpi-label">Order updates</span><?= customer_icon('chevron') ?></span>
         <strong class="ui-kpi-value"><?= $staffMetrics['action_now'] ?></strong>
         <span class="ui-kpi-sub"><?= $staffMetrics['action_now']>0?'Assigned orders ready for progress':'No pending task steps' ?></span>
@@ -180,51 +238,138 @@ else:
 </section>
 <?php endif; ?>
 <?php endif; ?>
-<section class="ui-card staff-tasks-panel">
-    <header class="ui-card-header">
-        <div class="ui-card-title-group">
-            <h2><?= $section==='dashboard'?'Your active work':'Assigned orders' ?></h2>
-            <span class="ui-count"><?= $count ?> <?= $count===1?'order':'orders' ?></span>
+<section class="ui-table-card order-directory staff-order-directory" aria-label="<?= $section==='dashboard'?'Your active work':'Assigned orders' ?>">
+    <div class="ui-table-card-head">
+        <?php if($section==='tasks'): ?>
+        <nav class="ui-stage-tabs" aria-label="Filter assigned tasks by status">
+            <?php foreach($staffQuickTabs as $tab): $isCurrent=$currentTabKey===$tab['key']; $hasAttention=!empty($tab['attention'])&&$tab['count']>0; ?>
+            <a class="ui-stage-tab" href="<?= request_escape($staffListUrl(['stage'=>$tab['key'],'p'=>1])) ?>"<?= $isCurrent?' aria-current="page"':'' ?><?= $hasAttention?' data-attention="true"':'' ?>>
+                <span><?= request_escape($tab['label']) ?></span>
+                <span class="ui-stage-count"><?= (int)$tab['count'] ?></span>
+            </a>
+            <?php endforeach; ?>
+        </nav>
+        <?php else: ?>
+        <div class="staff-directory-bar">
+            <div class="ui-card-title-group">
+                <h2>Your active work</h2>
+                <span class="ui-count"><?= $count ?> <?= $count===1?'order':'orders' ?></span>
+            </div>
+            <a class="ui-link" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks')) ?>">View all tasks</a>
         </div>
-        <?php if($section==='dashboard'): ?>
-        <a class="ui-link" href="<?= request_escape(app_url('views/staff/workspace.php?view=tasks')) ?>">View all tasks</a>
         <?php endif; ?>
-    </header>
-    <form method="get" class="ui-filter-bar">
-        <input type="hidden" name="view" value="<?= request_escape($section) ?>">
-        <div class="admin-field"><label for="task-search">Find an order</label><div class="admin-search"><?= customer_icon('search') ?><input id="task-search" type="search" name="q" value="<?= request_escape($search) ?>" placeholder="Order # or recipient"></div></div>
-        <div class="admin-field"><label for="task-stage">Stage</label><select id="task-stage" name="stage"><option value="">All stages</option><?php foreach($stages as $value=>$label): ?><option value="<?= $value ?>" <?= $stage===$value?'selected':'' ?>><?= $label ?></option><?php endforeach; ?></select></div>
-        <div class="admin-filter-actions"><button class="ui-btn--primary" type="submit">Apply</button><?php if($search!==''||$stage!==''): ?><a class="ui-link" href="<?= request_escape(app_url('views/staff/workspace.php?view='.$section)) ?>">Clear filters</a><?php endif; ?></div>
-    </form>
+        <div class="ui-table-card-tools">
+            <form class="ui-auto-search" method="get" data-auto-search role="search" aria-label="Search assigned orders">
+                <input type="hidden" name="view" value="<?= request_escape($section) ?>">
+                <label class="sr-only" for="task-search">Search assigned orders</label>
+                <div class="admin-search">
+                    <?= customer_icon('search') ?>
+                    <input id="task-search" type="search" name="q" value="<?= request_escape($search) ?>" placeholder="Search order #, product, or customer..." maxlength="100" autocomplete="off">
+                    <button type="button" class="ui-search-clear" data-search-clear aria-label="Clear search" <?= $search===''?'hidden':'' ?>><?= customer_icon('x') ?></button>
+                </div>
+                <label class="sr-only" for="task-stage">Stage</label>
+                <select id="task-stage" name="stage" class="order-type-select" aria-label="Filter by stage" onchange="this.form.submit()">
+                    <option value="">All stages</option>
+                    <option value="active" <?= $stage==='active'?'selected':'' ?>>Needs your action</option>
+                    <?php foreach($stages as $value=>$label): ?>
+                        <option value="<?= request_escape($value) ?>" <?= $stage===$value?'selected':'' ?>><?= request_escape($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <label class="sr-only" for="task-type">Order type</label>
+                <select id="task-type" name="type" class="order-type-select" aria-label="Filter by order type" onchange="this.form.submit()">
+                    <?php foreach($typeChoices as $tKey=>$tLabel): ?>
+                        <option value="<?= request_escape($tKey) ?>" <?= $typeFilter===$tKey?'selected':'' ?>><?= request_escape($tLabel) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <noscript><button class="ui-btn--secondary" type="submit">Search</button></noscript>
+            </form>
+            <div class="order-tools-right">
+                <?php if($hasActiveFilters): ?><a class="ui-btn--ghost" href="<?= request_escape($staffResetUrl) ?>">Reset</a><?php endif; ?>
+                <span class="order-tools-summary"><?= number_format($count) ?> <?= $count===1?'order':'orders' ?></span>
+            </div>
+        </div>
+    </div>
+
     <?php if(!$tasks): ?>
-    <p class="ui-empty"><?= $search!==''||$stage!==''?'No orders match these filters.':'No assigned orders waiting.' ?></p>
+    <div class="ui-table-card-empty" role="status">
+        <h2><?= $hasActiveFilters?'No matching orders':'No assigned orders yet' ?></h2>
+        <p><?= $hasActiveFilters?'Try another search term or clear your active filter.':'Orders assigned to you will appear here with the latest assignments first.' ?></p>
+        <?php if($hasActiveFilters): ?><a class="ui-btn--secondary" href="<?= request_escape($staffResetUrl) ?>">Clear filters</a><?php endif; ?>
+    </div>
     <?php else: ?>
-    <div class="ui-table-wrap ops-table-wrap"><table class="ui-table ops-table">
-        <thead><tr><th scope="col">Order</th><th scope="col">Stage</th><th scope="col">Payment</th><th scope="col">Next step</th><th scope="col" class="ui-num">Target date</th><th scope="col" class="ui-num"><span class="sr-only">Action</span></th></tr></thead>
-        <tbody><?php foreach($tasks as $task):
-            $taskNumber=($task['order_kind']==='ready'?'VP-':'VR-').str_pad((string)$task['order_id'],5,'0',STR_PAD_LEFT);
-            $taskUrl=app_url('views/staff/workspace.php?kind='.$task['order_kind'].'&order='.$task['order_id']);
-            $taskNext=['confirmed'=>$task['order_kind']==='ready'?'Start packing':'Review production requirements','production'=>'Move to quality check','quality_check'=>'Record quality check','packing'=>'Enter shipment details','shipped'=>'Record customer delivery','completed'=>'No further action'][$task['fulfillment']]??'Review order';
-            if($task['fulfillment']==='delivered')$taskNext=$task['is_paid']?'Complete order':($task['payment_pending']?'Verify COD receipt':($task['payment_method']==='cod'?'Report COD collection':'Waiting for Card payment'));
-            if(DeliveryWorkflow::paused($task))$taskNext=($task['exception_status']??'')==='returning'?'Record physical return receipt':'Waiting for Admin review';
-            $payLabel=$task['payment_method']==='cod'
-                ?($task['is_paid']?'COD · Settled':($task['payment_pending']?'COD · Awaiting verification':'COD · Uncollected'))
-                :($task['is_paid']?'Card · Paid':'Card · Unpaid');
-            $stageTone=DeliveryWorkflow::paused($task)?'quoted':($stageTones[$task['fulfillment']]??'under_review');
-            $taskStageLabel=DeliveryWorkflow::paused($task)?DeliveryWorkflow::exceptionSummary($task)['label']:ucfirst(str_replace('_',' ',$task['fulfillment']));
-        ?>
-        <tr data-row-href="<?= request_escape($taskUrl) ?>">
-            <td data-col="order"><a class="ui-ref-link admin-order-reference" href="<?= request_escape($taskUrl) ?>"><?= request_escape($taskNumber) ?></a><small><?= $task['order_kind']==='ready'?'Ready-to-wear':'Custom order' ?></small></td>
-            <td data-col="stage"><span class="request-status" data-status="<?= request_escape($stageTone) ?>"><?= request_escape($taskStageLabel) ?></span></td>
-            <td data-col="payment"><?= request_escape($payLabel) ?></td>
-            <td data-col="next"><?= request_escape($taskNext) ?></td>
-            <td data-col="due" class="ui-num"><?= request_escape($task['due_date']?date('M j, Y',strtotime($task['due_date'])):'Not set') ?></td>
-            <td data-col="action" class="ui-num"><a class="ui-btn--secondary" href="<?= request_escape($taskUrl) ?>">Open order</a></td>
-        </tr>
-        <?php endforeach; ?></tbody>
-    </table></div>
+    <div class="admin-queue">
+        <div class="ui-table-wrap ops-table-wrap order-table-wrap">
+            <table class="ui-table ops-table order-table staff-order-table" role="table">
+                <caption class="sr-only"><?= $section==='dashboard'?'Your active work':'Assigned orders' ?></caption>
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">Order</th>
+                        <th scope="col" role="columnheader">Product</th>
+                        <th scope="col" role="columnheader">Customer</th>
+                        <th scope="col" role="columnheader">Placed</th>
+                        <th scope="col" role="columnheader">Assigned</th>
+                        <th scope="col" role="columnheader">Stage</th>
+                        <th scope="col" role="columnheader">Next step</th>
+                        <th scope="col" role="columnheader"><span class="sr-only">Details</span></th>
+                    </tr>
+                </thead>
+                <tbody role="rowgroup">
+                <?php foreach($tasks as $task):
+                    $taskNumber=($task['order_kind']==='ready'?'VP-':'VR-').str_pad((string)$task['order_id'],5,'0',STR_PAD_LEFT);
+                    $taskUrl=app_url('views/staff/workspace.php?kind='.$task['order_kind'].'&order='.$task['order_id']);
+                    $taskSnapshot=json_decode((string)($task['item_snapshot']??'null'),true) ?: [];
+                    $taskItemName=$taskSnapshot['name'] ?? (($task['shoe_source']??'')==='own'?'Customer-owned shoes':'Custom shoe design');
+                    $taskTypeShort=$task['order_kind']==='ready'?'Ready-to-wear':(($task['shoe_source']??'')==='studio'?'3D design':(($task['shoe_source']??'')==='own'?'Own shoes':'Reference'));
+                    $taskCustomer=$task['customer_name'] ?: ($task['recipient_name'] ?: 'Customer');
+                    $taskNext=['confirmed'=>$task['order_kind']==='ready'?'Start packing':'Review production requirements','production'=>'Move to quality check','quality_check'=>'Record quality check','packing'=>'Enter shipment details','shipped'=>'Record customer delivery','completed'=>'No further action'][$task['fulfillment']]??'Review order';
+                    if($task['fulfillment']==='delivered')$taskNext=$task['is_paid']?'Complete order':($task['payment_pending']?'Verify COD receipt':($task['payment_method']==='cod'?'Report COD collection':'Waiting for Card payment'));
+                    if(DeliveryWorkflow::paused($task))$taskNext=($task['exception_status']??'')==='returning'?'Record physical return receipt':'Waiting for Admin review';
+                    $payLabel=$task['payment_method']==='cod'
+                        ?($task['is_paid']?'COD · Settled':($task['payment_pending']?'COD · Verify receipt':'COD · Uncollected'))
+                        :($task['is_paid']?'Card · Paid':'Card · Unpaid');
+                    $taskMetaParts=[$payLabel];
+                    if(!empty($task['due_date']))$taskMetaParts[]='Due '.date('M j',strtotime((string)$task['due_date']));
+                    $taskPaused=DeliveryWorkflow::paused($task);
+                    $taskCompleted=$task['fulfillment']==='completed';
+                    $taskNeedsStaff=!$taskCompleted&&(!$taskPaused||($task['exception_status']??'')==='returning');
+                    $rowClass=$taskNeedsStaff?'ui-row--attention':($taskCompleted?'ui-row--muted':'');
+                    $taskBadge=$taskPaused
+                        ?['label'=>DeliveryWorkflow::exceptionSummary($task)['label'],'tone'=>'warning']
+                        :($taskCompleted
+                            ?['label'=>'Completed','tone'=>'success']
+                            :($task['fulfillment']==='delivered'&&$task['payment_pending']
+                                ?['label'=>'Verify payment','tone'=>'warning']
+                                :['label'=>$stages[$task['fulfillment']]??ucfirst(str_replace('_',' ',$task['fulfillment'])),'tone'=>'info']));
+                    $orderedTs=!empty($task['ordered_at'])?strtotime((string)$task['ordered_at']):false;
+                    $assignedRaw=$task['assigned_at']??$task['confirmed_at']??null;
+                    $assignedTs=!empty($assignedRaw)?strtotime((string)$assignedRaw):false;
+                ?>
+                    <tr role="row" class="<?= $rowClass ?>" data-order-number="<?= request_escape($taskNumber) ?>" data-row-href="<?= request_escape($taskUrl) ?>">
+                        <th scope="row" role="rowheader" class="order-table-id"><?= request_escape($taskNumber) ?></th>
+                        <td role="cell" class="order-table-product"><strong><?= request_escape($taskItemName) ?></strong><small><?= request_escape($taskTypeShort) ?></small></td>
+                        <td role="cell" class="order-table-customer"><span class="order-table-label" aria-hidden="true">Customer</span><?= request_escape($taskCustomer) ?></td>
+                        <td role="cell" data-col="placed" class="ui-col-date order-table-date"><span class="order-table-label" aria-hidden="true">Placed</span><?php if($orderedTs!==false): ?><time datetime="<?= request_escape(date('Y-m-d',$orderedTs)) ?>" title="<?= request_escape(date('M j, Y · g:i a',$orderedTs)) ?>"><?= request_escape(date('M j, Y',$orderedTs)) ?></time><?php else: ?>—<?php endif; ?></td>
+                        <td role="cell" data-col="assigned" class="ui-col-date order-table-date order-table-assigned"><span class="order-table-label" aria-hidden="true">Assigned</span><?php if($assignedTs!==false): ?><time datetime="<?= request_escape(date('Y-m-d\TH:i:s',$assignedTs)) ?>" title="<?= request_escape(date('M j, Y · g:i a',$assignedTs)) ?>"><?= request_escape(date('M j, Y',$assignedTs)) ?></time><small><?= request_escape(date('g:i a',$assignedTs)) ?></small><?php else: ?>—<?php endif; ?></td>
+                        <td role="cell" class="order-table-status"><?php admin_render_status_badge($taskBadge); ?></td>
+                        <td role="cell" class="order-table-next"><span class="order-table-label" aria-hidden="true">Next step</span><strong><?= request_escape($taskNext) ?></strong><small><?= request_escape(implode(' · ',$taskMetaParts)) ?></small></td>
+                        <td role="cell" class="ui-num order-table-action"><a class="order-table-open" href="<?= request_escape($taskUrl) ?>" aria-label="View order <?= request_escape($taskNumber) ?>">View order <?= customer_icon('chevron') ?></a></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
     <?php endif; ?>
-    <?php if($pages>1): ?><nav class="admin-pagination" aria-label="Task pages"><?php if($page>1): ?><a class="ui-btn--secondary" href="?<?= request_escape(http_build_query(['view'=>$section,'q'=>$search,'stage'=>$stage,'p'=>$page-1])) ?>">Previous</a><?php endif; ?><span>Page <?= $page ?> of <?= $pages ?></span><?php if($page<$pages): ?><a class="ui-btn--secondary" href="?<?= request_escape(http_build_query(['view'=>$section,'q'=>$search,'stage'=>$stage,'p'=>$page+1])) ?>">Next</a><?php endif; ?></nav><?php endif; ?>
+
+    <?php if($pages>1): ?>
+    <div class="ui-table-card-footer">
+        <span>Showing page <?= $page ?> of <?= $pages ?> · <?= $count ?> total</span>
+        <nav class="admin-pagination" aria-label="Task pages">
+            <?php if($page>1): ?><a class="ui-btn--secondary" href="<?= request_escape($staffListUrl(['p'=>$page-1])) ?>">Previous</a><?php endif; ?>
+            <?php if($page<$pages): ?><a class="ui-btn--secondary" href="<?= request_escape($staffListUrl(['p'=>$page+1])) ?>">Next</a><?php endif; ?>
+        </nav>
+    </div>
+    <?php endif; ?>
 </section>
 </div>
 <?php endif;$content=ob_get_clean();require __DIR__.'/../layouts/admin.php';

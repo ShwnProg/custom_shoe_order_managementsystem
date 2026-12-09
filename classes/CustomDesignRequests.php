@@ -111,7 +111,7 @@ final class CustomDesignRequests
         $where = $owner === null ? '' : 'WHERE r.user_id = ?';
         return $this->rows(
             "SELECT r.*, u.firstname, u.lastname, u.email FROM custom_design_requests r
-             JOIN users u ON u.user_id = r.user_id $where ORDER BY r.updated_at DESC, r.id DESC",
+             JOIN users u ON u.user_id = r.user_id $where ORDER BY r.created_at DESC, r.id DESC",
             $owner === null ? [] : [$owner]
         );
     }
@@ -144,7 +144,7 @@ final class CustomDesignRequests
              FROM custom_design_requests r
              JOIN users u ON u.user_id = r.user_id
              LEFT JOIN custom_request_quotes q ON q.request_id = r.id
-             WHERE $condition ORDER BY r.updated_at DESC, r.id DESC LIMIT $limit OFFSET $offset",
+             WHERE $condition ORDER BY r.created_at DESC, r.id DESC LIMIT $limit OFFSET $offset",
             $params
         );
     }

@@ -93,7 +93,7 @@ final class ReadyPairOrders
             $work AS fulfillment_status,
             (SELECT COUNT(*) FROM ready_pair_order_items i WHERE i.order_id=o.id) AS item_count
             FROM ready_pair_orders o JOIN users u ON u.user_id=o.user_id
-            WHERE $where ORDER BY o.updated_at DESC,o.id DESC LIMIT $limit OFFSET $offset",$params)->fetchAll(PDO::FETCH_ASSOC);
+            WHERE $where ORDER BY o.created_at DESC,o.id DESC LIMIT $limit OFFSET $offset",$params)->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function findForAdmin(int $id): ?array

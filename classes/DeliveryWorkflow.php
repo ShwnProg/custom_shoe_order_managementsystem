@@ -52,6 +52,10 @@ final class DeliveryWorkflow
         static $known=[];$key=spl_object_id($db);
         return $known[$key]??=(bool)$db->query("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='admin_order_work' AND column_name='exception_status'")->fetchColumn();
     }
+    public static function assignedAtInstalled(PDO $db): bool {
+        static $known=[];$key=spl_object_id($db);
+        return $known[$key]??=(bool)$db->query("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() AND table_name='admin_order_work' AND column_name='assigned_at'")->fetchColumn();
+    }
     public static function paused(array $work): bool {return in_array($work['exception_status']??'', ['pending','returning','returned'],true);}
     /** Customer-safe wording: internal findings remain visible only in operational views. */
     public static function exceptionSummary(array $work): array {
@@ -106,7 +110,11 @@ final class DeliveryWorkflow
                     AdminOperations::text($in,'reason',500,true);
                     if((int)$work['assignee']===$assignee)throw new DomainException('Choose a different Staff account.');
                 }
-                $ops->query('UPDATE admin_order_work SET assignee=? WHERE order_kind=? AND order_id=?',[$assignee,$kind,$id]);
+                if(self::assignedAtInstalled($this->db)){
+                    $ops->query('UPDATE admin_order_work SET assignee=?,assigned_at='.($assignee!==null?'NOW()':'NULL').' WHERE order_kind=? AND order_id=?',[$assignee,$kind,$id]);
+                }else{
+                    $ops->query('UPDATE admin_order_work SET assignee=? WHERE order_kind=? AND order_id=?',[$assignee,$kind,$id]);
+                }
                 if(RefundRequests::installed($this->db)){
                     $refunds=$ops->query("SELECT id FROM refund_requests WHERE order_kind=? AND order_id=? AND status NOT IN ('refunded','rejected') FOR UPDATE",[$kind,$id])->fetchAll(PDO::FETCH_COLUMN);
                     foreach($refunds as $refund){

@@ -158,6 +158,16 @@ body.admin-page[data-order-detail] .workflow-header h2,
 }
 .workflow-assignee { font-size: 12px; color: #666c5f; }
 .workflow-assignee strong { color: #262a22; font-weight: 600; }
+.workflow-meta-dates {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-size: 12px;
+    color: #6c7265;
+    font-variant-numeric: tabular-nums;
+}
+.workflow-meta-dates time { color: #363c30; font-weight: 500; }
 
 /* Completed / closed order concise state (zero nested box clutter). */
 .workflow-closed-summary {
@@ -485,7 +495,10 @@ body.admin-page .workflow-cancel-panel button.request-secondary:hover { backgrou
 .staff-tasks-panel .admin-filters { margin-bottom: 18px; }
 .staff-tasks-wrap { border: 1px solid #e3e3da; border-radius: 8px; background: #fff; }
 .staff-tasks-table td { vertical-align: middle; }
+.staff-tasks-table td[data-col="placed"],
+.staff-tasks-table td[data-col="assigned"],
 .staff-tasks-table td[data-col="due"] { white-space: nowrap; color: #666b5e; font-variant-numeric: tabular-nums; }
+.staff-tasks-table td[data-col="assigned"] small { display: block; margin-top: 2px; font-size: 11.5px; color: #7e8376; }
 .staff-tasks-table td[data-col="action"] { text-align: right; white-space: nowrap; }
 
 @media (max-width: 1040px) {
@@ -506,29 +519,34 @@ body.admin-page .workflow-cancel-panel button.request-secondary:hover { backgrou
     .workflow-next-cta { width: 100%; justify-content: center; }
 
     /* Mobile stacked cards for Staff Dashboard / My Tasks. */
-    .staff-tasks-wrap { border: 0; background: transparent; overflow: visible; }
-    .staff-tasks-table,
-    .staff-tasks-table tbody { display: block; width: 100%; }
-    .staff-tasks-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .staff-tasks-table tbody { display: grid; gap: 10px; }
-    .staff-tasks-table tbody tr {
+    body.admin-page .staff-tasks-wrap.ui-table-wrap { border: 0; background: transparent; overflow: visible; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table { display: block; width: 100%; min-width: 0; background: transparent; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table tbody { display: grid; gap: 10px; width: 100%; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table tbody tr {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
-        gap: 8px 12px;
+        gap: 10px 12px;
         padding: 15px 16px;
         border: 1px solid #e3e3da;
         border-radius: 8px;
         background: #fff;
     }
-    body.admin-page .staff-tasks-table tbody td { display: block; min-width: 0; padding: 0; border: 0; }
-    .staff-tasks-table td[data-col="order"] { grid-column: 1; grid-row: 1; }
-    .staff-tasks-table td[data-col="stage"] { grid-column: 2; grid-row: 1; align-self: start; justify-self: end; }
-    .staff-tasks-table td[data-col="next"] { grid-column: 1 / -1; grid-row: 2; font-size: 13px; font-weight: 500; color: #262a22; }
-    .staff-tasks-table td[data-col="next"]::before { content: 'Next step'; display: block; color: #7e8376; font-size: 11px; font-weight: 400; margin-bottom: 2px; }
-    .staff-tasks-table td[data-col="payment"] { grid-column: 1; grid-row: 3; font-size: 12px; color: #666b5e; }
-    .staff-tasks-table td[data-col="due"] { grid-column: 2; grid-row: 3; text-align: right; font-size: 12px; }
-    .staff-tasks-table td[data-col="action"] { grid-column: 1 / -1; grid-row: 4; margin-top: 4px; text-align: left; }
-    .staff-tasks-table td[data-col="action"] .admin-row-link { width: 100%; justify-content: center; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table tbody td { display: block; width: auto; min-width: 0; padding: 0; border: 0; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table td[data-col="order"] { grid-column: 1; grid-row: 1; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table td[data-col="stage"] { grid-column: 2; grid-row: 1; align-self: start; justify-self: end; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table td[data-col="next"] { grid-column: 1 / -1; grid-row: 2; font-size: 13px; font-weight: 500; color: #262a22; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table td[data-col="next"]::before { content: 'Next step'; display: block; color: #7e8376; font-size: 11px; font-weight: 400; margin-bottom: 2px; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table td[data-col="placed"] { grid-column: 1; grid-row: 3; font-size: 12px; color: #464c3f; text-align: left; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table td[data-col="placed"]::before { content: 'Placed'; display: block; color: #7e8376; font-size: 11px; font-weight: 400; margin-bottom: 2px; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table td[data-col="assigned"] { grid-column: 2; grid-row: 3; text-align: right; font-size: 12px; color: #464c3f; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table td[data-col="assigned"]::before { content: 'Assigned'; display: block; color: #7e8376; font-size: 11px; font-weight: 400; margin-bottom: 2px; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table td[data-col="payment"] { grid-column: 1; grid-row: 4; font-size: 12px; color: #666b5e; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table td[data-col="due"] { grid-column: 2; grid-row: 4; text-align: right; font-size: 12px; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table td[data-col="due"]::before { content: 'Target date'; display: block; color: #7e8376; font-size: 11px; font-weight: 400; margin-bottom: 2px; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table td[data-col="action"] { grid-column: 1 / -1; grid-row: 5; margin-top: 4px; text-align: left; }
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table td[data-col="action"] .admin-row-link,
+    body.admin-page .staff-tasks-wrap .staff-tasks-table.ui-table td[data-col="action"] .ui-btn--secondary { width: 100%; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
     .workflow-qc-item,

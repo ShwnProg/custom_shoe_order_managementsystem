@@ -30,19 +30,6 @@ if ($stageFilter === 'progress') {
 }
 $displayRows = $paged ? $filtered : array_slice($filtered, ($listPage - 1) * $pageSize, $pageSize);
 
-if ($stageFilter === 'all' && count($displayRows) > 1) {
-    $urgentRows = [];
-    $otherRows = [];
-    foreach ($displayRows as $row) {
-        if (!empty($row['flow_admin'])) {
-            $urgentRows[] = $row;
-        } else {
-            $otherRows[] = $row;
-        }
-    }
-    $displayRows = array_merge($urgentRows, $otherRows);
-}
-
 $hasActiveFilters = $search !== '' || $stageFilter !== 'all' || $typeFilter !== 'all';
 ?>
 <section class="ui-table-card order-directory" aria-label="All orders">

@@ -77,6 +77,9 @@ $wfPaymentLabel = $wfIsCod
     ? ($wfPaid ? 'COD · Paid' : ($wfPending ? 'COD · Awaiting verification' : 'COD · Uncollected'))
     : ($wfPaid ? 'Card · Paid' : 'Card · Awaiting payment');
 $wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
+$wfOrderedTs = !empty($wfOrder['created_at']) ? strtotime((string) $wfOrder['created_at']) : false;
+$wfAssignedRaw = $wfAssigned ? ($wfWork['assigned_at'] ?? $wfWork['confirmed_at'] ?? null) : null;
+$wfAssignedTs = !empty($wfAssignedRaw) ? strtotime((string) $wfAssignedRaw) : false;
 ?>
 <section class="request-panel workflow-panel" aria-labelledby="workflow-title">
 <header class="workflow-header">
@@ -89,6 +92,17 @@ $wfPaymentTone = $wfPaid ? 'success' : ($wfPending ? 'warning' : 'neutral');
         <span class="workflow-meta-sep" aria-hidden="true">·</span>
         <span class="workflow-assignee">Assigned: <strong><?= request_escape($wfName) ?></strong></span>
     </div>
+    <?php if($wfOrderedTs!==false||$wfAssignedTs!==false): ?>
+    <div class="workflow-meta-dates">
+        <?php if($wfOrderedTs!==false): ?>
+        <span>Placed <time datetime="<?= request_escape(date('Y-m-d\TH:i:s',$wfOrderedTs)) ?>"><?= request_escape(date('M j, Y',$wfOrderedTs)) ?></time></span>
+        <?php endif; ?>
+        <?php if($wfOrderedTs!==false&&$wfAssignedTs!==false): ?><span class="workflow-meta-sep" aria-hidden="true">·</span><?php endif; ?>
+        <?php if($wfAssignedTs!==false): ?>
+        <span>Assigned <time datetime="<?= request_escape(date('Y-m-d\TH:i:s',$wfAssignedTs)) ?>"><?= request_escape(date('M j, Y · g:i a',$wfAssignedTs)) ?></time></span>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
 </header>
 
 <?php if($wfClosed): ?>

@@ -32,7 +32,7 @@ $refundCurrent=in_array($refundStep,['processing','failed','refunded'],true)?'ap
 $refundCurrentIndex=array_search($refundCurrent,array_keys($refundSteps),true);
 $refundHandlerName=$refundRecord['assignee']?$refundOps->query("SELECT CONCAT_WS(' ',firstname,lastname) FROM users WHERE user_id=?",[$refundRecord['assignee']])->fetchColumn():'Admin';
 ?>
-<link rel="stylesheet" href="<?= request_escape(app_url('src/css/refunds.css?v=2')) ?>"><script src="<?= request_escape(app_url('src/js/refunds.js?v=2')) ?>" defer></script>
+<link rel="stylesheet" href="<?= request_escape(app_url('src/css/refunds.css?v=3')) ?>"><script src="<?= request_escape(app_url('src/js/refunds.js?v=2')) ?>" defer></script>
 <section class="request-panel refund-detail" aria-labelledby="refund-title-<?= $refundId ?>">
  <header class="refund-heading"><div><p class="order-eyebrow"><?= $refundRecord['request_type']==='return'?'Return & refund':'Cancellation & refund' ?> · <?= $refundNumber ?></p><h2 id="refund-title-<?= $refundId ?>"><?= request_escape(RefundRequests::statusLabel($refundRecord)) ?></h2></div><?php if($refundRecord['amount_centavos']): ?><strong class="refund-amount"><?= request_money((int)$refundRecord['amount_centavos']) ?></strong><?php endif; ?></header>
  <?php if($refundHandler&&$refundCurrentIndex!==false): ?>
@@ -54,18 +54,49 @@ $refundHandlerName=$refundRecord['assignee']?$refundOps->query("SELECT CONCAT_WS
  <?php if($refundRecord['description']!==''): ?><p class="request-text"><?= nl2br(request_escape($refundRecord['description'])) ?></p><?php endif; ?>
  <?php if($refundPhotos): ?><div class="refund-photos"><?php foreach($refundPhotos as $refundPhoto): ?><a data-image-preview aria-haspopup="dialog" href="<?= request_escape(app_url('controllers/refund_image.php?id='.$refundPhoto['id'])) ?>"><img width="96" height="96" loading="lazy" src="<?= request_escape(app_url('controllers/refund_image.php?id='.$refundPhoto['id'])) ?>" alt="<?= $refundPhoto['phase']==='inspection'?'Staff inspection photo':'Customer supporting photo' ?>"></a><?php endforeach; ?></div><?php endif; ?>
  <?php if($refundRecord['decision']!==''): ?><div class="refund-note"><h3>Message from VELTRA</h3><p class="request-text"><?= nl2br(request_escape($refundRecord['decision'])) ?></p></div><?php endif; ?>
- <?php if($refundRecord['return_instructions']!==''): ?><div class="refund-note"><h3>Return instructions</h3><p class="request-text"><?= nl2br(request_escape($refundRecord['return_instructions'])) ?></p></div><?php endif; ?>
+ <?php if($refundRecord['return_instructions']!==''): ?><div class="refund-note"><h3>Return address &amp; instructions</h3><p class="request-text"><?= nl2br(request_escape($refundRecord['return_instructions'])) ?></p></div><?php endif; ?>
  <?php if(($refundAdmin||$refundStaff)&&$refundRecord['inspection']!==''): ?><div class="refund-note"><h3>Staff inspection · Internal</h3><p class="request-text"><?= nl2br(request_escape($refundRecord['inspection'])) ?></p></div><?php endif; ?>
  <?php if($refundRecord['status']==='under_review'): ?><p class="order-muted"><?= ($refundAdmin||$refundStaff)?'Review the customer’s request and choose the next step.':($refundRecord['request_type']==='cancellation'?'VELTRA is reviewing your cancellation. Shipment is paused.':'VELTRA will review your photos and confirm the next step.') ?></p><?php endif; ?>
  <?php if($refundRecord['status']==='processing'): ?><p class="order-muted">The refund is being checked with Stripe. It will be marked refunded only after confirmation.</p><?php endif; ?>
  <?php if($refundRecord['status']==='failed'): ?><p class="order-muted">The refund needs attention from the assigned Staff member. The approved amount remains reserved to prevent duplicate payouts.</p><?php endif; ?>
- <?php if(($refundAdmin||$refundStaff)&&$refundReview): ?>
+ <?php if(($refundAdmin||$refundStaff)&&$refundReview):
+  $refundShopAddress=($refundNeedsReturn&&$refundStep==='under_review')?AdminSettings::shippingAddress($conn):'';
+ ?>
  <form class="refund-form" method="post" action="<?= request_escape($refundEndpoint) ?>" data-refund-review><?php $refundFields(); ?>
   <header><h3><?= $refundStep==='decision'?'Decide refund':'Review request' ?></h3><?php if($refundStep==='decision'): ?><p class="order-muted">Inspection saved. Use the findings above to decide whether to approve the refund.</p><?php endif; ?></header>
+  <?php if($refundNeedsReturn&&$refundStep==='under_review'): ?>
+   <?php if($refundShopAddress!==''): ?>
+   <div class="refund-address-box">
+    <div class="refund-address-head">
+     <strong>Return address</strong>
+     <span class="refund-address-meta">From shop settings<?php if($refundAdmin): ?> · <a class="request-link" href="<?= request_escape(admin_request_url(['view'=>'settings']).'#shop-shipping-address') ?>">Edit</a><?php endif; ?></span>
+    </div>
+    <p class="request-text"><?= nl2br(request_escape($refundShopAddress)) ?></p>
+    <small>Automatically sent to the customer if you choose “Request a return for inspection”.</small>
+   </div>
+   <?php else: ?>
+   <div class="refund-address-box is-missing">
+    <strong>Return address not configured</strong>
+    <?php if($refundAdmin): ?>
+    <p>Add a default shop shipping address in Shop settings so returns include it automatically, or enter a return address after choosing “Request a return for inspection”.</p>
+    <a class="request-link" href="<?= request_escape(admin_request_url(['view'=>'settings']).'#shop-shipping-address') ?>">Open shop settings</a>
+    <?php else: ?>
+    <p>No default shop shipping address is saved in Shop settings yet. You can enter a return address after choosing “Request a return for inspection”, or ask an Admin to set one.</p>
+    <?php endif; ?>
+   </div>
+   <?php endif; ?>
+  <?php endif; ?>
   <div class="request-field"><label for="refund-action-<?= $refundId ?>">Decision</label><select id="refund-action-<?= $refundId ?>" name="action" data-refund-action required><option value="">Choose a decision</option><?php if($refundNeedsReturn&&$refundStep==='under_review'): ?><option value="approve_return" <?= ($refundRetry['values']['action']??'')==='approve_return'?'selected':'' ?>>Request a return for inspection</option><?php endif; ?><option value="approve_refund" <?= ($refundRetry['values']['action']??'')==='approve_refund'?'selected':'' ?>><?= $refundRecord['request_type']==='cancellation'?'Approve cancellation & refund':($refundStep==='under_review'?'Approve refund without requiring a return':'Approve refund') ?></option><option value="reject" <?= ($refundRetry['values']['action']??'')==='reject'?'selected':'' ?>>Decline request</option></select></div>
   <div class="request-field"><label for="refund-decision-<?= $refundId ?>">Message to customer</label><textarea id="refund-decision-<?= $refundId ?>" name="decision" rows="3" maxlength="1500" required placeholder="<?= $refundStep==='decision'?'Explain the outcome and any arrangements for the returned shoes.':'Explain the decision and what happens next.' ?>"><?= $refundValue('decision') ?></textarea></div>
   <?php if($refundNeedsReturn&&$refundStep==='under_review'): ?>
-  <div data-refund-for="approve_return" class="refund-form-section"><?php if($refundAdmin): ?><div class="request-field"><label for="refund-staff-<?= $refundId ?>">Return handler</label><select id="refund-staff-<?= $refundId ?>" name="assignee"><option value=""><?= $refundRecord['assignee'] ? 'Keep current handler' : 'Admin handles this return' ?></option><?php foreach($refundStaffOptions as $person): ?><option value="<?= (int)$person['user_id'] ?>" <?= (int)($refundRetry['values']['assignee']??0)===(int)$person['user_id']?'selected':'' ?>><?= request_escape($person['label']) ?></option><?php endforeach; ?></select></div><?php else: ?><p class="order-muted">You will handle receipt and inspection for this return.</p><?php endif; ?><div class="request-field"><label for="refund-instructions-<?= $refundId ?>">Return address and instructions</label><textarea id="refund-instructions-<?= $refundId ?>" name="return_instructions" rows="3" maxlength="1500"><?= $refundValue('return_instructions') ?></textarea></div></div>
+  <div data-refund-for="approve_return" class="refund-form-section">
+   <?php if($refundAdmin): ?><div class="request-field"><label for="refund-staff-<?= $refundId ?>">Return handler</label><select id="refund-staff-<?= $refundId ?>" name="assignee"><option value=""><?= $refundRecord['assignee'] ? 'Keep current handler' : 'Admin handles this return' ?></option><?php foreach($refundStaffOptions as $person): ?><option value="<?= (int)$person['user_id'] ?>" <?= (int)($refundRetry['values']['assignee']??0)===(int)$person['user_id']?'selected':'' ?>><?= request_escape($person['label']) ?></option><?php endforeach; ?></select></div><?php else: ?><p class="order-muted">You will handle receipt and inspection for this return.</p><?php endif; ?>
+   <?php if($refundShopAddress!==''): ?>
+   <div class="request-field"><label for="refund-instructions-<?= $refundId ?>">Additional return instructions <span class="refund-optional">(optional)</span></label><textarea id="refund-instructions-<?= $refundId ?>" name="return_instructions" rows="3" maxlength="1050" placeholder="e.g. Pack the shoes securely and include your order number inside the parcel."><?= $refundValue('return_instructions') ?></textarea><small>The shop return address above is included automatically for the customer.</small></div>
+   <?php else: ?>
+   <div class="request-field"><label for="refund-instructions-<?= $refundId ?>">Return address and instructions</label><textarea id="refund-instructions-<?= $refundId ?>" name="return_instructions" rows="3" maxlength="1500" required placeholder="Enter the complete return address and packing instructions."><?= $refundValue('return_instructions') ?></textarea></div>
+   <?php endif; ?>
+  </div>
   <?php endif; ?>
   <div data-refund-for="approve_refund" class="refund-form-section"><div class="request-field"><label for="refund-amount-<?= $refundId ?>">Approve refund amount (PHP)</label><?php $refundTotals=$refundOps->totals($refundRecord['order_kind'],(int)$refundRecord['order_id']);$refundMax=$refundTotals['received']-$refundTotals['refunded']-$refundTotals['refund_pending']; ?><input id="refund-amount-<?= $refundId ?>" type="number" name="amount" min="0.01" max="<?= number_format($refundMax/100,2,'.','') ?>" step="0.01" value="<?= $refundValue('amount',number_format($refundMax/100,2,'.','')) ?>"></div><?php if(($refundOrder['shoe_source']??'')==='own'&&!empty($refundOrder['shoes_received'])): ?><div class="request-field"><label for="shoe-return-<?= $refundId ?>">Arrangements for returning customer-owned shoes</label><textarea id="shoe-return-<?= $refundId ?>" name="return_details" maxlength="1500" rows="2"><?= $refundValue('return_details') ?></textarea></div><?php endif; ?><p class="order-muted">Review the amount before approving. You’ll issue or record the payout in the next step.</p></div>
   <button class="request-primary" type="submit">Save decision</button>

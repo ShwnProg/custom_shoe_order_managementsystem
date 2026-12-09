@@ -29,16 +29,22 @@ final class RefundRequests
     public function latest(string $kind,int $id): ?array {
         return $this->ops->query('SELECT * FROM refund_requests WHERE order_kind=? AND order_id=? ORDER BY id DESC LIMIT 1',[$kind,$id])->fetch(PDO::FETCH_ASSOC)?:null;
     }
-    public function listing(int $actor,string $search,string $filter,int $page): array {
+    public function listing(int $actor,string $search,string $filter,int $page,string $type='all'): array {
         $admin=AdminAccess::allowed($this->db,$actor);
         if(!$admin&&!DeliveryWorkflow::staff($this->db,$actor))throw new DomainException('Staff or Admin access required.');
         $where=$admin?'1=1':'COALESCE(r.assignee,w.assignee)=?';$args=$admin?[]:[$actor];
-        if($filter==='open')$where.=" AND r.status NOT IN ('rejected','refunded')";
-        elseif(isset(self::STATES[$filter])){$where.=' AND r.status=?';$args[]=$filter;}
-        if($search!==''){$where.=" AND LOCATE(?,CONCAT('RF-',LPAD(r.id,5,'0'),' ',IF(r.order_kind='ready','VP-','VR-'),LPAD(r.order_id,5,'0'),' ',u.firstname,' ',u.lastname,' ',u.email))>0";$args[]=$search;}
-        $base=' FROM refund_requests r JOIN users u ON u.user_id=r.customer_id LEFT JOIN admin_order_work w ON w.order_kind=r.order_kind AND w.order_id=r.order_id WHERE '.$where;
-        $count=(int)$this->ops->query('SELECT COUNT(*)'.$base,$args)->fetchColumn();$pages=max(1,(int)ceil($count/20));$page=max(1,min($page,$pages));
-        return ['rows'=>$this->ops->query('SELECT r.*,u.firstname,u.lastname'.$base.' ORDER BY r.id DESC LIMIT 20 OFFSET '.(($page-1)*20),$args)->fetchAll(PDO::FETCH_ASSOC),'pages'=>$pages,'page'=>$page,'total'=>$count];
+        if(in_array($type,['return','cancellation'],true)){$where.=' AND r.request_type=?';$args[]=$type;}
+        if($search!==''){$where.=" AND LOCATE(?,CONCAT_WS(' ',CONCAT('RF-',LPAD(r.id,GREATEST(5,CHAR_LENGTH(r.id)),'0')),CONCAT(IF(r.order_kind='ready','VP-','VR-'),LPAD(r.order_id,GREATEST(5,CHAR_LENGTH(r.order_id)),'0')),u.firstname,u.lastname,u.email))>0";$args[]=$search;}
+        $base=' FROM refund_requests r JOIN users u ON u.user_id=r.customer_id LEFT JOIN admin_order_work w ON w.order_kind=r.order_kind AND w.order_id=r.order_id LEFT JOIN ready_pair_orders ro ON r.order_kind=\'ready\' AND ro.id=r.order_id LEFT JOIN custom_design_requests co ON r.order_kind=\'request\' AND co.id=r.order_id LEFT JOIN users h ON h.user_id=COALESCE(r.assignee,w.assignee) WHERE '.$where;
+        $counts=$this->ops->query("SELECT COUNT(*) AS all_count,COALESCE(SUM(r.status NOT IN ('rejected','refunded')),0) AS open_count,COALESCE(SUM(r.status='refunded'),0) AS refunded_count,COALESCE(SUM(r.status='rejected'),0) AS rejected_count".$base,$args)->fetch(PDO::FETCH_ASSOC) ?: ['all_count'=>0,'open_count'=>0,'refunded_count'=>0,'rejected_count'=>0];
+        $counts=array_map('intval',$counts);
+        $filterWhere='';
+        $filterArgs=$args;
+        if($filter==='open')$filterWhere=" AND r.status NOT IN ('rejected','refunded')";
+        elseif(isset(self::STATES[$filter])){$filterWhere=' AND r.status=?';$filterArgs[]=$filter;}
+        $count=(int)$this->ops->query('SELECT COUNT(*)'.$base.$filterWhere,$filterArgs)->fetchColumn();$pages=max(1,(int)ceil($count/20));$page=max(1,min($page,$pages));
+        $rows=$this->ops->query("SELECT r.*,u.firstname,u.lastname,COALESCE(ro.product_snapshot,co.shoe_snapshot) AS item_snapshot,co.shoe_source,NULLIF(TRIM(CONCAT_WS(' ',h.firstname,h.lastname)),'') AS handler_name".$base.$filterWhere.' ORDER BY r.created_at DESC,r.id DESC LIMIT 20 OFFSET '.(($page-1)*20),$filterArgs)->fetchAll(PDO::FETCH_ASSOC);
+        return ['rows'=>$rows,'pages'=>$pages,'page'=>$page,'total'=>$count,'counts'=>$counts];
     }
     public function access(int $id,int $actor,bool $lock=false): array {
         $r=$this->ops->query('SELECT * FROM refund_requests WHERE id=?'.($lock?' FOR UPDATE':''),[$id])->fetch(PDO::FETCH_ASSOC);
@@ -176,7 +182,15 @@ final class RefundRequests
                             $this->ops->query('UPDATE refund_requests SET assignee=? WHERE id=?',[$staff,$id]);
                             $returnAssignee = $staff;
                         }
-                        $instructions=AdminOperations::text($in,'return_instructions',1500,true);
+                        $shopAddress = AdminSettings::shippingAddress($this->db);
+                        if ($shopAddress !== '') {
+                            $notes = AdminOperations::text($in, 'return_instructions', 1050);
+                            $instructions = ($notes !== '' && str_starts_with($notes, $shopAddress))
+                                ? $notes
+                                : $shopAddress . ($notes !== '' ? "\n\n" . $notes : '');
+                        } else {
+                            $instructions = AdminOperations::text($in, 'return_instructions', 1500, true);
+                        }
                         $this->ops->query('UPDATE refund_requests SET return_instructions=? WHERE id=?',[$instructions,$id]);$next='awaiting_return';
                         if ($returnAssignee) {
                             (new DeliveryWorkflow($this->db))->notify($returnAssignee,'refund',$id,'Return approved. Record receipt when the shoes arrive.','refund-assignment:'.$id.':'.$r['version']);

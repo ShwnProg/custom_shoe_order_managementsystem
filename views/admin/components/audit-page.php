@@ -36,6 +36,7 @@ $auditFieldLabels = [
     'qc_notes' => 'QC notes',
     'due_date' => 'Target date',
     'confirmed_at' => 'Confirmed',
+    'assigned_at' => 'Assigned',
     'shipped_at' => 'Shipped',
     'delivered_at' => 'Delivered',
     'completed_at' => 'Completed',

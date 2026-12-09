@@ -66,7 +66,7 @@ final class OrderFlow
         return [$sql,$owner===null?[]:[$owner,$owner]];
     }
     public static function listing(PDO $db, ?int $owner): array {
-        [$sql,$params]=self::source($db,$owner);$q=$db->prepare($sql.' ORDER BY k.updated_at DESC,k.id DESC');$q->execute($params);return self::hydrate($q->fetchAll(PDO::FETCH_ASSOC));
+        [$sql,$params]=self::source($db,$owner);$q=$db->prepare($sql.' ORDER BY k.created_at DESC,k.id DESC,k.kind');$q->execute($params);return self::hydrate($q->fetchAll(PDO::FETCH_ASSOC));
     }
     public static function page(PDO $db,?int $owner,array $filters=[],int $size=20): array {
         [$base,$params]=self::source($db,$owner);$admin=$owner===null;$size=max(1,min(100,$size));
@@ -89,7 +89,7 @@ final class OrderFlow
         if(!isset($conditions[$stage]))$stage='all';
         $total=$counts[$stage==='progress'&&$admin?'progress_all':$stage.'_count']??$counts['all_count'];
         $pages=max(1,(int)ceil($total/$size));$page=max(1,min($pages,(int)($filters['p']??1)));$offset=($page-1)*$size;
-        $q=$db->prepare("SELECT * FROM ($context) page_rows WHERE {$conditions[$stage]} ORDER BY updated_at DESC,id DESC,kind LIMIT $size OFFSET $offset");$q->execute($params);
+        $q=$db->prepare("SELECT * FROM ($context) page_rows WHERE {$conditions[$stage]} ORDER BY created_at DESC,id DESC,kind LIMIT $size OFFSET $offset");$q->execute($params);
         return ['rows'=>self::hydrate($q->fetchAll(PDO::FETCH_ASSOC)),'total'=>$total,'counts'=>$counts,'page'=>$page,'pages'=>$pages,'size'=>$size];
     }
     public static function paymentPage(PDO $db,array $filters=[],int $size=25): array {

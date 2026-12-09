@@ -17,19 +17,6 @@ $hasReadyFilters = isset($context['q']) || isset($context['status']);
     </div>
 <?php else:
     $readyRowsDisplay = $rows;
-    if (($context['status'] ?? '') === '' && count($readyRowsDisplay) > 1) {
-        $urgent = [];
-        $rest = [];
-        foreach ($readyRowsDisplay as $r) {
-            $b = admin_order_status_badge(['kind' => 'ready'] + $r);
-            if (!empty($b['needs_action'])) {
-                $urgent[] = $r;
-            } else {
-                $rest[] = $r;
-            }
-        }
-        $readyRowsDisplay = array_merge($urgent, $rest);
-    }
 ?>
 <section class="admin-queue" aria-label="Ready-to-wear orders">
     <div class="ui-table-wrap ops-table-wrap order-table-wrap">

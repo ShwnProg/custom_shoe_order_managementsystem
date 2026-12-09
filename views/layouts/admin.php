@@ -46,11 +46,11 @@ $topbarTrail=$isStaffRole
     <?php if($section==='products'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-product-editor.css?v=fix-10')) ?>"><?php endif; ?>
     <?php if(!empty($order)||!empty($readyOrder)||!empty($orderId)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-order-detail.css?v=7')) ?>"><?php endif; ?>
     <?php require __DIR__ . '/components/icons.php'; ?>
-<link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/delivery-workflow.css?v=8'),ENT_QUOTES,'UTF-8') ?>">
+<link rel="stylesheet" href="<?= htmlspecialchars(app_url('src/css/delivery-workflow.css?v=10'),ENT_QUOTES,'UTF-8') ?>">
 <?php if($section==='profile'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/profile.css?v=2')) ?>"><script src="<?= request_escape(app_url('src/js/profile.js?v=1')) ?>" defer></script><?php endif; ?>
 <link rel="stylesheet" href="<?= request_escape(app_url('src/css/ui.css?v=25')) ?>">
-<?php if (in_array($section, ['orders', 'requests', 'studio', 'ready', 'payments', 'production', 'fulfillment'], true)): ?>
-    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-orders-table.css?v=2')) ?>">
+<?php if (in_array($section, ['orders', 'requests', 'studio', 'ready', 'payments', 'production', 'fulfillment', 'tasks', 'returns'], true) || ($isStaffRole && $section === 'dashboard' && empty($orderId))): ?>
+    <link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-orders-table.css?v=4')) ?>">
 <?php endif; ?>
 <?php if(!empty($order)||!empty($readyOrder)||!empty($orderId)): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/order-tracker.css?v=2')) ?>"><?php endif; ?>
     <?php if($section==='settings'): ?><link rel="stylesheet" href="<?= request_escape(app_url('src/css/admin-settings.css?v=1')) ?>"><?php endif; ?>
